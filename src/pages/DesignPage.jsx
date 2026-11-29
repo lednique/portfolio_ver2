@@ -57,7 +57,7 @@ export function DesignPage() {
           style={{ backgroundImage: 'url(./assets/bg/bg_design.svg)' }}
         />
         <div className="sub-hero__fishes-bg" aria-hidden="true">
-          <img src="./assets/bg/design_fishes.svg" alt="" />
+          <img src="./assets/bg/design_fishes.svg" alt="" loading="lazy" decoding="async" />
         </div>
 
         <div className="content sub-hero__head-wrap">
@@ -75,17 +75,17 @@ export function DesignPage() {
               alt={t('Графический дизайн')}
               width={1400}
               height={736}
-            />
+            loading="lazy" decoding="async" />
           </div>
           <div className="sub-design-heroimg__fish-layer" aria-hidden="true">
             <div className="pfish pfish--1" data-depth="1.6">
-              <img src="./assets/fish/group1.svg" alt="" />
+              <img src="./assets/fish/group1.svg" alt="" loading="lazy" decoding="async" />
             </div>
             <div className="pfish pfish--2" data-depth="1.0">
-              <img src="./assets/fish/group2.svg" alt="" />
+              <img src="./assets/fish/group2.svg" alt="" loading="lazy" decoding="async" />
             </div>
             <div className="pfish pfish--3" data-depth="2.0">
-              <img src="./assets/fish/group3.svg" alt="" />
+              <img src="./assets/fish/group3.svg" alt="" loading="lazy" decoding="async" />
             </div>
           </div>
         </div>
@@ -136,7 +136,7 @@ export function DesignPage() {
           src="./assets/fish/group4.svg"
           alt=""
           aria-hidden="true"
-        />
+        loading="lazy" decoding="async" />
         <div className="sub-narrow">
           <span className="sub-eyebrow">{t('Почему это работает')}</span>
           <Reveal as="h2" className="sub-heading">

@@ -54,7 +54,7 @@ export function Lightbox({ item, onClose }) {
               <CloseIcon />
             </button>
             <div className="v2-lightbox__stage">
-              <img src={item.src} alt={item.alt ? t(item.alt) : ''} />
+              <img src={item.src} alt={item.alt ? t(item.alt) : ''} loading="lazy" decoding="async" />
             </div>
             {(item.caption || item.alt) && (
               <div className="v2-lightbox__caption">{t(item.caption || item.alt)}</div>

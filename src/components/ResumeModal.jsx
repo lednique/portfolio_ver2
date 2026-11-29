@@ -89,7 +89,7 @@ export function ResumeModal({ onClose, pdfUrl, filename }) {
               src={resolvedPreview}
               alt={t('Предпросмотр резюме — Виктор Власов')}
               draggable={false}
-            />
+            loading="lazy" decoding="async" />
           </div>
         ) : (
           <iframe

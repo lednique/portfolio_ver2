@@ -5,6 +5,7 @@ import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { RouterProvider, useRouter } from './router';
 import { Footer } from './components/Footer';
 import { warmUpGame } from './gameWarmup';
+import { useBootScreen } from './hooks/useBootScreen';
 import { Menu } from './components/Menu';
 import { ResumeModal } from './components/ResumeModal';
 import { HomePage } from './pages/HomePage';
@@ -40,21 +41,16 @@ function AppShell() {
     }
   }, [navigate, path]);
 
+  // Hand over from the HTML splash once the hero has its first painted frame.
+  useBootScreen(path === '/');
+
   // Previously the hero stayed at opacity:0 until window.load — i.e. until every
   // hero texture, video and wasm file had finished. Revealing it after the first
   // painted frame removes the hero from the critical-path wait entirely.
   useEffect(() => {
-    let raf1 = 0;
-    let raf2 = 0;
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        document.documentElement.classList.add('is-loaded');
-      });
-    });
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-    };
+    // The HTML splash covers the very first frames, so the hero can be revealed
+    // right away instead of waiting for it to be smooth.
+    document.documentElement.classList.add('is-loaded');
   }, []);
 
   // Download the /ar game in the background (after load + idle), but never while

@@ -343,6 +343,8 @@ gl.uniform1f(U.u_exposure,P.exposure);gl.uniform1f(U.u_hdriRot,P.hdriRot);gl.uni
 gl.uniform1f(U.u_lightIntensity,P.lightIntensity);gl.uniform1f(U.u_flipY,P.flipY);
 gl.uniform1f(U.u_rot90,matchMedia('(max-width: 1000px)').matches?1:0);
 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+// Signal the boot screen that the metal hero has its first real frame.
+canvas.dataset.shaderPainted='1';
 lastDrawX=m.x;lastDrawY=m.y;lastDrawW=canvas.width;lastDrawH=canvas.height;
 requestAnimationFrame(frame);}
 kick();
