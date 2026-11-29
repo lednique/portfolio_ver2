@@ -42,7 +42,7 @@ function AppShell() {
   }, [navigate, path]);
 
   // Hand over from the HTML splash once the hero has its first painted frame.
-  useBootScreen(path === '/');
+  useBootScreen();
 
   // Previously the hero stayed at opacity:0 until window.load — i.e. until every
   // hero texture, video and wasm file had finished. Revealing it after the first

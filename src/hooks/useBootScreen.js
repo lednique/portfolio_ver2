@@ -15,9 +15,8 @@ function finishBoot() {
   if (api && typeof api.finish === 'function') api.finish();
 }
 
-function waitForHeroBackground() {
+function loadSettled(img) {
   return new Promise((resolve) => {
-    const img = document.querySelector(HERO_BG_SELECTOR);
     if (!img || (img.complete && img.naturalWidth > 0)) {
       resolve();
       return;
@@ -25,6 +24,26 @@ function waitForHeroBackground() {
     img.addEventListener('load', resolve, { once: true });
     img.addEventListener('error', resolve, { once: true });
   });
+}
+
+function waitForHeroImage() {
+  // Landing page: the metal hero's fallback texture (the shader paints on top).
+  const homeHero = document.querySelector(HERO_BG_SELECTOR);
+  if (homeHero) return loadSettled(homeHero);
+
+  // Subpages: the first hero image inside the page hero, whatever it is.
+  const heroImg = document.querySelector(
+    '.sub-hero img, .ar-game-hero img, .subpage .hero img, #top img'
+  );
+  if (heroImg) return loadSettled(heroImg);
+
+  // Nothing image-based on this route: wait for the fonts so text does not
+  // reflow right after the splash lifts.
+  if (document.fonts && document.fonts.ready) {
+    return document.fonts.ready.catch(() => {});
+  }
+
+  return Promise.resolve();
 }
 
 function waitForShaderFrame() {
@@ -51,22 +70,17 @@ function waitForShaderFrame() {
   });
 }
 
-export function useBootScreen(hasHero = true) {
+/**
+ * The splash is used by every route. It waits for whatever hero that route
+ * actually has: the metal shader hero on the landing page, or the subpage hero
+ * artwork (`.sub-hero__bg` / the first large hero image) everywhere else.
+ */
+export function useBootScreen() {
   useEffect(() => {
-    if (!hasHero) {
-      // Subpages have no metal hero to wait for: reveal once the shell has
-      // painted, but not instantly, so the splash never flashes for one frame.
-      const left = Math.max(0, MIN_VISIBLE_MS - (performance.now() - startedAt));
-      const id = window.setTimeout(() => {
-        window.requestAnimationFrame(() => window.requestAnimationFrame(finishBoot));
-      }, left);
-      return () => window.clearTimeout(id);
-    }
-
     let cancelled = false;
 
     const run = async () => {
-      await waitForHeroBackground();
+      await waitForHeroImage();
       await waitForShaderFrame();
       if (cancelled) return;
 
@@ -91,5 +105,5 @@ export function useBootScreen(hasHero = true) {
       cancelled = true;
       window.clearTimeout(guard);
     };
-  }, [hasHero]);
+  }, []);
 }

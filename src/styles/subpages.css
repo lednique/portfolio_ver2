@@ -106,6 +106,13 @@
 }
 
 /* ───────── Subpage Hero (bg extends cleanly to top:0 behind fixed menu + ×3 scroll zoom) ───────── */
+.sub-hero,
+.ar-game-hero {
+  /* The page hero is the LCP element while the boot splash is up: let the
+     browser fetch its artwork at high priority. */
+  content-visibility: visible;
+}
+
 .sub-hero {
   position: relative;
   /* Keep a fixed 40px gap below the floating menu bar. --menu-bottom is measured
