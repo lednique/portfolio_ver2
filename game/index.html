@@ -3,7 +3,7 @@
 	<head>
 <script>
 (function () {
-  var BV = '1795995653';
+  var BV = '1795995782';
   try {
     var OAC = window.AudioContext || window.webkitAudioContext;
     if (OAC && !window.__actxWrap) {
@@ -57,8 +57,11 @@
   });
   // ── звук сайта: WebAudio напрямую (мимо Godot-микшера) ──
   window.__sndOn = false;
+  window.__sfxBlocked = 0;
+  window.__sfxPlayed = 0;
   window.__siteSfx = function (name) {
-    if (!window.__sndOn) { return; }
+    if (!window.__sndOn) { window.__sfxBlocked++; return; }
+    window.__sfxPlayed++;
     try {
       var a = new Audio('audio/' + name + '.ogg');
       a.volume = 0.8;
