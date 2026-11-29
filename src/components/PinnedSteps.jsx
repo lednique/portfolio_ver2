@@ -121,7 +121,7 @@ export function PinnedSteps({ title, subtitle, steps = [], onImageClick }) {
                   }
                   aria-label={`${t('Открыть')}: ${t(current.title)}`}
                 >
-                  <img src={current.img} alt={t(current.title)} />
+                  <img src={current.img} alt={t(current.title)} loading="lazy" decoding="async" />
                   <span className="v2-pinned__stage-badge">
                     {current.number} · {t(current.title)}
                   </span>

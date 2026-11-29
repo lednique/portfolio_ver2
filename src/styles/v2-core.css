@@ -21,6 +21,12 @@
   background:var(--bg);
   padding-bottom:0
 }
+/* Placeholder height while the below-the-fold home chunk downloads, so the
+   scrollbar does not jump between the hero and the lazy sections. */
+.after-hero--pending {
+  min-height:60vh;
+  background:var(--bg)
+}
 .canvas {
   width:min(100%,1400px);
   margin-inline:auto;
@@ -327,6 +333,14 @@
 }
 .hero,.feature--ai {
   opacity:0
+}
+/* A page starts hidden and fades in once its hero is ready (see useBootScreen):
+   this is what stops half-decoded artwork from flashing through the splash. */
+.route-pending .site {
+  opacity:0
+}
+.site {
+  transition:opacity .4s ease
 }
 .is-loaded .hero,.is-loaded .feature--ai {
   opacity:1;
