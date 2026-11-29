@@ -3,7 +3,7 @@
 	<head>
 <script>
 (function () {
-  var BV = '1795988489';
+  var BV = '1795989202';
   try {
     var OAC = window.AudioContext || window.webkitAudioContext;
     if (OAC && !window.__actxWrap) {
@@ -43,6 +43,47 @@
       return orig(input, init);
     };
   }
+  window.__errs = [];
+  ['error', 'warn'].forEach(function (k) {
+    var o = console[k] ? console[k].bind(console) : function () {};
+    console[k] = function () {
+      try {
+        var msg = Array.prototype.slice.call(arguments).map(function (x) { return typeof x === 'string' ? x : String(x); }).join(' ');
+        window.__errs.push(msg.slice(0, 300));
+        if (window.__errs.length > 40) window.__errs.shift();
+      } catch (e) {}
+      o.apply(console, arguments);
+    };
+  });
+  // ── звук сайта: WebAudio напрямую (мимо Godot-микшера) ──
+  window.__siteSfx = function (name) {
+    try {
+      var a = new Audio('audio/' + name + '.ogg');
+      a.volume = 0.8;
+      a.play().catch(function () {});
+    } catch (e) {}
+  };
+  window.__siteMusic = function (on) {
+    try {
+      var m = document.getElementById('siteMusic');
+      if (!m) {
+        m = document.createElement('audio');
+        m.id = 'siteMusic';
+        m.src = 'audio/main_theme.ogg';
+        m.loop = true;
+        m.volume = 0.55;
+        document.body.appendChild(m);
+      }
+      if (on) { m.play().catch(function () {}); } else { m.pause(); }
+    } catch (e) {}
+  };
+  window.__siteMuted = function () {
+    var m = document.getElementById('siteMusic');
+    return m ? m.paused : true;
+  };
+  document.addEventListener('touchend', resumeAudio, { passive: true });
+  document.addEventListener('mousedown', resumeAudio, { passive: true });
+  document.addEventListener('keydown', resumeAudio, { passive: true });
   document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
   var st = document.createElement('style');
   st.textContent = 'html,body{overflow:hidden;touch-action:none;}canvas{touch-action:none;}';
@@ -186,7 +227,7 @@ body { background: #000000 !important; }
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17352576,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17353328,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
