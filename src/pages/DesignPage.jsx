@@ -57,7 +57,7 @@ export function DesignPage() {
           style={{ backgroundImage: 'url(./assets/bg/bg_design.svg)' }}
         />
         <div className="sub-hero__fishes-bg" aria-hidden="true">
-          <img src="./assets/bg/design_fishes.svg" alt="" loading="lazy" decoding="async" />
+          <img src="./assets/bg/design_fishes.svg" alt="" decoding="async" fetchPriority="high" />
         </div>
 
         <div className="content sub-hero__head-wrap">

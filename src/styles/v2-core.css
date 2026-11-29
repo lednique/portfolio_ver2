@@ -336,7 +336,10 @@
 }
 /* A page starts hidden and fades in once its hero is ready (see useBootScreen):
    this is what stops half-decoded artwork from flashing through the splash. */
-.route-pending .site {
+.route-pending .site,
+.route-pending .site .subpage,
+.route-pending .site .hero,
+.route-pending .site .after-hero {
   opacity:0
 }
 .site {

@@ -45,7 +45,8 @@
        the white ::after highlights) — only the fill is a silver gradient instead
        of the #4d4d4d pressed fill. A highlight band sweeps across it
        horizontally (gradient turned 90°) forever, which is the loading cue. */
-    #boot {
+    #boot,
+    .boot {
       position: fixed;
       inset: 0;
       /* Above the page, below the fixed menu island (menu-wrap: 100). */
@@ -75,13 +76,15 @@
       background: #000;
       overflow: hidden;
       opacity: 1;
-      transition: opacity 600ms ease-in;
+      transition: opacity 340ms ease-in;
     }
 
     .boot-route.is-done {
       opacity: 0;
       pointer-events: none;
     }
+
+    /* Reduced motion also softens the route splash. */
 
     #boot .boot__mark {
       display: block;
@@ -105,7 +108,9 @@
        exactly one cycle (56 user units) so the loop is seamless. Turned 90°,
        the reflection runs left → right. */
     #boot .boot__fill {
-      animation: boot-fill-flow 2.4s linear infinite;
+      animation: boot-fill-flow 1.6s linear infinite;
+      /* Begin mid-cycle so the reflection is already moving on frame one. */
+      animation-delay: -0.55s;
       will-change: transform;
     }
 
@@ -121,6 +126,39 @@
     /* White inner highlights of the active button (mix-blend-mode: plus-lighter,
        as the menu does with its ::after layer). */
     #boot .boot__light {
+      mix-blend-mode: plus-lighter;
+      pointer-events: none;
+    }
+
+    /* Cloned splashes have no #boot id, so the same rules are mirrored on a
+       class — the logo, its animated fill and its highlights must survive the
+       clone used during in-app route changes. */
+    .boot .boot__mark {
+      display: block;
+      flex: none;
+      width: 120px;
+      height: auto;
+      transform: none;
+      transition: opacity 600ms ease-in;
+      filter:
+        drop-shadow(-1px 0 0 rgba(0, 0, 0, 0.3))
+        drop-shadow(1px 0 1px rgba(0, 0, 0, 0.3))
+        drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    }
+
+    .boot.is-zooming .boot__mark {
+      opacity: 0;
+    }
+
+    .boot .boot__fill {
+      animation: boot-fill-flow 1.6s linear infinite;
+      will-change: transform;
+      /* Start mid-cycle so a fresh clone continues the same phase instead of
+         snapping back to the beginning. */
+      animation-delay: -0.55s;
+    }
+
+    .boot .boot__light {
       mix-blend-mode: plus-lighter;
       pointer-events: none;
     }
