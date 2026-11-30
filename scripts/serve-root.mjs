@@ -200,6 +200,25 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (urlPath === '/api/delete' && req.method === 'POST') {
+      const buf = await readRequestBody(req, MAX_JSON_BYTES);
+      const payload = JSON.parse(buf.toString('utf8') || '{}');
+      const rel = String(payload?.path || '');
+      const safe = rel.replace(/^\.\//, '');
+      const target = path.join(ROOT, safe);
+      if (!target.startsWith(path.join(ROOT, 'assets/uploads'))) {
+        sendJson(res, 403, { ok: false, error: 'Forbidden path — only assets/uploads is deletable' });
+        return;
+      }
+      try {
+        fs.unlinkSync(target);
+        sendJson(res, 200, { ok: true, deleted: safe });
+      } catch (err) {
+        sendJson(res, 200, { ok: true, deleted: safe, note: 'already missing' });
+      }
+      return;
+    }
+
     if (urlPath === '/api/lang-merge' && req.method === 'POST') {
       const buf = await readRequestBody(req, MAX_JSON_BYTES);
       const payload = JSON.parse(buf.toString('utf8'));

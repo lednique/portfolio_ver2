@@ -12,6 +12,7 @@ import {
   normalizeCms,
   probeLocalServer,
   readSiteDataFromFolder,
+  deleteFileFromServer,
   saveDirectoryHandle,
   saveSiteDataToLocalServer,
   uploadFileToLocalServer,
@@ -260,6 +261,31 @@ export function CmsProvider({ children }) {
     [previewUrlMap]
   );
 
+
+  const deleteMedia = useCallback(async (src) => {
+    if (!src || !src.startsWith('./assets/uploads/')) return;
+    const handle = folderHandleRef.current;
+    if (handle) {
+      const granted = await ensureDirectoryPermission(handle, 'readwrite');
+      if (!granted) return;
+      try {
+        const name = src.replace(/^\.\/assets\//, '');
+        const fileHandle = await handle.getFileHandle(name);
+        await fileHandle.remove();
+        return;
+      } catch {
+        // файла может уже не быть — это ок
+        return;
+      }
+    }
+    const srv = serverInfoRef.current;
+    if (srv) {
+      try {
+        await deleteFileFromServer(src);
+      } catch {}
+    }
+  }, []);
+
   const exportConfig = useCallback(() => {
     downloadJsonFile(cms, 'site-data.json');
   }, [cms]);
@@ -333,11 +359,12 @@ export function CmsProvider({ children }) {
         updateCms,
         resolveUrl,
         uploadMedia,
+        deleteMedia,
+        saveNow,
         uploadVideoWithPoster,
         exportConfig,
         importConfig,
         resetAll,
-        saveNow,
         applyAiTranslations,
         // Local folder storage status
         storageMode,

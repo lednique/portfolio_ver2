@@ -2664,3 +2664,10 @@ img[data-skel] {
   0%, 100% { outline-color: rgba(170, 170, 170, 0.6); }
   50% { outline-color: rgba(170, 170, 170, 0.12); }
 }
+
+
+/* Режим панели управления: без меню и футера сайта */
+body.is-admin .menu-wrap,
+body.is-admin .footer {
+  display: none !important;
+}

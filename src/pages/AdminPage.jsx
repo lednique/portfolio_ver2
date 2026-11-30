@@ -9,14 +9,13 @@ import {
 } from '../data/cmsStore';
 import { useI18n } from '../i18n/I18nContext';
 import { LANGUAGES } from '../i18n/languages';
-import { useRouter } from '../router';
 import '../styles/admin.css';
 
 const TABS = [
   { id: 'home', label: 'Главная страница', badge: 'Меню + AI', route: '/' },
-  { id: 'design', label: 'Графический дизайн', badge: 'Behance + 2 галереи', route: '/design' },
+  { id: 'design', label: 'Графический дизайн', badge: 'Behance + галереи', route: '/design' },
   { id: 'ar', label: 'AR-эффекты', badge: 'Видео', route: '/ar' },
-  { id: 'ai', label: 'AI-продакшн', badge: '3 галереи', route: '/ai' },
+  { id: 'ai', label: 'AI-продакшн', badge: 'Карусели', route: '/ai' },
   { id: 'translations', label: 'Переводы (ИИ)', badge: '6 языков', route: '/' },
 ];
 
@@ -26,19 +25,6 @@ const QUICK_LINKS = [
   { label: 'AR-Эффекты (#/ar)', value: '#/ar' },
   { label: 'Резюме (#/resume)', value: '#/resume' },
   { label: 'Обо мне (#/#about)', value: '#/#about' },
-];
-
-const AR_TOPIC_PRESETS = [
-  'BODY TRACKING',
-  'AR TRY-ON',
-  'GLASSMORPHISM',
-  '3D MOTION',
-  'DIGITAL MUA',
-  'ВИЗУАЛЬНЫЕ РЕШЕНИЯ',
-  'BEAUTY',
-  'FASHION',
-  'PHYGITAL',
-  'GAME AR',
 ];
 
 const TARGET_LANG_META = LANGUAGES.filter((l) => TARGET_TRANSLATION_LANGS.includes(l.code));
@@ -63,6 +49,14 @@ function collectCmsStrings(cms) {
     add(c.tag);
   }
   for (const g of cms.home?.aiGallery || []) add(g.alt);
+  add(cms.design?.identityTitle);
+  add(cms.design?.identityDescription);
+  add(cms.design?.infographicTitle);
+  add(cms.design?.infographicDescription);
+  for (const g of cms.design?.galleries || []) {
+    add(g.title);
+    add(g.description);
+  }
   for (const g of cms.design?.identityGallery || []) add(g.alt);
   for (const g of cms.design?.infographicGallery || []) add(g.alt);
   for (const v of cms.ar?.videos || []) {
@@ -70,6 +64,12 @@ function collectCmsStrings(cms) {
     add(v.subtitle);
     add(v.tag);
   }
+  add(cms.ai?.heroTitle);
+  add(cms.ai?.heroDescription);
+  add(cms.ai?.productTitle);
+  add(cms.ai?.productDescription);
+  add(cms.ai?.modelTitle);
+  add(cms.ai?.modelDescription);
   for (const g of cms.ai?.heroGallery || []) add(g.alt);
   for (const g of cms.ai?.productGallery || []) add(g.alt);
   for (const g of cms.ai?.modelGallery || []) add(g.alt);
@@ -287,10 +287,21 @@ function LocalStorageBanner({ onNotify }) {
 }
 
 /* ───────── Shared Image Gallery Manager ───────── */
-function GalleryManager({ title, description, items = [], onChange, onNotify, uploadMedia, resolveUrl }) {
+function GalleryManager({ title, description, items = [], onChange, onNotify, uploadMedia, resolveUrl, deleteMedia }) {
   const [urlInput, setUrlInput] = useState('');
   const [altInput, setAltInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const dragIdxRef = useRef(null);
+
+  const handleDrop = (targetIdx) => {
+    const from = dragIdxRef.current;
+    dragIdxRef.current = null;
+    if (from === null || from === targetIdx) return;
+    const next = items.slice();
+    const [moved] = next.splice(from, 1);
+    next.splice(targetIdx, 0, moved);
+    onChange(next);
+  };
 
   const handleUpload = async (files) => {
     if (!files?.length) return;
@@ -351,8 +362,10 @@ function GalleryManager({ title, description, items = [], onChange, onNotify, up
   };
 
   const handleRemove = (idx) => {
+    const item = items[idx];
+    if (deleteMedia && item?.src) deleteMedia(item.src);
     onChange(items.filter((_, i) => i !== idx));
-    onNotify('Изображение удалено');
+    onNotify('Изображение удалено (файл удалён из assets/uploads)');
   };
 
   return (
@@ -409,10 +422,41 @@ function GalleryManager({ title, description, items = [], onChange, onNotify, up
           {items.map((item, idx) => {
             const src = resolveUrl(item.src);
             return (
-              <div className="admin__media-card" key={item.id || idx}>
+              <div
+                className="admin__media-card"
+                key={item.id || idx}
+                draggable
+                onDragStart={() => {
+                  dragIdxRef.current = idx;
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.classList.add('is-drag-over');
+                }}
+                onDragLeave={(e) => {
+                  e.currentTarget.classList.remove('is-drag-over');
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.classList.remove('is-drag-over');
+                  handleDrop(idx);
+                }}
+              >
                 <div className="admin__media-thumb">
                   {src ? <img src={src} alt={item.alt || ''} loading="lazy" /> : <span>Нет фото</span>}
                   <span className="admin__media-idx">#{idx + 1}</span>
+                  <label className="admin__replace-btn" title="Заменить картинку">
+                    Заменить
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        handleReplace(idx, e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
                 </div>
                 <div className="admin__media-meta">
                   <input
@@ -424,18 +468,6 @@ function GalleryManager({ title, description, items = [], onChange, onNotify, up
                     aria-label="Подпись изображения"
                   />
                   <div className="admin__card-actions">
-                    <label className="admin__icon-btn" title="Заменить файл">
-                      ↻
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={(e) => {
-                          handleReplace(idx, e.target.files?.[0]);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
                     <button
                       type="button"
                       className="admin__icon-btn"
@@ -477,6 +509,23 @@ function GalleryManager({ title, description, items = [], onChange, onNotify, up
 function HomeTab({ onNotify }) {
   const { cms, updateCms, uploadMedia, resolveUrl } = useCms();
   const [busyIdx, setBusyIdx] = useState(null);
+  const aboutRef = useRef(null);
+
+  // Обернуть выделение в textarea тегом разметки: **жирный**, *курсив*,
+  // ~~зачёркнутый~~, __подчёркнутый__.
+  const wrapAboutSelection = (marker) => {
+    const ta = aboutRef.current;
+    if (!ta) return;
+    const { selectionStart, selectionEnd, value } = ta;
+    const selected = value.slice(selectionStart, selectionEnd) || 'текст';
+    const next = value.slice(0, selectionStart) + marker + selected + marker + value.slice(selectionEnd);
+    updateCms((prev) => ({ ...prev, home: { ...prev.home, aboutRich: next } }));
+    requestAnimationFrame(() => {
+      ta.focus();
+      ta.selectionStart = selectionStart + marker.length;
+      ta.selectionEnd = selectionStart + marker.length + selected.length + marker.length;
+    });
+  };
 
   const cards = cms.home.menuCards || [];
 
@@ -667,6 +716,85 @@ function HomeTab({ onNotify }) {
         </div>
       </section>
 
+      <section className="admin__panel">
+        <div className="admin__panel-head">
+          <div>
+            <h2 className="admin__panel-title">Размеры изображений карточек «Сегодня в меню»</h2>
+            <p className="admin__panel-desc">Ширина и высота обложки карточки в пикселях (пропорции обложки сохраняются).</p>
+          </div>
+        </div>
+        <div className="admin__field-row">
+          <label className="admin__field">
+            <span>Ширина карточки, px</span>
+            <input
+              type="number"
+              min="200"
+              max="800"
+              className="admin__input admin__input--sm"
+              value={cms.home.cardW || 360}
+              onChange={(e) =>
+                updateCms((prev) => ({
+                  ...prev,
+                  home: { ...prev.home, cardW: Math.max(200, Number(e.target.value) || 360) },
+                }))
+              }
+            />
+          </label>
+          <label className="admin__field">
+            <span>Высота карточки, px</span>
+            <input
+              type="number"
+              min="260"
+              max="900"
+              className="admin__input admin__input--sm"
+              value={cms.home.cardH || 480}
+              onChange={(e) =>
+                updateCms((prev) => ({
+                  ...prev,
+                  home: { ...prev.home, cardH: Math.max(260, Number(e.target.value) || 480) },
+                }))
+              }
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="admin__panel">
+        <div className="admin__panel-head">
+          <div>
+            <h2 className="admin__panel-title">Описание блока «Обо мне»</h2>
+            <p className="admin__panel-desc">
+              Разметка: **жирный**, *курсив*, ~~зачёркнутый~~, __подчёркнутый__ — выделите текст и
+              нажмите кнопку начертания.
+            </p>
+          </div>
+        </div>
+        <div className="admin__rich-toolbar">
+          <button type="button" className="admin__icon-btn" title="Жирный" onClick={() => wrapAboutSelection('**')}>
+            <b>Ж</b>
+          </button>
+          <button type="button" className="admin__icon-btn" title="Курсив" onClick={() => wrapAboutSelection('*')}>
+            <i>К</i>
+          </button>
+          <button type="button" className="admin__icon-btn" title="Зачёркнутый" onClick={() => wrapAboutSelection('~~')}>
+            <s>З</s>
+          </button>
+          <button type="button" className="admin__icon-btn" title="Подчёркнутый" onClick={() => wrapAboutSelection('__')}>
+            <u>П</u>
+          </button>
+        </div>
+        <textarea
+          ref={aboutRef}
+          className="admin__textarea"
+          rows={6}
+          value={cms.home.aboutRich || ''}
+          onChange={(e) =>
+            updateCms((prev) => ({ ...prev, home: { ...prev.home, aboutRich: e.target.value } }))
+          }
+          placeholder="Текст блока «Обо мне». Оставьте пустым — покажется стандартный текст."
+        />
+      </section>
+
       <GalleryManager
         title="Галерея блока «AI-продакшн» на главной"
         description="Эти изображения крутятся фоновой лентой в секции AI-продакшн на главной странице."
@@ -677,6 +805,7 @@ function HomeTab({ onNotify }) {
         onNotify={onNotify}
         uploadMedia={uploadMedia}
         resolveUrl={resolveUrl}
+        deleteMedia={deleteMedia}
       />
     </div>
   );
@@ -684,8 +813,34 @@ function HomeTab({ onNotify }) {
 
 /* ───────── Tab 2: Graphic Design (Behance Embeds + 2 Galleries) ───────── */
 function DesignTab({ onNotify }) {
-  const { cms, updateCms, uploadMedia, resolveUrl } = useCms();
+  const { cms, updateCms, uploadMedia, resolveUrl, deleteMedia } = useCms();
   const behanceCases = cms.design.behanceCases || [];
+  const customGalleries = cms.design.galleries || [];
+
+  const setGalleries = (next) =>
+    updateCms((prev) => ({ ...prev, design: { ...prev.design, galleries: next } }));
+
+  const handleAddGallery = () => {
+    setGalleries([
+      ...customGalleries,
+      {
+        id: uid('gal'),
+        title: 'Новая галерея',
+        description: 'Короткое описание галереи',
+        items: [],
+      },
+    ]);
+    onNotify('Галерея добавлена — задайте название и описание');
+  };
+
+  const handleUpdateGallery = (gid, patch) => {
+    setGalleries(customGalleries.map((g) => (g.id === gid ? { ...g, ...patch } : g)));
+  };
+
+  const handleRemoveGallery = (gid) => {
+    setGalleries(customGalleries.filter((g) => g.id !== gid));
+    onNotify('Галерея удалена');
+  };
 
   const setBehanceCases = (next) => {
     updateCms((prev) => ({
@@ -824,6 +979,37 @@ function DesignTab({ onNotify }) {
         </div>
       </section>
 
+      <section className="admin__panel">
+        <div className="admin__panel-head">
+          <div>
+            <h2 className="admin__panel-title">Заголовки секций страницы</h2>
+            <p className="admin__panel-desc">Название и описание показываются над каждой галереей на сайте.</p>
+          </div>
+        </div>
+        <div className="admin__field-row">
+          <label className="admin__field">
+            <span>Название — «Айдентика»</span>
+            <input type="text" className="admin__input" value={cms.design.identityTitle || ''}
+              onChange={(e) => updateCms((prev) => ({ ...prev, design: { ...prev.design, identityTitle: e.target.value } }))} />
+          </label>
+          <label className="admin__field">
+            <span>Название — «Инфографика»</span>
+            <input type="text" className="admin__input" value={cms.design.infographicTitle || ''}
+              onChange={(e) => updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicTitle: e.target.value } }))} />
+          </label>
+        </div>
+        <label className="admin__field">
+          <span>Описание — «Айдентика»</span>
+          <textarea className="admin__textarea" rows={3} value={cms.design.identityDescription || ''}
+            onChange={(e) => updateCms((prev) => ({ ...prev, design: { ...prev.design, identityDescription: e.target.value } }))} />
+        </label>
+        <label className="admin__field">
+          <span>Описание — «Инфографика»</span>
+          <textarea className="admin__textarea" rows={3} value={cms.design.infographicDescription || ''}
+            onChange={(e) => updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicDescription: e.target.value } }))} />
+        </label>
+      </section>
+
       <GalleryManager
         title="Галерея «Айдентика»"
         description="Слайдер проектов фирменного стиля и брендинга на странице Графического дизайна."
@@ -837,6 +1023,7 @@ function DesignTab({ onNotify }) {
         onNotify={onNotify}
         uploadMedia={uploadMedia}
         resolveUrl={resolveUrl}
+        deleteMedia={deleteMedia}
       />
 
       <GalleryManager
@@ -852,7 +1039,52 @@ function DesignTab({ onNotify }) {
         onNotify={onNotify}
         uploadMedia={uploadMedia}
         resolveUrl={resolveUrl}
+        deleteMedia={deleteMedia}
       />
+
+      {customGalleries.map((g) => (
+        <section className="admin__panel" key={g.id}>
+          <div className="admin__panel-head">
+            <input
+              type="text"
+              className="admin__input"
+              value={g.title || ''}
+              onChange={(e) => handleUpdateGallery(g.id, { title: e.target.value })}
+              placeholder="Название галереи"
+            />
+            <button
+              type="button"
+              className="admin__icon-btn admin__icon-btn--danger"
+              onClick={() => handleRemoveGallery(g.id)}
+              title="Удалить галерею целиком"
+            >
+              Удалить галерею
+            </button>
+          </div>
+          <label className="admin__field">
+            <span>Описание галереи</span>
+            <textarea
+              className="admin__textarea"
+              rows={2}
+              value={g.description || ''}
+              onChange={(e) => handleUpdateGallery(g.id, { description: e.target.value })}
+            />
+          </label>
+          <GalleryManager
+            title="Картинки галереи"
+            items={g.items || []}
+            onChange={(next) => handleUpdateGallery(g.id, { items: next })}
+            onNotify={onNotify}
+            uploadMedia={uploadMedia}
+            resolveUrl={resolveUrl}
+            deleteMedia={deleteMedia}
+          />
+        </section>
+      ))}
+
+      <button type="button" className="v2-pill-btn v2-pill-btn--lime admin__add-gallery" onClick={handleAddGallery}>
+        + Добавить кастомную галерею
+      </button>
     </div>
   );
 }
@@ -921,8 +1153,8 @@ function ArTab({ onNotify }) {
           <div>
             <h2 className="admin__panel-title">Видео на странице AR-эффектов</h2>
             <p className="admin__panel-desc">
-              Управляйте вертикальными видео 9:16: название, подзаголовок, тематика эффекта и
-              загрузка видеофайла (MP4 / WebM — сохраняется прямо в папку assets/uploads/).
+              Вертикальные видео 9:16. Рекомендованный размер постера: 1080×1920 (9:16).
+              MP4 / WebM сохраняются в assets/uploads/.
             </p>
           </div>
           <div className="admin__head-right">
@@ -944,7 +1176,7 @@ function ArTab({ onNotify }) {
             const isBusy = uploadingId === item.id;
 
             return (
-              <article className="admin__ar-card" key={item.id || idx}>
+              <article className="admin__ar-card admin__ar-card--compact" key={item.id || idx}>
                 <div className="admin__ar-preview">
                   {videoUrl ? (
                     <video
@@ -997,20 +1229,6 @@ function ArTab({ onNotify }) {
                       placeholder="Например: AR TRY-ON, BODY TRACKING, BEAUTY"
                     />
                   </label>
-
-                  <div className="admin__presets">
-                    <span>Тематики:</span>
-                    {AR_TOPIC_PRESETS.map((topic) => (
-                      <button
-                        type="button"
-                        key={topic}
-                        className={`admin__preset-chip${item.tag === topic ? ' is-active' : ''}`}
-                        onClick={() => handleUpdate(idx, { tag: topic })}
-                      >
-                        {topic}
-                      </button>
-                    ))}
-                  </div>
 
                   <div className="admin__upload-row">
                     <label className="v2-pill-btn v2-pill-btn--lime">
@@ -1107,10 +1325,49 @@ function ArTab({ onNotify }) {
 
 /* ───────── Tab 4: AI Production Galleries ───────── */
 function AiTab({ onNotify }) {
-  const { cms, updateCms, uploadMedia, resolveUrl } = useCms();
+  const { cms, updateCms, uploadMedia, resolveUrl, deleteMedia } = useCms();
 
   return (
     <div className="admin__stack">
+      <section className="admin__panel">
+        <div className="admin__panel-head">
+          <div>
+            <h2 className="admin__panel-title">Заголовки каруселей страницы</h2>
+            <p className="admin__panel-desc">Название и описание каждой карусели показываются над ней на сайте.</p>
+          </div>
+        </div>
+        <label className="admin__field">
+          <span>Название — карусель Hero</span>
+          <input type="text" className="admin__input" value={cms.ai.heroTitle || ''}
+            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroTitle: e.target.value } }))} />
+        </label>
+        <label className="admin__field">
+          <span>Описание — карусель Hero</span>
+          <textarea className="admin__textarea" rows={2} value={cms.ai.heroDescription || ''}
+            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroDescription: e.target.value } }))} />
+        </label>
+        <label className="admin__field">
+          <span>Название — карусель «Товары»</span>
+          <input type="text" className="admin__input" value={cms.ai.productTitle || ''}
+            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productTitle: e.target.value } }))} />
+        </label>
+        <label className="admin__field">
+          <span>Описание — карусель «Товары»</span>
+          <textarea className="admin__textarea" rows={2} value={cms.ai.productDescription || ''}
+            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productDescription: e.target.value } }))} />
+        </label>
+        <label className="admin__field">
+          <span>Название — карусель «Модели»</span>
+          <input type="text" className="admin__input" value={cms.ai.modelTitle || ''}
+            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelTitle: e.target.value } }))} />
+        </label>
+        <label className="admin__field">
+          <span>Описание — карусель «Модели»</span>
+          <textarea className="admin__textarea" rows={2} value={cms.ai.modelDescription || ''}
+            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelDescription: e.target.value } }))} />
+        </label>
+      </section>
+
       <GalleryManager
         title="Главный слайдер (Hero) AI-продакшн"
         description="Широкая карусель ключевых работ в верхней части страницы AI-продакшн."
@@ -1121,6 +1378,7 @@ function AiTab({ onNotify }) {
         onNotify={onNotify}
         uploadMedia={uploadMedia}
         resolveUrl={resolveUrl}
+        deleteMedia={deleteMedia}
       />
 
       <GalleryManager
@@ -1133,6 +1391,7 @@ function AiTab({ onNotify }) {
         onNotify={onNotify}
         uploadMedia={uploadMedia}
         resolveUrl={resolveUrl}
+        deleteMedia={deleteMedia}
       />
 
       <GalleryManager
@@ -1145,6 +1404,7 @@ function AiTab({ onNotify }) {
         onNotify={onNotify}
         uploadMedia={uploadMedia}
         resolveUrl={resolveUrl}
+        deleteMedia={deleteMedia}
       />
     </div>
   );
@@ -1440,8 +1700,7 @@ function TranslationsTab({ onNotify }) {
 
 /* ───────── Main Admin Dashboard Shell ───────── */
 export function AdminPage() {
-  const { resetAll, exportConfig, importConfig, storageMode, saving } = useCms();
-  const { navigate } = useRouter();
+  const { resetAll, exportConfig, importConfig, storageMode, saving, saveNow, saveError } = useCms();
   const [activeTab, setActiveTab] = useState('home');
   const [toast, setToast] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -1500,9 +1759,9 @@ export function AdminPage() {
             <button
               type="button"
               className="v2-pill-btn v2-pill-btn--lime"
-              onClick={() => navigate(currentTab.route)}
+              onClick={() => window.open(currentTab.route, '_blank', 'noopener')}
             >
-              Открыть «{currentTab.label}» ↗
+              Открыть страницу ↗
             </button>
           </div>
         </header>
@@ -1535,13 +1794,34 @@ export function AdminPage() {
             </nav>
 
             <div className="admin__sidebar-tools">
-              <div className="admin__status">
-                <span className={`admin__status-dot${storageMode === 'readonly' ? ' is-warn' : ''}`} />
-                {saving
-                  ? 'Запись в папку…'
-                  : storageMode === 'readonly'
-                    ? 'Подключите папку сайта'
-                    : 'Сохраняется в папку сайта'}
+              <div
+                className="admin__status admin__status--compact"
+                title={
+                  saving
+                    ? 'Идёт запись в content/site-data.json'
+                    : storageMode === 'readonly'
+                      ? 'Папка сайта не подключена — правки не сохраняются на диск'
+                      : 'Автосохранение в папку сайта активно: content/site-data.json + assets/uploads/'
+                }
+              >
+                <span
+                  className={`admin__status-dot${storageMode === 'readonly' || saveError ? ' is-warn' : ''}`}
+                />
+                {saveError ? 'Ошибка' : saving ? 'Сохранение…' : storageMode === 'readonly' ? 'Не подключено' : 'Активно'}
+                <button
+                  type="button"
+                  className="admin__save-now"
+                  onClick={async () => {
+                    try {
+                      await saveNow();
+                      notify('Сохранено в папку сайта');
+                    } catch (err) {
+                      notify(err.message || 'Ошибка сохранения', true);
+                    }
+                  }}
+                >
+                  Сохранить сейчас
+                </button>
               </div>
 
               <div className="admin__tools-btns">

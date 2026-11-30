@@ -28,23 +28,29 @@
 
 .admin__layout {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 18px;
   align-items: start;
+}
+
+.admin__main {
+  max-width: none;
+  width: 100%;
 }
 
 /* ───────── Left Vertical Tab Sidebar ───────── */
 .admin__sidebar {
   position: sticky;
-  top: 100px;
+  top: 0;
+  align-self: stretch;
+  min-height: calc(100vh - 40px);
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 16px;
-  border-radius: 28px;
+  gap: 16px;
+  padding: 14px 12px;
+  border-radius: 0;
   background: var(--surface);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-dark-shadow);
+  border-right: 1px solid var(--glass-border);
 }
 
 .admin__sidebar::after {
@@ -288,13 +294,13 @@
 
 .admin__input {
   flex: 1;
-  min-width: 140px;
-  padding: 11px 14px;
-  border-radius: 14px;
+  min-width: 120px;
+  padding: 7px 10px;
+  border-radius: 10px;
   border: 1px solid var(--glass-border);
   background: rgba(var(--ink-rgb), 0.06);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13px;
   outline: none;
   transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
 }
@@ -589,9 +595,13 @@
 
 /* ───────── AR Videos Manager ───────── */
 .admin__ar-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(530px, 1fr));
+  gap: 14px;
+}
+
+.admin__ar-list:has(.admin__ar-card:only-child) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .admin__ar-card {
@@ -952,4 +962,86 @@
   .admin__field-row {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ── Компактный статус автосохранения в сайдбаре ── */
+.admin__status--compact {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  flex-wrap: wrap;
+}
+
+.admin__save-now {
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.admin__save-now:hover {
+  border-color: var(--lime);
+}
+
+/* ── Кнопка «Заменить» на превью (hover, слева сверху) ── */
+.admin__replace-btn {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 5px 10px;
+  font-size: 11px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.admin__media-card:hover .admin__replace-btn,
+.admin__replace-btn:focus-within {
+  opacity: 1;
+}
+
+/* ── Drag-sort ── */
+.admin__media-card {
+  cursor: grab;
+}
+
+.admin__media-card.is-drag-over {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+
+/* ── Rich-тулбар «Обо мне» ── */
+.admin__rich-toolbar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+/* ── Кнопка добавления кастомной галереи ── */
+.admin__add-gallery {
+  align-self: flex-start;
+}
+
+
+/* Компактная карточка AR-видео: превью уже, поля плотнее */
+.admin__ar-card--compact {
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+}
+
+.admin__ar-card--compact .admin__field-row {
+  margin-bottom: 0;
 }

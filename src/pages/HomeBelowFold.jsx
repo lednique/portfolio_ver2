@@ -96,6 +96,26 @@ const TOOLS = {
 /* ───────── 2. Today Menu (sS, CMS-driven up to 6 cards + original mobile scroll-expand) ───────── */
 const CASE_OPEN_H = 480;
 const CASE_SHORT_H = 141;
+
+// Рендер разметки описания «Обо мне»: **жирный**, *курсив*, ~~зачёркнутый~~, __подчёркнутый__
+function renderRichText(text) {
+  return text.split('\n').map((line, li) => {
+    const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|~~[^~]+~~|__[^_]+__)/g);
+    const nodes = parts.map((part, i) => {
+      if (/^\*\*.+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
+      if (/^~~.+~~$/.test(part)) return <s key={i}>{part.slice(2, -2)}</s>;
+      if (/^__.+__$/.test(part)) return <u key={i}>{part.slice(2, -2)}</u>;
+      if (/^\*[^*]+\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>;
+      return <React.Fragment key={i}>{part}</React.Fragment>;
+    });
+    return (
+      <React.Fragment key={li}>
+        {nodes}
+        {li < text.split('\n').length - 1 && <br />}
+      </React.Fragment>
+    );
+  });
+}
 const CASE_SCROLL_MARGIN = 100;
 
 function TodaySection() {
@@ -113,6 +133,8 @@ function TodaySection() {
   const manualOverrideRef = useRef(false);
 
   const cards = cms.home.menuCards || [];
+  const cardW = Number(cms.home.cardW) > 0 ? Number(cms.home.cardW) : 360;
+  const cardH = Number(cms.home.cardH) > 0 ? Number(cms.home.cardH) : CASE_OPEN_H;
 
   useEffect(() => {
     const sync = () => setIsMobile(window.innerWidth <= 1000);
@@ -136,7 +158,7 @@ function TodaySection() {
     const evaluate = () => {
       rafId = 0;
       if (manualOverrideRef.current) return;
-      const pad = Math.min(CASE_SCROLL_MARGIN, Math.max(0, (window.innerHeight - CASE_OPEN_H) / 2));
+      const pad = Math.min(CASE_SCROLL_MARGIN, Math.max(0, (window.innerHeight - cardH) / 2));
       const topBound = pad;
       const bottomBound = window.innerHeight - pad;
       const visibleIndices = [];
@@ -249,7 +271,7 @@ function TodaySection() {
               }}
               data-reveal="1"
               className={`case${isShort ? ' case--short' : ''}`}
-              style={undefined}
+              style={{ width: cardW }}
               role={isMobile ? 'button' : 'link'}
               tabIndex={0}
               aria-expanded={isMobile ? isOpen : undefined}
@@ -261,7 +283,7 @@ function TodaySection() {
                 }
               }}
               initial={still ? false : { opacity: 0, y: 40 }}
-              animate={{ height: isOpen ? CASE_OPEN_H : CASE_SHORT_H }}
+              animate={{ height: isOpen ? cardH : CASE_SHORT_H }}
               whileInView={still ? undefined : { opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{
@@ -854,6 +876,8 @@ function ToolRow({ items }) {
 export function AboutSection() {
   const still = useStillMode();
   const { t } = useI18n();
+  const { cms } = useCms();
+  const aboutRich = cms.home.aboutRich || '';
 
   return (
     <section className="section content" id="about">
@@ -862,6 +886,12 @@ export function AboutSection() {
           <Reveal as="h2" className="h2" stagger={0.05}>
             {t('обо мне')}
           </Reveal>
+          {aboutRich ? (
+            <Reveal as="p" delay={0.12} stagger={0.02}>
+              {renderRichText(aboutRich)}
+            </Reveal>
+          ) : (
+            <>
           <Reveal as="p" delay={0.12} stagger={0.022}>
             <strong>{t('Мультидиcциплинарный дизайнер с практичным мышлением.')}</strong>
             {t(
@@ -899,6 +929,8 @@ export function AboutSection() {
               {t('Напишите – обсудим, что нужно сделать, и подберу лучшее решение')}
             </strong>
           </Reveal>
+            </>
+          )}
         </div>
         <motion.aside
           className="about__side"

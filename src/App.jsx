@@ -5,7 +5,6 @@ import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { RouterProvider, useRouter } from './router';
 import { Footer } from './components/Footer';
 import { warmUpGame } from './gameWarmup';
-import { useBootScreen } from './hooks/useBootScreen';
 import { Menu } from './components/Menu';
 import { ResumeModal } from './components/ResumeModal';
 import { HomePage } from './pages/HomePage';
@@ -43,7 +42,6 @@ function AppShell() {
 
   // Hand over from the HTML splash once the hero has its first painted frame.
   // Re-arm the splash on every route change (the hook tracks the path itself).
-  useBootScreen(path);
 
   // Previously the hero stayed at opacity:0 until window.load — i.e. until every
   // hero texture, video and wasm file had finished. Revealing it after the first
@@ -60,6 +58,12 @@ function AppShell() {
     // Прогрев нужен и на /ar: там игра стартует по кнопке, файлы качаются
     // в фоне с низким приоритетом после загрузки сайта.
     warmUpGame();
+  }, [path]);
+
+  // Админка: спрятать меню и футер сайта.
+  useEffect(() => {
+    document.body.classList.toggle('is-admin', path === '/admin');
+    return () => document.body.classList.remove('is-admin');
   }, [path]);
 
   // Переход на другую страницу открывает её сверху, а не с позиции футера.

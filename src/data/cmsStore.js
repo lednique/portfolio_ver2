@@ -70,6 +70,9 @@ export function normalizeCms(raw) {
   return {
     version: raw.version || base.version,
     home: {
+      aboutRich: typeof raw.home?.aboutRich === 'string' ? raw.home.aboutRich : '',
+      cardW: Number(raw.home?.cardW) > 0 ? Number(raw.home.cardW) : 360,
+      cardH: Number(raw.home?.cardH) > 0 ? Number(raw.home.cardH) : 480,
       menuCards: Array.isArray(raw.home?.menuCards)
         ? raw.home.menuCards.slice(0, MAX_MENU_CARDS)
         : base.home.menuCards,
@@ -78,6 +81,15 @@ export function normalizeCms(raw) {
         : base.home.aiGallery,
     },
     design: {
+      identityTitle: raw.design?.identityTitle || 'Айдентика',
+      identityDescription:
+        raw.design?.identityDescription ||
+        'Работа над айдентикой бренда – это превращение абстрактных ценностей компании в мгновенно считываемый визуальный язык.',
+      infographicTitle: raw.design?.infographicTitle || 'Инфографика',
+      infographicDescription:
+        raw.design?.infographicDescription ||
+        'Карточки товаров и маркетплейс-инфографика: коммерчески выигрышная подача товара.',
+      galleries: Array.isArray(raw.design?.galleries) ? raw.design.galleries : [],
       latestCase: raw.design?.latestCase || base.design.latestCase,
       behanceCases: Array.isArray(raw.design?.behanceCases)
         ? raw.design.behanceCases
@@ -101,6 +113,12 @@ export function normalizeCms(raw) {
           : base.ar.videos,
     },
     ai: {
+      heroTitle: raw.ai?.heroTitle || 'Лучшие работы',
+      heroDescription: raw.ai?.heroDescription || '',
+      productTitle: raw.ai?.productTitle || 'Нейрофотосессии товаров',
+      productDescription: raw.ai?.productDescription || '',
+      modelTitle: raw.ai?.modelTitle || 'Нейрофотосессии модели',
+      modelDescription: raw.ai?.modelDescription || '',
       heroGallery: Array.isArray(raw.ai?.heroGallery)
         ? raw.ai.heroGallery
         : Array.isArray(raw.ai?.hero)
@@ -230,6 +248,19 @@ function sanitizeLocalFileName(rawName, mimeType = '') {
       .slice(0, 42) || 'media';
   const rand = Math.random().toString(36).slice(2, 7);
   return `${stem}-${Date.now().toString(36)}-${rand}${ext}`;
+}
+
+export async function deleteFileFromServer(src) {
+  const res = await fetch('./api/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ path: src }),
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `Delete failed (HTTP ${res.status})`);
+  }
+  return json;
 }
 
 export async function ensureDirectoryPermission(handle, mode = 'readwrite') {
