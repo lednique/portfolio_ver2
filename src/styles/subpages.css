@@ -950,7 +950,7 @@
 }
 
 .sub-clients {
-  padding-block: 48px;
+  padding-block: 72px;
 }
 
 .sub-clients__marquee {
@@ -1004,7 +1004,7 @@
 
 /* All 5 client PNGs now have clean transparent backgrounds and pure white artwork */
 .sub-clients__item img {
-  height: 54px;
+  height: 108px;
   width: auto;
   object-fit: contain;
   filter: none;

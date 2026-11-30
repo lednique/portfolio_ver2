@@ -247,7 +247,7 @@ export function ArPage() {
                   src={client.src}
                   alt={client.name}
                   className={client.inv ? 'is-inv' : undefined}
-                  height={64}
+                  height={128}
                   loading="lazy"
                 />
               </div>
