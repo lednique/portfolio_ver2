@@ -353,7 +353,7 @@ function BrandingLottie({ still }) {
       autoplay: false,
       loop: true,
       layout: { fit: 'contain', align: [0.5, 0.5] },
-      renderConfig: { autoResize: false, freezeOnOffscreen: true },
+      renderConfig: { autoResize: false, freezeOnOffscreen: true, devicePixelRatio: 1.5 },
     });
       playerRef.current = player;
 
@@ -369,6 +369,19 @@ function BrandingLottie({ still }) {
 
       player.addEventListener('load', sync);
       player.addEventListener('ready', sync);
+
+      // Во время скролла отдаём кадр карточкам/hero: lottie ждёт, через 250 мс
+      // после остановки — доигрывает. FreezeOnOffscreen остаётся как страховка.
+      let scrollTimer = null;
+      const onScrollPause = () => {
+        player.pause();
+        if (scrollTimer) window.clearTimeout(scrollTimer);
+        scrollTimer = window.setTimeout(() => {
+          scrollTimer = null;
+          sync();
+        }, 250);
+      };
+      window.addEventListener('scroll', onScrollPause, { passive: true });
 
       if ('IntersectionObserver' in window) {
         io = new IntersectionObserver(
@@ -392,7 +405,9 @@ function BrandingLottie({ still }) {
           visibilityIo = null;
           start();
         },
-        { rootMargin: '700px 0px' }
+        // 150px: тяжёлый fetch+parse lottie не должен попадать в момент,
+        // когда выше по странице анимируются карточки «Сегодня в меню».
+        { rootMargin: '150px 0px' }
       );
       visibilityIo.observe(host);
     } else {
@@ -403,6 +418,8 @@ function BrandingLottie({ still }) {
       cancelled = true;
       io?.disconnect();
       visibilityIo?.disconnect();
+      window.removeEventListener('scroll', onScrollPause);
+      if (scrollTimer) window.clearTimeout(scrollTimer);
       playerRef.current?.destroy();
       playerRef.current = null;
       host.replaceChildren();
