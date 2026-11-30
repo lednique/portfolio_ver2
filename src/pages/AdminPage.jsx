@@ -163,10 +163,12 @@ function GalleryManager({ title, description, items = [], onChange, onNotify, up
     if (!file) return;
     setBusy(true);
     try {
+      const oldSrc = items[idx]?.src;
       const savedPath = await uploadMedia(file, 'image');
       const next = items.map((item, i) => (i === idx ? { ...item, src: savedPath } : item));
       onChange(next);
-      onNotify('Изображение сохранено в assets/uploads/');
+      if (deleteMedia && oldSrc) await deleteMedia(oldSrc);
+      onNotify('Изображение сохранено в assets/uploads/ (старый файл удалён)');
     } catch (err) {
       onNotify(err.message || 'Ошибка замены', true);
     } finally {
@@ -376,8 +378,18 @@ function HomeTab({ onNotify }) {
     if (!file) return;
     setBusyIdx(idx);
     try {
+      const oldImage = cards[idx]?.image;
       const savedPath = await uploadMedia(file, 'image');
       handleUpdateCard(idx, { image: savedPath });
+      if (oldImage && oldImage.startsWith('./assets/uploads/')) {
+        try {
+          await fetch('./api/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: oldImage }),
+          }).catch(() => {});
+        } catch {}
+      }
       onNotify('Обложка сохранена в assets/uploads/');
     } catch (err) {
       onNotify(err.message || 'Ошибка загрузки обложки', true);
@@ -386,9 +398,11 @@ function HomeTab({ onNotify }) {
     }
   };
 
-  const handleRemoveCard = (idx) => {
+  const handleRemoveCard = async (idx) => {
+    const img = cards[idx]?.image;
     setCards(cards.filter((_, i) => i !== idx));
-    onNotify('Карточка удалена');
+    if (deleteMedia && img) await deleteMedia(img);
+    onNotify('Карточка удалена (обложка удалена из assets/uploads)');
   };
 
   return (
@@ -908,7 +922,7 @@ function DesignTab({ onNotify }) {
 
 /* ───────── Tab 3: AR Effects Videos ───────── */
 function ArTab({ onNotify }) {
-  const { cms, updateCms, uploadMedia, uploadVideoWithPoster, resolveUrl } = useCms();
+  const { cms, updateCms, uploadMedia, uploadVideoWithPoster, resolveUrl, deleteMedia } = useCms();
   const videos = cms.ar.videos || [];
   const [uploadingId, setUploadingId] = useState(null);
 
@@ -937,11 +951,17 @@ function ArTab({ onNotify }) {
     if (!file) return;
     setUploadingId(id);
     try {
+      const oldVideo = videos[idx]?.videoSrc;
+      const oldPoster = videos[idx]?.posterSrc;
       const { videoSrc, posterSrc } = await uploadVideoWithPoster(file);
       const patch = { videoSrc };
       if (posterSrc) patch.posterSrc = posterSrc;
       handleUpdate(idx, patch);
-      onNotify(`Видео «${file.name}» сохранено в assets/uploads/`);
+      if (deleteMedia) {
+        if (oldVideo) await deleteMedia(oldVideo);
+        if (oldPoster && oldPoster !== posterSrc) await deleteMedia(oldPoster);
+      }
+      onNotify(`Видео «${file.name}» сохранено в assets/uploads/ (старые файлы удалены)`);
     } catch (err) {
       onNotify(err.message || 'Ошибка загрузки видео', true);
     } finally {
@@ -953,9 +973,11 @@ function ArTab({ onNotify }) {
     if (!file) return;
     setUploadingId(id);
     try {
+      const oldPoster = videos[idx]?.posterSrc;
       const savedPath = await uploadMedia(file, 'poster');
       handleUpdate(idx, { posterSrc: savedPath });
-      onNotify('Постер сохранён в assets/uploads/');
+      if (deleteMedia && oldPoster) await deleteMedia(oldPoster);
+      onNotify('Постер сохранён в assets/uploads/ (старый удалён)');
     } catch (err) {
       onNotify(err.message || 'Ошибка загрузки постера', true);
     } finally {
@@ -1122,9 +1144,14 @@ function ArTab({ onNotify }) {
                     <button
                       type="button"
                       className="admin__icon-btn admin__icon-btn--danger"
-                      onClick={() => {
+                      onClick={async () => {
+                        const gone = videos[idx];
                         setVideos(videos.filter((_, i) => i !== idx));
-                        onNotify('AR-видео удалено');
+                        if (deleteMedia && gone) {
+                          if (gone.videoSrc) await deleteMedia(gone.videoSrc);
+                          if (gone.posterSrc) await deleteMedia(gone.posterSrc);
+                        }
+                        onNotify('AR-видео удалено (файлы удалены из assets/uploads)');
                       }}
                     >
                       Удалить
