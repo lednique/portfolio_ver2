@@ -2651,22 +2651,16 @@ button {
 
 
 
-/* ── Скелетоны: рамка-анимация на ещё не загруженных картинках ── */
+/* ── Скелетоны: тёмно-серая заливка + анимированная прозрачно-серая обводка ── */
 img[data-skel] {
-  background: linear-gradient(100deg, #ffffff0f 40%, #ffffff24 50%, #ffffff0f 60%);
-  background-size: 220% 100%;
-  animation: skel-sheen 1.4s linear infinite;
-  outline: 2px solid rgba(255, 127, 178, 0.65);
+  background: #262626;
+  border-radius: inherit;
+  outline: 2px solid rgba(170, 170, 170, 0.5);
   outline-offset: -2px;
-  animation: skel-sheen 1.4s linear infinite, skel-outline 1.4s ease-in-out infinite;
-}
-
-@keyframes skel-sheen {
-  0% { background-position: 120% 0; }
-  100% { background-position: -120% 0; }
+  animation: skel-outline 1.4s ease-in-out infinite;
 }
 
 @keyframes skel-outline {
-  0%, 100% { outline-color: rgba(255, 127, 178, 0.75); }
-  50% { outline-color: rgba(255, 127, 178, 0.25); }
+  0%, 100% { outline-color: rgba(170, 170, 170, 0.6); }
+  50% { outline-color: rgba(170, 170, 170, 0.12); }
 }
