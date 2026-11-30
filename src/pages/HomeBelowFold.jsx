@@ -377,6 +377,9 @@ function BrandingLottie({ still }) {
         }
       };
 
+      // Заглушка уходит только когда player реально отрисовал первый кадр
+      // (событие frame), а не когда файл скачан и распарсен.
+      player.addEventListener('frame', firstFrame, { once: true });
       player.addEventListener('load', sync);
       player.addEventListener('ready', sync);
 

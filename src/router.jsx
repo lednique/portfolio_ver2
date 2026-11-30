@@ -114,7 +114,9 @@ export function RouterProvider({ children }) {
     } else {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [loc.path]);
+    // dep = весь loc: на той же странице клик «Обо мне» меняет только anchor —
+    // по [loc.path] эффект не перезапускался и скролл не срабатывал.
+  }, [loc]);
 
   return (
     <RouterContext.Provider value={{ path: loc.path, anchor: loc.anchor, navigate }}>
