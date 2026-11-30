@@ -673,10 +673,22 @@
   overflow:hidden
 }
 .branding__lottie-still {
+  position:absolute;
+  inset:0;
+  z-index:1;
   display:block;
   width:100%;
   height:100%;
   object-fit:cover
+}
+.branding__lottie-canvas.is-loading {
+  opacity:0
+}
+.branding__lottie-canvas {
+  transition:opacity .35s ease
+}
+.branding__lottie-canvas.is-live {
+  opacity:1
 }
 .branding__lottie svg,.branding__lottie-canvas {
   display:block;
@@ -2637,3 +2649,24 @@ button {
   outline:2px solid #000
 }
 
+
+
+/* ── Скелетоны: рамка-анимация на ещё не загруженных картинках ── */
+img[data-skel] {
+  background: linear-gradient(100deg, #ffffff0f 40%, #ffffff24 50%, #ffffff0f 60%);
+  background-size: 220% 100%;
+  animation: skel-sheen 1.4s linear infinite;
+  outline: 2px solid rgba(255, 127, 178, 0.65);
+  outline-offset: -2px;
+  animation: skel-sheen 1.4s linear infinite, skel-outline 1.4s ease-in-out infinite;
+}
+
+@keyframes skel-sheen {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+@keyframes skel-outline {
+  0%, 100% { outline-color: rgba(255, 127, 178, 0.75); }
+  50% { outline-color: rgba(255, 127, 178, 0.25); }
+}

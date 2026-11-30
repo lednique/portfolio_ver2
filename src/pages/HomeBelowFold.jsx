@@ -249,7 +249,7 @@ function TodaySection() {
               }}
               data-reveal="1"
               className={`case${isShort ? ' case--short' : ''}`}
-              style={imgSrc ? { backgroundImage: `url("${imgSrc}")` } : undefined}
+              style={undefined}
               role={isMobile ? 'button' : 'link'}
               tabIndex={0}
               aria-expanded={isMobile ? isOpen : undefined}
@@ -345,7 +345,9 @@ function BrandingLottie({ still }) {
       if (cancelled) return;
       const canvas = document.createElement('canvas');
     canvas.className = 'branding__lottie-canvas';
-    host.replaceChildren(canvas);
+    // Заглушка (первый кадр) остаётся видимой, пока player не отрисует кадр.
+    canvas.classList.add('is-loading');
+    host.appendChild(canvas);
 
     const player = new DotLottie({
       canvas,
@@ -357,8 +359,16 @@ function BrandingLottie({ still }) {
     });
       playerRef.current = player;
 
+      const firstFrame = () => {
+        const still = host.querySelector('.branding__lottie-still');
+        if (still) still.remove();
+        canvas.classList.remove('is-loading');
+        canvas.classList.add('is-live');
+      };
+
       const sync = () => {
         if (cancelled) return;
+        firstFrame();
         if (stillRef.current || !inViewRef.current) {
           if (stillRef.current) player.setFrame(0);
           player.pause();

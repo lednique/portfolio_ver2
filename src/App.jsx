@@ -62,6 +62,37 @@ function AppShell() {
     warmUpGame();
   }, [path]);
 
+  // Переход на другую страницу открывает её сверху, а не с позиции футера.
+  useEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+  }, [path]);
+
+  // Скелетоны: каждая картинка до загрузки размечается рамкой-анимацией.
+  useEffect(() => {
+    const ready = (img) => {
+      img.removeAttribute('data-skel');
+      img.dataset.skelDone = '1';
+    };
+    const scan = () => {
+      document.querySelectorAll('img').forEach((img) => {
+        if (img.dataset.skelBound) return;
+        img.dataset.skelBound = '1';
+        if (img.complete) {
+          ready(img);
+          return;
+        }
+        img.setAttribute('data-skel', '');
+        img.addEventListener('load', () => ready(img), { once: true });
+        img.addEventListener('error', () => ready(img), { once: true });
+      });
+    };
+    scan();
+    const mo = new MutationObserver(() => scan());
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
+
   useEffect(() => {
     document.title = SITE_TITLE;
   }, [path, lang]);
