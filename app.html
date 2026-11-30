@@ -130,7 +130,15 @@
       }
     }
   </style>
-</head>
+    <script>
+      window.addEventListener('error', function (e) {
+        (window.__bootErr = window.__bootErr || []).push(String((e && (e.message || e.error)) || e).slice(0, 400));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        (window.__bootErr = window.__bootErr || []).push('rej: ' + String((e && e.reason && (e.reason.message || e.reason)) || e).slice(0, 400));
+      });
+    </script>
+  </head>
   <body>
   <script>
     // Hand the splash over to the app: it zooms the logo until every edge has

@@ -130,12 +130,20 @@
       }
     }
   </style>
-  <script type="module" crossorigin src="./assets/app-B4rgNvdF.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/chunk-Cfgd4N0N.js">
-  <link rel="modulepreload" crossorigin href="./assets/chunk-Dqhuep50.js">
-  <link rel="modulepreload" crossorigin href="./assets/chunk-HumGFD_t.js">
-  <link rel="stylesheet" crossorigin href="./assets/app-IztF3DgF.css">
-</head>
+    <script>
+      window.addEventListener('error', function (e) {
+        (window.__bootErr = window.__bootErr || []).push(String((e && (e.message || e.error)) || e).slice(0, 400));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        (window.__bootErr = window.__bootErr || []).push('rej: ' + String((e && e.reason && (e.reason.message || e.reason)) || e).slice(0, 400));
+      });
+    </script>
+    <script type="module" crossorigin src="./assets/app-DoW7X-MK.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/chunk-Cfgd4N0N.js">
+    <link rel="modulepreload" crossorigin href="./assets/chunk-Dqhuep50.js">
+    <link rel="modulepreload" crossorigin href="./assets/chunk-HumGFD_t.js">
+    <link rel="stylesheet" crossorigin href="./assets/app-IztF3DgF.css">
+  </head>
   <body>
   <script>
     // Hand the splash over to the app: it zooms the logo until every edge has

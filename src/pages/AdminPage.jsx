@@ -102,189 +102,6 @@ function buildAiTranslationPrompt(strings) {
   ].join('\n');
 }
 
-/* ───────── Local Folder Storage Status Banner ───────── */
-function LocalStorageBanner({ onNotify }) {
-  const {
-    storageMode,
-    folderName,
-    savedFolderName,
-    serverInfo,
-    supportsDirectoryPicker,
-    connectFolder,
-    reconnectSavedFolder,
-    disconnectFolder,
-    saving,
-    lastSavedAt,
-    saveError,
-    saveNow,
-    exportConfig,
-  } = useCms();
-
-  const [connecting, setConnecting] = useState(false);
-
-  const handleConnect = async () => {
-    setConnecting(true);
-    try {
-      const h = await connectFolder();
-      onNotify(`Папка «${h.name}» подключена — изменения сохраняются прямо в неё`);
-    } catch (err) {
-      if (err?.name !== 'AbortError') {
-        onNotify(err?.message || 'Не удалось подключить папку', true);
-      }
-    } finally {
-      setConnecting(false);
-    }
-  };
-
-  const handleReconnect = async () => {
-    setConnecting(true);
-    try {
-      const h = await reconnectSavedFolder();
-      onNotify(`Папка «${h.name}» переподключена`);
-    } catch (err) {
-      if (err?.name !== 'AbortError') {
-        onNotify(err?.message || 'Не удалось переподключить папку', true);
-      }
-    } finally {
-      setConnecting(false);
-    }
-  };
-
-  const timeLabel = lastSavedAt
-    ? new Date(lastSavedAt).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      })
-    : null;
-
-  return (
-    <section className={`admin__folder-banner is-${storageMode}`}>
-      <div className="admin__folder-main">
-        <div className="admin__folder-status-row">
-          <span className={`admin__folder-dot is-${storageMode}`} />
-          <strong className="admin__folder-title">
-            {storageMode === 'local-server'
-              ? `Автосохранение в папку сайта активно (${folderName || 'portfolio_ver2'})`
-              : storageMode === 'folder-handle'
-                ? `Подключена локальная папка: ${folderName}`
-                : 'Папка сайта на компьютере не подключена'}
-          </strong>
-          {saving && <span className="admin__folder-pill">Сохранение…</span>}
-          {!saving && timeLabel && (
-            <span className="admin__folder-pill is-saved">Сохранено в {timeLabel}</span>
-          )}
-        </div>
-
-        <p className="admin__folder-desc">
-          {storageMode === 'local-server' ? (
-            <>
-              Все правки и загруженные файлы автоматически пишутся в{' '}
-              <code>content/site-data.json</code>, <code>assets/uploads/</code> и{' '}
-              <code>lang/*.json</code>
-              {serverInfo?.rootDir ? ` (${serverInfo.rootDir})` : ''}. После редактирования просто
-              загрузите папку сайта на GitHub.
-            </>
-          ) : storageMode === 'folder-handle' ? (
-            <>
-              Прямой доступ к папке активен: изменения записываются в{' '}
-              <code>content/site-data.json</code>, новые фото/видео — в{' '}
-              <code>assets/uploads/</code>, переводы — в <code>lang/*.json</code>. Загрузите папку
-              на GitHub, чтобы опубликовать.
-            </>
-          ) : (
-            <>
-              Чтобы изменения сохранялись прямо в папку сайта на вашем компьютере, выберите её
-              кнопкой справа (Chrome / Edge / Arc) <b>или</b> откройте в папке сайта файл{' '}
-              <code>open-settings.command</code> (macOS) / <code>open-settings.bat</code> (Windows).
-            </>
-          )}
-        </p>
-
-        {saveError && <div className="admin__folder-error">Ошибка записи: {saveError}</div>}
-      </div>
-
-      <div className="admin__folder-actions">
-        {storageMode === 'local-server' && (
-          <button
-            type="button"
-            className="v2-pill-btn"
-            disabled={saving}
-            onClick={() =>
-              saveNow()
-                .then(() => onNotify('Сохранено в content/site-data.json'))
-                .catch((e) => onNotify(e.message, true))
-            }
-          >
-            Сохранить сейчас
-          </button>
-        )}
-
-        {storageMode === 'folder-handle' && (
-          <>
-            <button
-              type="button"
-              className="v2-pill-btn"
-              disabled={saving}
-              onClick={() =>
-                saveNow()
-                  .then(() => onNotify('Сохранено в content/site-data.json'))
-                  .catch((e) => onNotify(e.message, true))
-              }
-            >
-              Сохранить сейчас
-            </button>
-            <button
-              type="button"
-              className="admin__tool-btn"
-              onClick={() => {
-                disconnectFolder();
-                onNotify('Папка отключена');
-              }}
-            >
-              Отключить папку
-            </button>
-          </>
-        )}
-
-        {storageMode === 'readonly' && (
-          <>
-            {supportsDirectoryPicker && savedFolderName && (
-              <button
-                type="button"
-                className="v2-pill-btn v2-pill-btn--lime"
-                disabled={connecting}
-                onClick={handleReconnect}
-              >
-                {connecting ? 'Подключение…' : `Переподключить «${savedFolderName}»`}
-              </button>
-            )}
-            {supportsDirectoryPicker && (
-              <button
-                type="button"
-                className={`v2-pill-btn${savedFolderName ? '' : ' v2-pill-btn--lime'}`}
-                disabled={connecting}
-                onClick={handleConnect}
-              >
-                {connecting ? 'Выбор папки…' : 'Подключить папку сайта'}
-              </button>
-            )}
-            <button
-              type="button"
-              className="admin__tool-btn"
-              onClick={() => {
-                exportConfig();
-                onNotify('Скачан файл site-data.json — поместите его в папку content/');
-              }}
-            >
-              Скачать site-data.json
-            </button>
-          </>
-        )}
-      </div>
-    </section>
-  );
-}
 
 /* ───────── Shared Image Gallery Manager ───────── */
 function GalleryManager({ title, description, items = [], onChange, onNotify, uploadMedia, resolveUrl, deleteMedia }) {
@@ -507,7 +324,7 @@ function GalleryManager({ title, description, items = [], onChange, onNotify, up
 
 /* ───────── Tab 1: Home Page Settings ───────── */
 function HomeTab({ onNotify }) {
-  const { cms, updateCms, uploadMedia, resolveUrl } = useCms();
+  const { cms, updateCms, uploadMedia, resolveUrl, deleteMedia } = useCms();
   const [busyIdx, setBusyIdx] = useState(null);
   const aboutRef = useRef(null);
 
@@ -1765,8 +1582,6 @@ export function AdminPage() {
             </button>
           </div>
         </header>
-
-        <LocalStorageBanner onNotify={notify} />
 
         <div className="admin__layout">
           {/* Left vertical tab sidebar */}

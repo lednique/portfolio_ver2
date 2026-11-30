@@ -1,6 +1,9 @@
 {
   "version": 1,
   "home": {
+    "aboutRich": "",
+    "cardW": 360,
+    "cardH": 480,
     "menuCards": [
       {
         "id": "card-bka",
@@ -48,6 +51,18 @@
     ]
   },
   "design": {
+    "identityTitle": "Айдентика",
+    "identityDescription": "Работа над айдентикой бренда – это превращение абстрактных ценностей компании в мгновенно считываемый визуальный язык.",
+    "infographicTitle": "Инфографика",
+    "infographicDescription": "Карточки товаров и маркетплейс-инфографика: коммерчески выигрышная подача товара.",
+    "galleries": [
+      {
+        "id": "gal-mx3xb36d-1ch1",
+        "title": "Новая галерея",
+        "description": "Короткое описание галереи",
+        "items": []
+      }
+    ],
     "latestCase": {
       "banner": "./assets/gfx/bka-banner.jpg",
       "preview": "./assets/gfx/roll.jpg",
@@ -217,6 +232,12 @@
     ]
   },
   "ai": {
+    "heroTitle": "Лучшие работы",
+    "heroDescription": "",
+    "productTitle": "Нейрофотосессии товаров",
+    "productDescription": "",
+    "modelTitle": "Нейрофотосессии модели",
+    "modelDescription": "",
     "heroGallery": [
       {
         "id": "ai-h-1",
