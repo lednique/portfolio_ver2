@@ -57,7 +57,9 @@ function AppShell() {
   // Download the /ar game in the background (after load + idle), but never while
   // the visitor is already on /ar — there the iframe is the fastest path.
   useEffect(() => {
-    if (path !== '/ar') warmUpGame();
+    // Прогрев нужен и на /ar: там игра стартует по кнопке, файлы качаются
+    // в фоне с низким приоритетом после загрузки сайта.
+    warmUpGame();
   }, [path]);
 
   useEffect(() => {

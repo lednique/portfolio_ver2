@@ -85,6 +85,7 @@ export function ArPage() {
   const { cms } = useCms();
   const { t } = useI18n();
   const [lightboxItem, setLightboxItem] = useState(null);
+  const [gameStarted, setGameStarted] = useState(false);
   const frameRef = useRef(null);
 
   // Browsers keep an AudioContext suspended until the page has seen a real user
@@ -144,16 +145,38 @@ export function ArPage() {
   return (
     <div className="subpage subpage--ar">
       {/* 0. Игра-герой: во всю ширину страницы, 720px, верхнее меню поверх.
-             Игра грузится сама, без кнопки: на этой странице — сразу, на остальных
-             — в фоне, когда сайт уже прогрузился (см. useGameWarmup в App.jsx). */}
+             Сначала — интро с логотипом и кнопкой; файлы игры качаются в фоне
+             с низким приоритетом (см. useGameWarmup в App.jsx), а по кнопке
+             iframe подхватывает их из HTTP-кэша. */}
       <section className="ar-game-hero" aria-label="Живая web-игра">
-        <iframe
-          ref={frameRef}
-          src={GAME_URL}
-          title="Kotik Sakura Run — web-игра"
-          className="ar-game-hero__frame"
-          allow="autoplay; fullscreen; gamepad"
-        />
+        {gameStarted ? (
+          <iframe
+            ref={frameRef}
+            src={GAME_URL}
+            title="Kotik Sakura Run — web-игра"
+            className="ar-game-hero__frame"
+            allow="autoplay; fullscreen; gamepad"
+          />
+        ) : (
+          <div className="ar-game-hero__intro">
+            <img
+              className="ar-game-hero__logo"
+              src="./assets/game/logo_neko.png"
+              alt="Kotik Sakura Run"
+            />
+            <button
+              type="button"
+              className="ar-game-hero__play"
+              onClick={() => setGameStarted(true)}
+            >
+              Перейти в игру
+            </button>
+            <p className="ar-game-hero__desc">
+              Найдите золотую рыбку и соберите тонну вкуснейшей рыбы! Исследуйте
+              мир и ищите секретные места и предметы.
+            </p>
+          </div>
+        )}
       </section>
 
       {/* 1. Hero section + 9:16 Video Carousel + Glass bio + ×3 scroll bg zoom */}

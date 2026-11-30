@@ -10,6 +10,7 @@ import { RequestBuilder } from '../components/RequestBuilder';
 import { EASE_OUT, Reveal } from '../components/Reveal';
 
 const BRANDING_LOTTIE = './assets/figma/_dc/branding/45-seconds.lottie';
+const BRANDING_STILL = './assets/figma/_dc/branding/45-seconds.svg';
 const DOTLOTTIE_WASM = './js/dotlottie/dotlottie-player.wasm';
 
 const AI_COPY = [
@@ -318,6 +319,14 @@ function BrandingLottie({ still }) {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    // Пока .lottie качается — показываем статичную заглушку (первый кадр).
+    host.replaceChildren();
+    const stillImg = document.createElement('img');
+    stillImg.className = 'branding__lottie-still';
+    stillImg.src = BRANDING_STILL;
+    stillImg.alt = '';
+    stillImg.decoding = 'async';
+    host.replaceChildren(stillImg);
 
     let cancelled = false;
     let io = null;

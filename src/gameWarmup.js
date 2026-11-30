@@ -74,7 +74,7 @@ function runWhenIdle(fn) {
  */
 async function preloadFile(url) {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function') return;
-  const response = await window.fetch(url, { cache: 'default', credentials: 'same-origin' });
+  const response = await window.fetch(url, { cache: 'default', credentials: 'same-origin', priority: 'low' });
   if (!response || !response.ok || !response.body || !response.body.getReader) return;
   const reader = response.body.getReader();
   try {
