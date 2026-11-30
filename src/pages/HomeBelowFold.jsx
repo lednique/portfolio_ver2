@@ -368,7 +368,8 @@ function BrandingLottie({ still }) {
 
       const sync = () => {
         if (cancelled) return;
-        firstFrame();
+        // ВАЖНО: здесь НЕ убираем заглушку — load/ready значит «файл скачан»,
+        // а не «кадр отрисован». Заглушку снимает только событие frame.
         if (stillRef.current || !inViewRef.current) {
           if (stillRef.current) player.setFrame(0);
           player.pause();
