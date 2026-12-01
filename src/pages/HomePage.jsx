@@ -17,7 +17,14 @@ function ShaderCanvas() {
 
     const boot = () => {
       if (cancelled || !canvasRef.current) return;
-      window.__bootLedniqueShader?.(canvasRef.current);
+      // Шейдер — независимый скрипт: если он упадёт (WebGL, ошибка в нём),
+      // hero должен остаться с обычным фоном-картинкой, а не уронить всю
+      // страницу через ErrorBoundary React.
+      try {
+        window.__bootLedniqueShader?.(canvasRef.current);
+      } catch (error) {
+        console.warn('[lednique] shader disabled:', error);
+      }
     };
 
     if (window.__bootLedniqueShader) {
@@ -142,7 +149,6 @@ function HeroSection() {
 
         <motion.div
           className="hero__photo"
-          data-reveal="1"
           initial={still || !isMobile ? false : { opacity: 0, y: 24 }}
           animate={still || !isMobile || scrolledPast ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
           transition={{ duration: still ? 0 : 0.65, ease: EASE_OUT }}

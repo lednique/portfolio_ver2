@@ -673,7 +673,6 @@ function AiSection() {
               <motion.div
                 key="ai-panel"
                 className="feature__panel"
-                data-reveal="1"
                 initial={still ? false : { opacity: 0, y: 20, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={still ? undefined : { opacity: 0, y: 16, scale: 0.96 }}
@@ -849,9 +848,12 @@ const SIDE_VARIANTS = {
   hidden: {},
   show: { transition: { staggerChildren: 0.06, delayChildren: 0.08 } },
 };
+/* Важно: hidden НЕ гасит opacity. Иначе при несработавшем whileInView вся
+   левая колонка «Обо мне» (аватар + 12 инструментов) оставалась пустой.
+   Анимация держится на сдвиге — видимый контент с мягким появлением. */
 const ITEM_VARIANTS = {
-  hidden: { opacity: 0, y: -18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE_OUT } },
+  hidden: { y: -14, opacity: 1 },
+  show: { y: 0, opacity: 1, transition: { duration: 0.55, ease: EASE_OUT } },
 };
 const ROW_VARIANTS = {
   hidden: {},
@@ -941,9 +943,12 @@ export function AboutSection() {
             </>
           )}
         </div>
+        {/* Раньше здесь стояли data-reveal + whileInView: контейнер гасил всю
+            колонку (аватар + инструменты) до срабатывания наблюдателя, и при
+            любом сбое левый блок оставался пустым. Теперь видимость колонки
+            не зависит от анимации — дети проявляются сами. */}
         <motion.aside
           className="about__side"
-          data-reveal="1"
           variants={SIDE_VARIANTS}
           initial="hidden"
           whileInView="show"

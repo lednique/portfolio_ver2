@@ -2679,26 +2679,32 @@ img[data-skel] {
 
 /* Reveal-примитив (src/components/Reveal.jsx).
    Контент ВИДИМ по умолчанию: если скрипт не успел навесить data-in, текст
-   остаётся на экране вместо «чёрного экрана». Анимация — чистый CSS-переход,
-   поэтому прокрутка не пересчитывает десятки framer-motion-наблюдателей. */
+   остаётся на экране вместо пустого места. Сама анимация — чистый CSS-переход,
+   который запускает IntersectionObserver всего один на всю страницу
+   (см. src/reveal.js), поэтому прокрутка не пересчитывает десятки
+   framer-motion-наблюдателей.
+
+   ВАЖНО: общий предок reveal-блоков (например <aside class="about__side">)
+   не должен получать data-reveal — раньше это правило гасило всю группу
+   вместе с аватаркой и инструментарием, если наблюдатель не срабатывал. */
 [data-reveal] {
   transition:
     opacity .62s var(--ease),
     translate .62s var(--ease);
   transition-delay: var(--reveal-delay, 0s);
 }
-[data-reveal]:not([data-in]) {
+/* Скрываем блок только если JS реально запустился (html.reveal-js).
+   Если скрипт упал/не загрузился — контент виден, пустых блоков не бывает. */
+html.reveal-js [data-reveal]:not([data-in]) {
   opacity: 0;
   translate: 0 24px;
 }
-/* Упрощённый режим и prefers-reduced-motion: показываем сразу (см. ниже общий
-   блок, который дополнительно глушит transition-duration). */
-[data-a11y='true'] [data-reveal]:not([data-in]) {
+html[data-a11y='true'].reveal-js [data-reveal]:not([data-in]) {
   opacity: 1 !important;
   translate: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-reveal]:not([data-in]) {
+  html.reveal-js [data-reveal]:not([data-in]) {
     opacity: 1 !important;
     translate: none !important;
   }
