@@ -26,7 +26,12 @@ void main(){ v_uv = a_pos * 0.5 + 0.5; gl_Position = vec4(a_pos, 0.0, 1.0); }
 `;
 
 const FRAG = `
+// highp поддерживается не на всех мобильных GPU — деградируем до mediump.
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 varying vec2 v_uv;
 uniform sampler2D u_tex;
 uniform vec2 u_res;      // размер полотна в пикселях
