@@ -10,6 +10,10 @@ import { RequestBuilder } from '../components/RequestBuilder';
 import { Reveal } from '../components/Reveal';
 import { VideoCarousel } from '../components/VideoCarousel';
 
+// Фоновый ролик hero-блока игры (Kinescope). Параметры автоплея добавляются
+// в src: autoplay + muted + loop обязательны, иначе браузер не запустит.
+const KINESCOPE_HERO_VIDEO = 'https://kinescope.io/embed/u9657Jfke9nmwp3sCqcS1k';
+
 const AR_CHIPS = [
   'face-tracking',
   'try-on',
@@ -157,24 +161,41 @@ export function ArPage() {
             allow="autoplay; fullscreen; gamepad"
           />
         ) : (
-          <div className="ar-game-hero__intro">
-            <img
-              className="ar-game-hero__logo"
-              src="./assets/game/logo_neko.png"
-              alt="Kotik Sakura Run"
+          <>
+            {/* Фон интро: ролик Kinescope, автоплей без звука по кругу.
+                При включённом режиме «меньше движения» автоплей не ставим. */}
+            <iframe
+              className="ar-game-hero__video"
+              src={
+                still
+                  ? KINESCOPE_HERO_VIDEO
+                  : `${KINESCOPE_HERO_VIDEO}?autoplay=1&muted=1&loop=1&controls=0&playsinline=1&preload=auto`
+              }
+              title="AR-эффекты — фоновое видео"
+              allow="autoplay; fullscreen; picture-in-picture"
+              referrerPolicy="strict-origin-when-cross-origin"
+              tabIndex={-1}
+              aria-hidden="true"
             />
-            <button
-              type="button"
-              className="ar-game-hero__play"
-              onClick={() => setGameStarted(true)}
-            >
-              Перейти в игру
-            </button>
-            <p className="ar-game-hero__desc">
-              Найдите золотую рыбку и соберите тонну вкуснейшей рыбы! Исследуйте
-              мир и ищите секретные места и предметы.
-            </p>
-          </div>
+            <div className="ar-game-hero__intro">
+              <img
+                className="ar-game-hero__logo"
+                src="./assets/game/logo_neko.png"
+                alt="Kotik Sakura Run"
+              />
+              <button
+                type="button"
+                className="ar-game-hero__play"
+                onClick={() => setGameStarted(true)}
+              >
+                Перейти в игру
+              </button>
+              <p className="ar-game-hero__desc">
+                Найдите золотую рыбку и соберите тонну вкуснейшей рыбы! Исследуйте
+                мир и ищите секретные места и предметы.
+              </p>
+            </div>
+          </>
         )}
       </section>
 
