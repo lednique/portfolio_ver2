@@ -1,85 +1,115 @@
 import React, { useEffect, useRef } from 'react';
 import { useStillMode } from '../hooks/useA11y';
+import { DATA, GRID, PALETTE } from '../data/designParticles';
 
 /**
- * Картинка, разобранная на частицы (квадратная полутоновая сетка).
+ * Иллюстрация hero /design: цветная картинка, разобранная на частицы.
  *
- * Референс — иллюстрация в блоке «Миссия» на disrupt.builders: чёрный фон,
- * плотная сетка мелких квадратов, яркость пикселя задаёт размер и плотность
- * точки, на краях точки «рассыпаются» и редеют.
+ * Картинка в проекте отсутствует — она переведена в код (src/data/designParticles.js):
+ * сетка 200×113, у каждой ячейки свой цвет из палитры и прозрачность.
+ * Прозрачные участки исходника — это просто отсутствующие ячейки, поэтому фон
+ * остаётся реально прозрачным, а не залитым чёрным.
  *
- * Здесь это не картинка и не спрайты: изображение читается в пиксели, из них
- * собирается сетка частиц, и каждый кадр рисуется одним WebGL-проходом
- * (gl.POINTS, квадратная точка — родная форма point sprite).
+ * Рисуется одним WebGL-проходом (gl.POINTS). Что важно в поведении:
  *
- * Ключевое: частицы строятся в координатах КОНТЕЙНЕРА. При ресайзе сетка
- * пересобирается заново, поэтому частицы всегда лежат ровно по картинке —
- * ровно как вёл себя прежний <img> с object-fit: cover. Ничего не растянуто
- * и не обрезано иначе, чем было.
+ *  1. Сетка привязана к КОНТЕЙНЕРУ: при любом размере блок показывает всю
+ *     картинку целиком (как object-fit: contain для прежнего <img>), ничего
+ *     не обрезается и не растягивается. Позиции считаются в шейдере от uv,
+ *     поэтому ресайз не требует пересборки данных.
+ *  2. Курсор влияет широко (как на референсе), но в центре частицы почти не
+ *     разбегаются — есть мягкое ядро, где смещение подавлено.
+ *  3. Дисперсия: у каждой частицы свой сдвиг по спектру, и волна ненадолго
+ *     перекрашивает её (красный → зелёный → синий), а не накладывает плёнку
+ *     поверх картинки.
  *
- * Надёжность: под канвасом всегда лежит обычный <img> с той же картинкой.
- * Нет WebGL / не прочитались пиксели / упал шейдер — остаётся картинка,
- * блок никогда не пустеет.
+ * Упрощённый режим (data-a11y / prefers-reduced-motion): один статичный кадр.
  */
-const DEFAULT_SRC = './assets/gfx/design-hero.jpg';
 
-const TARGET_PITCH = 5; // шаг сетки в CSS px: как на референсе
-const MIN_PITCH = 4;
-const MAX_PARTICLES = 45000;
-const MIN_LUMA = 0.02; // почти чёрный фон не занимаем частицами
-const SAMPLE_WIDTH = 900; // во сколько px ужимаем источник для выборки
-const FPS = 40;
-const FRAME_MS = 1000 / FPS;
+const PITCH_DESKTOP = 7; // CSS px между частицами в исходном макете (1400 px)
+const PITCH_MIN = 4.5;
+const PITCH_MAX = 11;
 
 const VERT = `
-attribute vec2 a_pos;      // позиция в координатах контейнера (0..1)
-attribute float a_energy;  // яркость пикселя под этой точкой
-attribute float a_rand;    // индивидуальный сдвиг фазы
+attribute vec2 a_uv;       // место в сетке (0..1)
+attribute float a_alpha;   // прозрачность исходника
+attribute vec3 a_color;    // цвет пикселя исходника (из палитры)
+attribute float a_seed;    // индивидуальная фаза для дисперсии
 
-uniform vec2 u_asp;        // аспект контейнера (для круглых возмущений)
-uniform vec2 u_cursor;     // курсор в координатах контейнера
+uniform vec2 u_box;        // размер блока в CSS px
+uniform vec2 u_data;       // пропорции данных: (w/h, 1)
+uniform float u_pitch;     // шаг частиц в CSS px
+uniform vec2 u_cursor;     // курсор в координатах блока (0..1)
 uniform float u_time;
-uniform float u_enter;     // 0 → 1: сборка картинки
-uniform float u_burst;     // импульс от клика
-uniform float u_size;      // базовый размер частицы в px (pitch * DPR)
-uniform float u_still;     // 1 = упрощённый режим
+uniform float u_burst;
+uniform float u_still;
+uniform float u_dpr;
+uniform float u_energy;    // общая яркость волн
 
 varying float v_alpha;
+varying vec2 v_tint;       // спектральный сдвиг тона частицы
+varying vec3 v_color;      // собственный цвет частицы из палитры
 
 void main(){
-  vec2 uv = a_pos;
+  // ── 1. Картинка целиком внутри блока (contain), без искажений ────────────
+  // Рисуем в пикселях блока, а не в uv: так частица квадратная и шаг реальный.
+  float boxAsp = u_box.x / max(1.0, u_box.y);
+  float dataAsp = u_data.x;
+  vec2 scale = vec2(1.0);
+  if (boxAsp > dataAsp) scale.x = dataAsp / boxAsp;
+  else scale.y = boxAsp / dataAsp;
 
-  // ── спокойное «дыхание»: каждая точка живёт со своей фазой ───────────────
-  float drift = u_still > 0.5 ? 0.0 : 1.0;
-  uv += vec2(
-    sin(u_time * 0.55 + a_rand * 6.2831),
-    cos(u_time * 0.42 + a_rand * 4.1123)
-  ) * 0.0009 * drift;
+  vec2 p = (a_uv - 0.5) * scale * u_box;         // позиция в px от центра блока
+  vec2 uv = p / u_box + 0.5;
 
-  // ── сборка из разброса при появлении ────────────────────────────────────
-  float delay = a_rand * 0.5;
-  float k = clamp((u_enter - delay) / max(0.0001, 1.0 - delay), 0.0, 1.0);
-  k = mix(1.0, k, 1.0 - u_still);
-  k = k * k * (3.0 - 2.0 * k);
-  vec2 scatter = vec2(
-    fract(a_rand * 13.7) - 0.5,
-    fract(a_rand * 7.3) - 0.5
-  ) * 1.4;
-  uv = mix(0.5 + scatter, uv, k);
+  // ── 2. Собственная жизнь частиц ─────────────────────────────────────────
+  float alive = 1.0 - u_still;
+  float phase = a_seed * 6.2831;
+  uv += vec2(sin(u_time * 0.6 + phase), cos(u_time * 0.47 + phase * 1.3)) * (0.0012 * alive);
 
-  // ── курсор: отталкивание и подсветка ────────────────────────────────────
-  vec2 d = (uv - u_cursor) * u_asp;
+  // ── 3. Курсор: широкое поле, в центре почти не разгоняет ────────────────
+  vec2 d = (uv - u_cursor) * vec2(boxAsp, 1.0);
   float dist = length(d) + 1e-5;
-  float push = smoothstep(0.26, 0.0, dist) * (0.012 + u_burst * 0.10);
-  uv += (d / dist) * push / u_asp;
+  float field = smoothstep(0.93, 0.0, dist);            // радиус ×1.5 к прежнему
+  float core = smoothstep(0.075, 0.0, dist);            // ядро, где гасим разгон
+  float push = (field * 0.055 - core * 0.070) + u_burst * field * 0.07;
+  uv += (d / dist) * push / vec2(boxAsp, 1.0);
+
+  // ── 3b. Отлетевшие частицы: у части точек постоянное смещение ───────────
+  // Картинка остаётся узнаваемой, но рядом с ней висят отдельные осколки,
+  // которые медленно дрейфуют и слегка пульсируют.
+  float flier = step(0.955, a_seed);                    // ~4.5% частиц
+  vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.7) - 0.5);
+  flyDir = normalize(flyDir + 1e-4);
+  float flyDist = 0.03 + 0.10 * fract(a_seed * 53.1);
+  float flyBreath = 1.0 + 0.28 * sin(u_time * 0.7 + a_seed * 6.2831);
+  uv += flyDir * flyDist * flier * flyBreath * alive;
+  uv += flyDir * flier * u_burst * 0.09;
 
   gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 
-  // Яркие пиксели — крупные плотные квадраты, тёмные — мелкая редкая крупа.
-  float size = u_size * mix(0.42, 1.05, a_energy) * (1.0 + push * 16.0 * drift);
-  gl_PointSize = max(1.0, size);
-  v_alpha = a_energy * mix(0.30, 1.0, a_energy) * (0.25 + 0.75 * k);
-  v_alpha *= 1.0 + smoothstep(0.22, 0.0, dist) * 0.45 * (0.4 + u_burst);
+  // ── 4. Дисперсия: волна перекрашивает частицу ───────────────────────────
+  float wave = sin(dist * 34.0 - u_time * 2.1 + phase * 0.6);
+  float band = smoothstep(0.38, 0.0, abs(fract(a_seed * 3.0 + u_time * 0.12) - 0.5)) * 0.6;
+  float dispersion = clamp((0.5 + 0.5 * wave) * field, 0.0, 1.0);
+  dispersion = max(dispersion, band * field);
+  // ×2 к прежней силе: спектр заметно «играет» по поверхности.
+  dispersion *= (1.05 + 0.75 * u_burst) * alive * u_energy * 2.0;
+
+  // Спектр: сдвиг hue по фазе — красный → зелёный → синий → фиолетовый.
+  float hue = a_seed + dispersion * 0.55 + u_time * 0.03 * alive;
+  vec3 spectrum = vec3(
+    0.5 + 0.5 * cos(6.2831 * (hue + 0.00)),
+    0.5 + 0.5 * cos(6.2831 * (hue + 0.33)),
+    0.5 + 0.5 * cos(6.2831 * (hue + 0.67))
+  );
+  v_tint = spectrum.rg;
+  v_color = a_color;
+  v_alpha = a_alpha * (1.0 + field * 0.35 + core * 0.25);
+
+  // Квадратная точка размером с шаг сетки — плотная полутоновая сетка.
+  gl_PointSize = max(1.0, u_pitch * u_dpr * (0.62 + 0.38 * a_alpha)
+    * (1.0 + field * 0.55)
+    * mix(1.0, 0.75 + 0.35 * fract(a_seed * 17.3), flier));
 }
 `;
 
@@ -89,16 +119,28 @@ precision highp float;
 #else
 precision mediump float;
 #endif
+uniform float u_dispersion;
 varying float v_alpha;
+varying vec2 v_tint;
+varying vec3 v_color;
 
 void main(){
-  // Квадратная точка: почти без скругления, как полутоновая сетка на референсе.
+  // Квадрат, чуть мягкий по краю — как растр на референсе, без «шариков».
   vec2 q = abs(gl_PointCoord - 0.5);
-  float edge = smoothstep(0.5, 0.42, max(q.x, q.y));
+  float edge = smoothstep(0.5, 0.40, max(q.x, q.y));
   float a = clamp(v_alpha, 0.0, 1.0) * edge;
-  if (a <= 0.002) discard;
-  // Премультиплицированная альфа: белый цвет, домноженный на прозрачность.
-  gl_FragColor = vec4(a, a, a, a);
+  if (a <= 0.004) discard;
+
+  // Дисперсия меняет ТОН частицы, а не накрывает картинку слоем.
+  vec3 tinted = mix(v_color, v_tint.xyy * max(v_color, vec3(0.25)), 0.9);
+  vec3 col = mix(v_color, tinted, clamp(u_dispersion, 0.0, 1.0));
+
+  // Глиттер: яркость поднимается аддитивно, поэтому белые точки «вспыхивают»,
+  // а не мутнеют. Считаем добавку от дисперсии — она и даёт искры по волне.
+  vec3 add = col * (a * (0.35 + 1.15 * clamp(u_dispersion, 0.0, 1.0)));
+
+  // Премультиплицированная альфа: обычная часть + аддитивная искра.
+  gl_FragColor = vec4(col * a + add * 0.55, a);
 }
 `;
 
@@ -129,85 +171,56 @@ function buildProgram(gl) {
   return program;
 }
 
-/** Один раз ужимаем источник и держим его пиксели в памяти. */
-function prepareSource(image) {
-  const iw = image.naturalWidth || image.width;
-  const ih = image.naturalHeight || image.height;
-  if (!iw || !ih) return null;
-  const scale = Math.min(1, SAMPLE_WIDTH / iw);
-  const w = Math.max(1, Math.round(iw * scale));
-  const h = Math.max(1, Math.round(ih * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-  ctx.drawImage(image, 0, 0, w, h);
-  let data;
-  try {
-    data = ctx.getImageData(0, 0, w, h).data;
-  } catch (error) {
-    console.warn('[lednique] particle art: image is not readable', error);
-    return null;
-  }
-  return { w, h, data };
+/** 'abcdef' → [0xab, 0xcd, 0xef] */
+function hexToRgb(hex) {
+  return [
+    parseInt(hex.slice(1, 3), 16) / 255,
+    parseInt(hex.slice(3, 5), 16) / 255,
+    parseInt(hex.slice(5, 7), 16) / 255,
+  ];
 }
 
 /**
- * Сетка частиц под текущий размер контейнера.
- * u/v считаем в координатах контейнера, картинку вписываем по «cover» —
- * точно так же, как её показывал <img> с object-fit: cover.
+ * Раскодируем DATA один раз: тройки [skip, colorIndex, alpha].
+ * Позиций в данных нет — они восстанавливаются из сетки, экономия 2/3 объёма.
  */
-function buildGrid(source, cssW, cssH, pitch) {
-  const cols = Math.max(1, Math.ceil(cssW / pitch));
-  const rows = Math.max(1, Math.ceil(cssH / pitch));
+let decoded = null;
+function decode() {
+  if (decoded) return decoded;
+  const raw = atob(DATA);
+  const n = Math.floor(raw.length / 3);
+  const uv = new Float32Array(n * 2);
+  const alpha = new Float32Array(n);
+  const color = new Float32Array(n * 3);
+  const colorIndex = new Uint8Array(n);
+  const seed = new Float32Array(n);
+  const palette = PALETTE.map(hexToRgb);
 
-  const sa = cssW / Math.max(1, cssH);
-  const ta = source.w / Math.max(1, source.h);
-  let sx = 1;
-  let sy = 1;
-  if (sa > ta) sy = ta / sa;
-  else sx = sa / ta;
+  let cell = -1;
+  for (let i = 0; i < n; i += 1) {
+    const b = i * 3;
+    cell += raw.charCodeAt(b) + 1;
+    const ci = raw.charCodeAt(b + 1) % palette.length;
+    const a = raw.charCodeAt(b + 2) / 15;
 
-  const pos = [];
-  const energy = [];
-  const rand = [];
-
-  for (let y = 0; y < rows; y += 1) {
-    for (let x = 0; x < cols; x += 1) {
-      // Центр ячейки; немного джиттера, чтобы сетка не выглядела машинной.
-      const jx = (Math.random() - 0.5) * 0.35;
-      const jy = (Math.random() - 0.5) * 0.35;
-      const u = (x + 0.5 + jx) / cols;
-      const vUp = 1 - (y + 0.5 + jy) / rows;
-
-      const iu = (u - 0.5) * sx + 0.5;
-      const iv = (vUp - 0.5) * sy + 0.5;
-      if (iu < 0 || iu > 1 || iv < 0 || iv > 1) continue;
-
-      const px = Math.min(source.w - 1, Math.max(0, Math.round(iu * (source.w - 1))));
-      const py = Math.min(source.h - 1, Math.max(0, Math.round((1 - iv) * (source.h - 1))));
-      const i = (py * source.w + px) * 4;
-      const lum =
-        (source.data[i] * 0.299 + source.data[i + 1] * 0.587 + source.data[i + 2] * 0.114) / 255;
-      if (lum <= MIN_LUMA) continue;
-
-      pos.push(u, vUp);
-      energy.push(Math.min(1, Math.pow(lum, 0.72)));
-      rand.push(Math.random());
-    }
+    const cx = cell % GRID.w;
+    const cy = Math.floor(cell / GRID.w);
+    uv[i * 2] = (cx + 0.5) / GRID.w;
+    uv[i * 2 + 1] = 1 - (cy + 0.5) / GRID.h;
+    alpha[i] = Math.max(0.04, a);
+    colorIndex[i] = ci;
+    color[i * 3] = palette[ci][0];
+    color[i * 3 + 1] = palette[ci][1];
+    color[i * 3 + 2] = palette[ci][2];
+    // Фаза из позиции: соседние точки не мигают синхронно.
+    seed[i] = ((cx * 0.618033 + cy * 0.414214) % 1 + 1) % 1;
   }
 
-  if (!pos.length) return null;
-  return {
-    pos: new Float32Array(pos),
-    energy: new Float32Array(energy),
-    rand: new Float32Array(rand),
-    count: energy.length,
-  };
+  decoded = { n, uv, alpha, seed, color, palette };
+  return decoded;
 }
 
-function mountParticles(canvas, image, { still }) {
+function mountParticles(canvas, { still }) {
   const opts = {
     antialias: false,
     alpha: true,
@@ -219,9 +232,6 @@ function mountParticles(canvas, image, { still }) {
   const gl = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts);
   if (!gl) return null;
 
-  const source = prepareSource(image);
-  if (!source) return null;
-
   let program;
   try {
     program = buildProgram(gl);
@@ -230,31 +240,47 @@ function mountParticles(canvas, image, { still }) {
     return null;
   }
 
-  const aPos = gl.getAttribLocation(program, 'a_pos');
-  const aEnergy = gl.getAttribLocation(program, 'a_energy');
-  const aRand = gl.getAttribLocation(program, 'a_rand');
+  const { uv, alpha, seed, color, n } = decode();
+
+  const aUv = gl.getAttribLocation(program, 'a_uv');
+  const aAlpha = gl.getAttribLocation(program, 'a_alpha');
+  const aSeed = gl.getAttribLocation(program, 'a_seed');
+  const aColor = gl.getAttribLocation(program, 'a_color');
   const uni = {
-    asp: gl.getUniformLocation(program, 'u_asp'),
+    box: gl.getUniformLocation(program, 'u_box'),
+    data: gl.getUniformLocation(program, 'u_data'),
+    pitch: gl.getUniformLocation(program, 'u_pitch'),
     cursor: gl.getUniformLocation(program, 'u_cursor'),
     time: gl.getUniformLocation(program, 'u_time'),
-    enter: gl.getUniformLocation(program, 'u_enter'),
     burst: gl.getUniformLocation(program, 'u_burst'),
-    size: gl.getUniformLocation(program, 'u_size'),
     still: gl.getUniformLocation(program, 'u_still'),
+    dpr: gl.getUniformLocation(program, 'u_dpr'),
+    energy: gl.getUniformLocation(program, 'u_energy'),
+    dispersion: gl.getUniformLocation(program, 'u_dispersion'),
   };
 
-  const bufPos = gl.createBuffer();
-  const bufEnergy = gl.createBuffer();
-  const bufRand = gl.createBuffer();
+  // Буферы: полный набор атрибутов + индексированные подмножества по цвету.
+  const bufUv = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
+  gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+  const bufAlpha = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufAlpha);
+  gl.bufferData(gl.ARRAY_BUFFER, alpha, gl.STATIC_DRAW);
+  const bufSeed = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufSeed);
+  gl.bufferData(gl.ARRAY_BUFFER, seed, gl.STATIC_DRAW);
+  const bufColor = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufColor);
+  gl.bufferData(gl.ARRAY_BUFFER, color, gl.STATIC_DRAW);
 
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // Аддитивная смесь: цвет частицы прибавляется к фону, поэтому яркие точки
+  // дают тот самый «глиттер», а прозрачные места остаются прозрачными.
+  gl.blendFunc(gl.ONE, gl.ONE);
 
   const state = {
-    count: 0,
-    pitch: TARGET_PITCH,
-    cssW: 0,
-    cssH: 0,
+    cssW: 1,
+    cssH: 1,
     dpr: 1,
     pointerX: 0.5,
     pointerY: 0.5,
@@ -262,7 +288,6 @@ function mountParticles(canvas, image, { still }) {
     cursorX: 0.5,
     cursorY: 0.5,
     burst: 0,
-    enter: 0,
   };
 
   let raf = 0;
@@ -271,64 +296,39 @@ function mountParticles(canvas, image, { still }) {
   let pageVisible = !document.hidden;
   const start = performance.now();
 
-  /** Пересобираем сетку под фактический размер блока (как object-fit: cover). */
-  const rebuild = () => {
+  const resize = () => {
     const rect = canvas.getBoundingClientRect();
-    const cssW = Math.max(1, Math.round(rect.width || 1));
-    const cssH = Math.max(1, Math.round(rect.height || 1));
+    const cssW = Math.max(1, rect.width || 1);
+    const cssH = Math.max(1, rect.height || 1);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-
-    // Шаг сетки растёт, только если частиц иначе было бы слишком много.
-    let pitch = TARGET_PITCH;
-    while ((cssW / pitch) * (cssH / pitch) > MAX_PARTICLES && pitch < 24) {
-      pitch += 0.5;
+    const pxW = Math.max(1, Math.round(cssW * dpr));
+    const pxH = Math.max(1, Math.round(cssH * dpr));
+    if (canvas.width !== pxW || canvas.height !== pxH) {
+      canvas.width = pxW;
+      canvas.height = pxH;
     }
-    pitch = Math.max(MIN_PITCH, pitch);
-
-    const same =
-      state.count > 0 && pitch === state.pitch && cssW === state.cssW && cssH === state.cssH;
-    if (same) return;
-
-    const grid = buildGrid(source, cssW, cssH, pitch);
-    if (!grid) {
-      state.count = 0;
-      return;
-    }
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
-    gl.bufferData(gl.ARRAY_BUFFER, grid.pos, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufEnergy);
-    gl.bufferData(gl.ARRAY_BUFFER, grid.energy, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufRand);
-    gl.bufferData(gl.ARRAY_BUFFER, grid.rand, gl.STATIC_DRAW);
-
-    state.count = grid.count;
-    state.pitch = pitch;
     state.cssW = cssW;
     state.cssH = cssH;
     state.dpr = dpr;
+  };
 
-    const pw = Math.max(1, Math.round(cssW * dpr));
-    const ph = Math.max(1, Math.round(cssH * dpr));
-    if (canvas.width !== pw || canvas.height !== ph) {
-      canvas.width = pw;
-      canvas.height = ph;
-    }
+  /** Шаг частиц под размер блока: на узком экране мельче, но не в кашу. */
+  const pitchFor = () => {
+    const base = (PITCH_DESKTOP * state.cssW) / 1400;
+    return Math.min(PITCH_MAX, Math.max(PITCH_MIN, base));
   };
 
   const draw = (now) => {
-    rebuild();
-    if (!state.count) return;
+    resize();
     const t = (now - start) / 1000;
     const k = 1 - Math.pow(0.002, 1 / 60);
-    state.enter = Math.min(1, state.enter + 0.014);
-    state.burst = Math.max(0, state.burst - 0.02);
+    state.burst = Math.max(0, state.burst - 0.018);
 
-    // Без курсора частицы «дышат» вокруг медленно плывущей точки.
-    const orbitX = 0.5 + Math.cos(t * 0.28) * 0.3;
-    const orbitY = 0.5 + Math.sin(t * 0.22) * 0.18;
-    const tx = state.active > 0 ? state.pointerX : orbitX;
-    const ty = state.active > 0 ? state.pointerY : orbitY;
+    // Без курсора по картинке медленно ходит автономная точка.
+    const ox = 0.5 + Math.cos(t * 0.26) * 0.3;
+    const oy = 0.5 + Math.sin(t * 0.21) * 0.2;
+    const tx = state.active > 0 ? state.pointerX : ox;
+    const ty = state.active > 0 ? state.pointerY : oy;
     state.cursorX += (tx - state.cursorX) * k;
     state.cursorY += (ty - state.cursorY) * k;
 
@@ -337,39 +337,43 @@ function mountParticles(canvas, image, { still }) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(program);
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufEnergy);
-    gl.enableVertexAttribArray(aEnergy);
-    gl.vertexAttribPointer(aEnergy, 1, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufRand);
-    gl.enableVertexAttribArray(aRand);
-    gl.vertexAttribPointer(aRand, 1, gl.FLOAT, false, 0, 0);
-
-    const cssW = state.cssW || 1;
-    const cssH = state.cssH || 1;
-    gl.uniform2f(uni.asp, cssW / cssH, 1);
+    gl.uniform2f(uni.box, state.cssW, state.cssH);
+    gl.uniform2f(uni.data, GRID.w / GRID.h, 1);
+    gl.uniform1f(uni.pitch, pitchFor());
     gl.uniform2f(uni.cursor, state.cursorX, state.cursorY);
     gl.uniform1f(uni.time, t);
-    gl.uniform1f(uni.enter, still ? 1 : state.enter);
     gl.uniform1f(uni.burst, still ? 0 : state.burst);
-    gl.uniform1f(uni.size, state.pitch * state.dpr);
     gl.uniform1f(uni.still, still ? 1 : 0);
-    gl.drawArrays(gl.POINTS, 0, state.count);
+    gl.uniform1f(uni.dpr, state.dpr);
+    gl.uniform1f(uni.energy, still ? 0 : 1);
+    gl.uniform1f(uni.dispersion, still ? 0 : 1.0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
+    gl.enableVertexAttribArray(aUv);
+    gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufAlpha);
+    gl.enableVertexAttribArray(aAlpha);
+    gl.vertexAttribPointer(aAlpha, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufSeed);
+    gl.enableVertexAttribArray(aSeed);
+    gl.vertexAttribPointer(aSeed, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufColor);
+    gl.enableVertexAttribArray(aColor);
+    gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
+    // Один draw call на всю картинку: цвет частицы — её данные, не проход.
+    gl.drawArrays(gl.POINTS, 0, n);
   };
 
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
     if (!visible || !pageVisible) return;
-    if (now - last < FRAME_MS) return;
+    if (now - last < 1000 / 40) return;
     last = now;
     draw(now);
   };
 
-  rebuild();
+  resize();
   if (still) {
-    state.enter = 1;
     draw(performance.now());
   } else {
     raf = requestAnimationFrame(loop);
@@ -413,7 +417,7 @@ function mountParticles(canvas, image, { still }) {
   const ro =
     typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(() => {
-          rebuild();
+          resize();
           if (still) draw(performance.now());
         })
       : null;
@@ -427,69 +431,41 @@ function mountParticles(canvas, image, { still }) {
     document.removeEventListener('visibilitychange', onVisibility);
     io?.disconnect();
     ro?.disconnect();
-    gl.deleteBuffer(bufPos);
-    gl.deleteBuffer(bufEnergy);
-    gl.deleteBuffer(bufRand);
+    gl.deleteBuffer(bufColor);
+    gl.deleteBuffer(bufUv);
+    gl.deleteBuffer(bufAlpha);
+    gl.deleteBuffer(bufSeed);
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
 
-export function ParticleArt({
-  src = DEFAULT_SRC,
-  className = '',
-  alt = '',
-  width = 1400,
-  height = 736,
-  eager = false,
-}) {
+export function ParticleArt({ className = '', label = 'Графический дизайн' }) {
   const still = useStillMode();
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
-  const imgRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const img = imgRef.current;
     const root = rootRef.current;
-    if (!canvas || !img || !root) return undefined;
+    if (!canvas || !root) return undefined;
 
-    let disposed = false;
     let teardown = null;
-
-    const boot = () => {
-      if (disposed || !img.complete || !img.naturalWidth) return;
-      teardown?.();
-      teardown = mountParticles(canvas, img, { still });
-      if (teardown) root.dataset.particles = 'on';
-    };
-
-    if (img.complete && img.naturalWidth) {
-      boot();
-    } else {
-      img.addEventListener('load', boot, { once: true });
+    try {
+      teardown = mountParticles(canvas, { still });
+    } catch (error) {
+      console.warn('[lednique] particle art failed:', error);
     }
+    if (teardown) root.dataset.particles = 'on';
 
     return () => {
-      disposed = true;
-      img.removeEventListener('load', boot);
       teardown?.();
       if (root.dataset.particles) delete root.dataset.particles;
     };
-  }, [src, still]);
+  }, [still]);
 
   return (
-    <div className={`particle-art ${className}`.trim()} ref={rootRef}>
-      <img
-        className="particle-art__img"
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        width={width}
-        height={height}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-      />
+    <div className={`particle-art ${className}`.trim()} ref={rootRef} role="img" aria-label={label}>
       <canvas className="particle-art__canvas" ref={canvasRef} aria-hidden="true" />
     </div>
   );

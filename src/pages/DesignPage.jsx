@@ -48,7 +48,7 @@ export function DesignPage() {
 
   return (
     <div className="subpage subpage--design">
-      {/* 1. Hero section — original Design hero composition (plain image + original fish layers + ×3 scroll bg zoom) */}
+      {/* 1. Hero: заголовок, интерактивная картинка из частиц, текст и чипы */}
       <section className="sub-hero sub-hero--design" ref={heroRef} data-hero>
         <div
           className="sub-hero__bg"
@@ -56,6 +56,8 @@ export function DesignPage() {
           aria-hidden="true"
           style={{ backgroundImage: 'url(./assets/bg/bg_design.svg)' }}
         />
+        {/* Розовая рыбка — декоративный слой на фоне hero.
+            Серо-синие рыбки, которые летали ПОВЕРХ картинки, убраны. */}
         <div className="sub-hero__fishes-bg" aria-hidden="true">
           <img src="./assets/bg/design_fishes.svg" alt="" loading="lazy" decoding="async" />
         </div>
@@ -69,29 +71,10 @@ export function DesignPage() {
         {/* Original heroimg + parallax fish layer (no card border, no box-shadow, no border-radius) */}
         <div className="sub-design-heroimg">
           <div className="sub-design-heroimg__in">
-            {/* Центральный кадр hero не картинка, а частицы из этой картинки:
-                каждая полутоновая точка растра — живая частица (см.
-                components/ParticleArt). <img> внутри остаётся базой, поэтому
-                без WebGL и в печати блок выглядит как раньше. */}
-            <ParticleArt
-              className="sub-design-heroimg__pic"
-              src="./assets/gfx/design-hero.jpg"
-              alt={t('Графический дизайн')}
-              width={1400}
-              height={736}
-              eager
-            />
-          </div>
-          <div className="sub-design-heroimg__fish-layer" aria-hidden="true">
-            <div className="pfish pfish--1" data-depth="1.6">
-              <img src="./assets/fish/group1.svg" alt="" loading="lazy" decoding="async" />
-            </div>
-            <div className="pfish pfish--2" data-depth="1.0">
-              <img src="./assets/fish/group2.svg" alt="" loading="lazy" decoding="async" />
-            </div>
-            <div className="pfish pfish--3" data-depth="2.0">
-              <img src="./assets/fish/group3.svg" alt="" loading="lazy" decoding="async" />
-            </div>
+            {/* Картинка переведена в код (src/data/designParticles.js):
+                сетка 200×113 частиц с цветом и прозрачностью. Прозрачные
+                участки макета остаются прозрачными — фон просвечивает. */}
+            <ParticleArt className="sub-design-heroimg__pic" label={t('Графический дизайн')} />
           </div>
         </div>
 

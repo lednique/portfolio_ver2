@@ -154,6 +154,8 @@
   opacity: 0.34;
 }
 
+
+
 .sub-hero__fishes-bg {
   position: absolute;
   inset: 0;
@@ -228,28 +230,8 @@
   background: transparent;
 }
 
-.sub-design-heroimg__fish-layer {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
 
-.pfish {
-  position: absolute;
-  pointer-events: none;
-  will-change: translate, rotate;
-}
 
-.pfish img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-width: none;
-}
 
 @media (min-width: 721px) {
   .sub-hero--design .sub-design-heroimg {
@@ -269,36 +251,9 @@
     min-width: 100%;
     height: 100%;
   }
-  .sub-hero--design .sub-design-heroimg__fish-layer {
-    transform: translate(50px, 100px);
-  }
-  .sub-hero--design .pfish--1 {
-    left: 18vw;
-    top: 44%;
-    width: 19vw;
-    scale: 2;
-    transform-origin: center center;
-  }
-  .sub-hero--design .pfish--2 {
-    left: 43vw;
-    top: calc(2% - 13vw);
-    width: 27vw;
-    scale: 2;
-    transform-origin: center center;
-  }
-  .sub-hero--design .pfish--3 {
-    left: calc(64vw + 40px);
-    top: calc(74% - 3.2vw);
-    width: 13vw;
-    scale: 2;
-    transform-origin: center center;
-  }
 }
 
 @media (max-width: 720px) {
-  .sub-hero--design .sub-hero__fishes-bg {
-    display: none;
-  }
   .sub-hero--design .sub-design-heroimg {
     height: auto;
     margin-block: 8px 20px;
@@ -315,34 +270,6 @@
 
   .sub-hero--design .sub-design-heroimg__pic .particle-art__img {
     object-fit: contain;
-  }
-  .sub-hero--design .sub-design-heroimg__fish-layer {
-    inset: 0 auto 0 50%;
-    width: 100%;
-    height: auto;
-    transform: translate(calc(-50% + 20px), var(--fish-mobile-shift, 0px));
-  }
-  .sub-hero--design .pfish {
-    opacity: 1;
-    z-index: 3;
-    scale: 1;
-  }
-  .sub-hero--design .pfish--1 {
-    width: 240px;
-    left: calc(-16% - 56px);
-    top: -22px;
-  }
-  .sub-hero--design .pfish--2 {
-    width: 260px;
-    right: calc(-18% - 12px);
-    left: auto;
-    top: 14%;
-  }
-  .sub-hero--design .pfish--3 {
-    width: 215px;
-    left: calc(-14% + 24px);
-    bottom: -28px;
-    top: auto;
   }
 }
 
@@ -1889,65 +1816,64 @@
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Центральный кадр hero /design: картинка, разобранная на частицы.
-   .particle-art наследует позиционирование прежнего <img>: на десктопе это
-   абсолютный блок на всю сцену с рыбками, на мобильном — обычный поток.
+   Центральный кадр hero /design: интерактивная иллюстрация из частиц.
+   Картинки в проекте нет — данные лежат в src/data/designParticles.js.
+   Прозрачные участки макета остаются прозрачными: фон страницы просвечивает,
+   никакой чёрной плашки под частицами нет.
    ─────────────────────────────────────────────────────────────────────────── */
 .particle-art {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  background: #000;
+  /* Пропорции исходного макета: 1308 × 736. Высота от ширины, как раньше. */
+  aspect-ratio: 1308 / 736;
+  background: transparent;
+  /* Частицы — визуал: клики и скролл идут сквозь блок. */
+  pointer-events: none;
 }
 
-.particle-art__img,
 .particle-art__canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.particle-art__img {
-  object-fit: cover;
-  object-position: center center;
-  /* Картинка — база и запасной вариант; когда частицы поднялись, она уходит. */
-  transition: opacity .6s var(--ease, ease);
-}
-
-.particle-art__canvas {
+  /* Без «появления»: картинка показывается сразу, как только поднялся WebGL.
+     Никаких затуханий и сборок в начале — только интерактив по курсору. */
   opacity: 0;
-  transition: opacity .7s var(--ease, ease);
   pointer-events: none;
-  /* Частицы — только визуал: клики/скролл идут сквозь них. */
-}
-
-.particle-art[data-particles='on'] .particle-art__img {
-  opacity: 0;
 }
 
 .particle-art[data-particles='on'] .particle-art__canvas {
   opacity: 1;
 }
 
-/* Мобильный вариант: кадр в потоке, proportions как у исходного <img>. */
+/* Десктопный hero держит картинку в полосе фиксированной высоты: сохраняем
+   поведение прежнего <img> (cover), картинка целиком вписана в полосу. */
+@media (min-width: 721px) {
+  .sub-hero--design .sub-design-heroimg__pic.particle-art {
+    aspect-ratio: auto;
+    height: 100%;
+  }
+}
+
 @media (max-width: 720px) {
-  .particle-art {
-    aspect-ratio: 1400 / 736;
+  .sub-hero--design .sub-design-heroimg__pic.particle-art {
+    aspect-ratio: 1308 / 736;
     height: auto;
   }
 }
 
-/* Печать и «нет WebGL» — всегда статичная картинка. */
+@media (prefers-reduced-motion: reduce) {
+  .particle-art__canvas {
+    transition: none;
+  }
+}
+
+/* Печать: WebGL-слоя нет, остаётся пустое место — предупреждаем заранее. */
 @media print {
   .particle-art__canvas {
     display: none !important;
-  }
-
-  .particle-art__img {
-    opacity: 1 !important;
   }
 }
