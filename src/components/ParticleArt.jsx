@@ -66,13 +66,24 @@ void main(){
   float phase = a_seed * 6.2831;
   uv += vec2(sin(u_time * 0.6 + phase), cos(u_time * 0.47 + phase * 1.3)) * (0.0012 * alive);
 
-  // ── 3. Курсор: широкое поле, но в центре смещение погашено ──────────────
+  // ── 3. Курсор: широкое поле, в центре почти не разгоняет ────────────────
   vec2 d = (uv - u_cursor) * vec2(boxAsp, 1.0);
   float dist = length(d) + 1e-5;
-  float field = smoothstep(0.62, 0.0, dist);            // широкое влияние
-  float core = smoothstep(0.055, 0.0, dist);            // самое ядро
-  float push = (field * 0.055 - core * 0.052) + u_burst * field * 0.06;
+  float field = smoothstep(0.93, 0.0, dist);            // радиус ×1.5 к прежнему
+  float core = smoothstep(0.075, 0.0, dist);            // ядро, где гасим разгон
+  float push = (field * 0.055 - core * 0.070) + u_burst * field * 0.07;
   uv += (d / dist) * push / vec2(boxAsp, 1.0);
+
+  // ── 3b. Отлетевшие частицы: у части точек постоянное смещение ───────────
+  // Картинка остаётся узнаваемой, но рядом с ней висят отдельные осколки,
+  // которые медленно дрейфуют и слегка пульсируют.
+  float flier = step(0.955, a_seed);                    // ~4.5% частиц
+  vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.7) - 0.5);
+  flyDir = normalize(flyDir + 1e-4);
+  float flyDist = 0.03 + 0.10 * fract(a_seed * 53.1);
+  float flyBreath = 1.0 + 0.28 * sin(u_time * 0.7 + a_seed * 6.2831);
+  uv += flyDir * flyDist * flier * flyBreath * alive;
+  uv += flyDir * flier * u_burst * 0.09;
 
   gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 
@@ -81,7 +92,8 @@ void main(){
   float band = smoothstep(0.38, 0.0, abs(fract(a_seed * 3.0 + u_time * 0.12) - 0.5)) * 0.6;
   float dispersion = clamp((0.5 + 0.5 * wave) * field, 0.0, 1.0);
   dispersion = max(dispersion, band * field);
-  dispersion *= (0.55 + 0.45 * u_burst) * alive * u_energy;
+  // ×2 к прежней силе: спектр заметно «играет» по поверхности.
+  dispersion *= (1.05 + 0.75 * u_burst) * alive * u_energy * 2.0;
 
   // Спектр: сдвиг hue по фазе — красный → зелёный → синий → фиолетовый.
   float hue = a_seed + dispersion * 0.55 + u_time * 0.03 * alive;
@@ -95,7 +107,9 @@ void main(){
   v_alpha = a_alpha * (1.0 + field * 0.35 + core * 0.25);
 
   // Квадратная точка размером с шаг сетки — плотная полутоновая сетка.
-  gl_PointSize = max(1.0, u_pitch * u_dpr * (0.62 + 0.38 * a_alpha) * (1.0 + field * 0.55));
+  gl_PointSize = max(1.0, u_pitch * u_dpr * (0.62 + 0.38 * a_alpha)
+    * (1.0 + field * 0.55)
+    * mix(1.0, 0.75 + 0.35 * fract(a_seed * 17.3), flier));
 }
 `;
 
@@ -118,9 +132,15 @@ void main(){
   if (a <= 0.004) discard;
 
   // Дисперсия меняет ТОН частицы, а не накрывает картинку слоем.
-  vec3 tinted = mix(v_color, v_tint.xyy * max(v_color, vec3(0.25)), 0.85);
+  vec3 tinted = mix(v_color, v_tint.xyy * max(v_color, vec3(0.25)), 0.9);
   vec3 col = mix(v_color, tinted, clamp(u_dispersion, 0.0, 1.0));
-  gl_FragColor = vec4(col * a, a);
+
+  // Глиттер: яркость поднимается аддитивно, поэтому белые точки «вспыхивают»,
+  // а не мутнеют. Считаем добавку от дисперсии — она и даёт искры по волне.
+  vec3 add = col * (a * (0.35 + 1.15 * clamp(u_dispersion, 0.0, 1.0)));
+
+  // Премультиплицированная альфа: обычная часть + аддитивная искра.
+  gl_FragColor = vec4(col * a + add * 0.55, a);
 }
 `;
 
@@ -254,8 +274,9 @@ function mountParticles(canvas, { still }) {
   gl.bufferData(gl.ARRAY_BUFFER, color, gl.STATIC_DRAW);
 
   gl.enable(gl.BLEND);
-  // Премультиплицированная альфа: частицы ложатся на что угодно, фон прозрачный.
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // Аддитивная смесь: цвет частицы прибавляется к фону, поэтому яркие точки
+  // дают тот самый «глиттер», а прозрачные места остаются прозрачными.
+  gl.blendFunc(gl.ONE, gl.ONE);
 
   const state = {
     cssW: 1,
@@ -325,7 +346,7 @@ function mountParticles(canvas, { still }) {
     gl.uniform1f(uni.still, still ? 1 : 0);
     gl.uniform1f(uni.dpr, state.dpr);
     gl.uniform1f(uni.energy, still ? 0 : 1);
-    gl.uniform1f(uni.dispersion, still ? 0 : 0.85);
+    gl.uniform1f(uni.dispersion, still ? 0 : 1.0);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
     gl.enableVertexAttribArray(aUv);

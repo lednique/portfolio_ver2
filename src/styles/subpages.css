@@ -132,7 +132,7 @@
   z-index: 1;
 }
 
-.sub-hero > :not(.sub-hero__bg) {
+.sub-hero > :not(.sub-hero__bg):not(.sub-hero__fishes-bg) {
   position: relative;
   z-index: 2;
 }
@@ -155,6 +155,24 @@
 }
 
 
+
+.sub-hero__fishes-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+  opacity: 0.5;
+}
+
+.sub-hero__fishes-bg img {
+  position: absolute;
+  left: 0;
+  top: -6%;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
 
 .sub-hero__inner,
 .sub-hero__head-wrap,
