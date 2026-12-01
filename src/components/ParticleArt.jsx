@@ -66,12 +66,15 @@ void main(){
   float phase = a_seed * 6.2831;
   uv += vec2(sin(u_time * 0.6 + phase), cos(u_time * 0.47 + phase * 1.3)) * (0.0012 * alive);
 
-  // ── 3. Курсор: широкое поле, в центре почти не разгоняет ────────────────
+  // ── 3. Курсор: широкое кольцо, в центре воздействия нет совсем ──────────
+  // ramp = 0 ровно под курсором и плавно растёт к краю поля. Из-за этого нет
+  // ни воронки, ни «шара»: в центре точки стоят как вкопанные, а расходятся
+  // только по широкому кольцу вокруг курсора.
   vec2 d = (uv - u_cursor) * vec2(boxAsp, 1.0);
   float dist = length(d) + 1e-5;
-  float field = smoothstep(0.93, 0.0, dist);            // радиус ×1.5 к прежнему
-  float core = smoothstep(0.075, 0.0, dist);            // ядро, где гасим разгон
-  float push = (field * 0.055 - core * 0.070) + u_burst * field * 0.07;
+  float ramp = smoothstep(0.02, 0.40, dist);
+  float field = smoothstep(0.93, 0.0, dist) * ramp;
+  float push = field * (0.030 + u_burst * 0.05);
   uv += (d / dist) * push / vec2(boxAsp, 1.0);
 
   // ── 3b. Отлетевшие частицы: у части точек постоянное смещение ───────────
@@ -104,11 +107,11 @@ void main(){
   );
   v_tint = spectrum.rg;
   v_color = a_color;
-  v_alpha = a_alpha * (1.0 + field * 0.35 + core * 0.25);
+  v_alpha = a_alpha * (1.0 + field * 0.12);
 
   // Квадратная точка размером с шаг сетки — плотная полутоновая сетка.
   gl_PointSize = max(1.0, u_pitch * u_dpr * (0.62 + 0.38 * a_alpha)
-    * (1.0 + field * 0.55)
+    * (1.0 + field * 0.20)
     * mix(1.0, 0.75 + 0.35 * fract(a_seed * 17.3), flier));
 }
 `;
@@ -131,16 +134,20 @@ void main(){
   float a = clamp(v_alpha, 0.0, 1.0) * edge;
   if (a <= 0.004) discard;
 
+  float disp = clamp(u_dispersion, 0.0, 1.0);
+
   // Дисперсия меняет ТОН частицы, а не накрывает картинку слоем.
   vec3 tinted = mix(v_color, v_tint.xyy * max(v_color, vec3(0.25)), 0.9);
-  vec3 col = mix(v_color, tinted, clamp(u_dispersion, 0.0, 1.0));
+  vec3 col = mix(v_color, tinted, disp);
 
-  // Глиттер: яркость поднимается аддитивно, поэтому белые точки «вспыхивают»,
-  // а не мутнеют. Считаем добавку от дисперсии — она и даёт искры по волне.
-  vec3 add = col * (a * (0.35 + 1.15 * clamp(u_dispersion, 0.0, 1.0)));
+  // Сияние — только у светлых частиц и только когда по ним идёт волна.
+  // Тёмно-синие и чёрные остаются как есть, поэтому картинка не «выгорает».
+  float lum = dot(v_color, vec3(0.299, 0.587, 0.114));
+  float white = smoothstep(0.62, 0.95, lum);
+  float glint = white * disp * a * 0.9;
 
-  // Премультиплицированная альфа: обычная часть + аддитивная искра.
-  gl_FragColor = vec4(col * a + add * 0.55, a);
+  // Премультиплицированная альфа: обычный цвет + аддитивная искра сверх неё.
+  gl_FragColor = vec4(col * a + v_tint.xyy * glint, a);
 }
 `;
 
@@ -274,9 +281,9 @@ function mountParticles(canvas, { still }) {
   gl.bufferData(gl.ARRAY_BUFFER, color, gl.STATIC_DRAW);
 
   gl.enable(gl.BLEND);
-  // Аддитивная смесь: цвет частицы прибавляется к фону, поэтому яркие точки
-  // дают тот самый «глиттер», а прозрачные места остаются прозрачными.
-  gl.blendFunc(gl.ONE, gl.ONE);
+  // Обычная премультиплицированная альфа. Искры белых частиц выходят за
+  // единицу в шейдере — они и дают мягкое свечение, без пересвета всей сцены.
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   const state = {
     cssW: 1,
