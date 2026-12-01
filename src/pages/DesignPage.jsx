@@ -7,7 +7,7 @@ import { useSubHeroMotion } from '../hooks/useSubHeroMotion';
 import { FlowCarousel } from '../components/FlowCarousel';
 import { InvitationShowcase } from '../components/InvitationShowcase';
 import { Lightbox } from '../components/Lightbox';
-import { MissionArt } from '../components/MissionArt';
+import { ParticleArt } from '../components/ParticleArt';
 import { RequestBuilder } from '../components/RequestBuilder';
 import { Reveal } from '../components/Reveal';
 
@@ -69,13 +69,18 @@ export function DesignPage() {
         {/* Original heroimg + parallax fish layer (no card border, no box-shadow, no border-radius) */}
         <div className="sub-design-heroimg">
           <div className="sub-design-heroimg__in">
-            <img
+            {/* Центральный кадр hero не картинка, а частицы из этой картинки:
+                каждая полутоновая точка растра — живая частица (см.
+                components/ParticleArt). <img> внутри остаётся базой, поэтому
+                без WebGL и в печати блок выглядит как раньше. */}
+            <ParticleArt
               className="sub-design-heroimg__pic"
               src="./assets/gfx/design-hero.jpg"
               alt={t('Графический дизайн')}
               width={1400}
               height={736}
-            loading="lazy" decoding="async" />
+              eager
+            />
           </div>
           <div className="sub-design-heroimg__fish-layer" aria-hidden="true">
             <div className="pfish pfish--1" data-depth="1.6">
@@ -300,10 +305,7 @@ export function DesignPage() {
         <InvitationShowcase />
       </section>
 
-      {/* 8. Миссия — интерактивная иллюстрация из макета дизайнера */}
-      <MissionArt />
-
-      {/* 9. v2 Request Builder */}
+      {/* 8. v2 Request Builder */}
       <RequestBuilder defaultTopic="Графика" />
 
       <Lightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
