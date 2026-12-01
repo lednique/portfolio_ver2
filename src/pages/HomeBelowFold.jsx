@@ -266,12 +266,13 @@ function TodaySection() {
             }
           };
 
+          // Обычный article, НЕ Reveal: у [data-reveal] собственный
+          // transition (opacity/translate), который перебивал
+          // transition: height у .case — из-за этого гармошка меняла высоту
+          // мгновенно. Анимация входа осталась внутри карточки
+          // (label/tag/title — это Reveal).
           return (
-            <Reveal
-              as="article"
-              // key без isMobile: раньше переключение мобильного режима
-              // пересоздавало карточки и Reveal каждый раз стартовал заново —
-              // выглядело как «анимация пропала».
+            <article
               key={card.id || card.title}
               ref={(el) => {
                 cardRefs.current[i] = el;
@@ -292,7 +293,6 @@ function TodaySection() {
                   handleActivate();
                 }
               }}
-              delay={i * 0.12}
             >
               {imgSrc && (
                 <img src={imgSrc} alt={cardTitle} loading="lazy" decoding="async" />
@@ -307,7 +307,7 @@ function TodaySection() {
                   {cardTitle}
                 </Reveal>
               </div>
-            </Reveal>
+            </article>
           );
         })}
       </div>
