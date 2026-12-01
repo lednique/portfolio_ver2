@@ -332,19 +332,26 @@
   filter:none
 }
 .hero,.feature--ai {
-  opacity:0
-}
-/* A page starts hidden and fades in once its hero is ready (see useBootScreen):
-   this is what stops half-decoded artwork from flashing through the splash. */
-.route-pending .site {
-  opacity:0
-}
-.site {
-  transition:opacity .4s ease
+  /* Видимость по умолчанию: если JS-гейт не сработает (ошибка, отключённые
+     скрипты), страница всё равно покажет контент, а не чёрный экран. */
+  opacity:1
 }
 .is-loaded .hero,.is-loaded .feature--ai {
   opacity:1;
   transition:opacity .5s ease
+}
+/* Пока класс не навешен (первые кадры до гидрации) — короткий fade-in. */
+html:not(.is-loaded) .hero,
+html:not(.is-loaded) .feature--ai {
+  animation:hero-fade-in .5s ease both
+}
+@keyframes hero-fade-in {
+  from {
+    opacity:0
+  }
+  to {
+    opacity:1
+  }
 }
 .hero {
   --hero-photo-left: 24px;
@@ -543,7 +550,10 @@
 }
 .case {
   position:relative;
-  height:480px;
+  /* Высота задаётся переменной --case-h (480px на десктопе, 141px у свёрнутой
+     мобильной карточки) и меняется CSS-переходом, без inline-анимации. */
+  height:var(--case-h,480px);
+  transition:height .65s var(--ease);
   width:360px;
   border-radius:36px;
   overflow:hidden;
@@ -2318,7 +2328,7 @@
   }
   
 }
-[data-a11y=true] [data-reveal],[data-a11y=true] .reveal-line,[data-a11y=true] .about__side *,[data-a11y=true] .ar__media,[data-a11y=true] .ar__float,[data-a11y=true] .footer__pucks {
+[data-a11y=true] [data-reveal],[data-a11y=true] [data-reveal] *,[data-a11y=true] .about__side *,[data-a11y=true] .ar__media,[data-a11y=true] .footer__pucks {
   opacity:1!important;
   transform:none!important
 }
@@ -2327,7 +2337,7 @@
     animation-duration:.001ms!important;
     transition-duration:.001ms!important
   }
-  [data-reveal],.reveal-line,.about__side *,.ar__media,.ar__float,.footer__pucks {
+  [data-reveal],[data-reveal] *,.about__side *,.ar__media,.footer__pucks {
     opacity:1!important;
     transform:none!important
   }
@@ -2563,13 +2573,14 @@
 *,*:before,*:after {
   box-sizing:border-box
 }
+/* Якорные переходы (#request, #contact) не должны прятать заголовок за меню. */
+section[id],
+section[data-hero] {
+  scroll-margin-top: calc(var(--menu-bottom, 108px) + 24px)
+}
 html {
-  scroll-behavior:smooth;
   background:var(--bg);
   overflow-x:hidden
-}
-html[data-a11y=true],html[style*="--motion: 0"] {
-  scroll-behavior:auto
 }
 body {
   margin:0;
@@ -2665,6 +2676,36 @@ img[data-skel] {
   50% { outline-color: rgba(170, 170, 170, 0.12); }
 }
 
+
+/* Reveal-примитив (src/components/Reveal.jsx).
+   Контент ВИДИМ по умолчанию: если скрипт не успел навесить data-in, текст
+   остаётся на экране вместо «чёрного экрана». Анимация — чистый CSS-переход,
+   поэтому прокрутка не пересчитывает десятки framer-motion-наблюдателей. */
+[data-reveal] {
+  transition:
+    opacity .62s var(--ease),
+    translate .62s var(--ease);
+  transition-delay: var(--reveal-delay, 0s);
+}
+[data-reveal]:not([data-in]) {
+  opacity: 0;
+  translate: 0 24px;
+}
+/* Упрощённый режим и prefers-reduced-motion: показываем сразу (см. ниже общий
+   блок, который дополнительно глушит transition-duration). */
+[data-a11y='true'] [data-reveal]:not([data-in]) {
+  opacity: 1 !important;
+  translate: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal]:not([data-in]) {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+  .case {
+    transition: none;
+  }
+}
 
 /* Режим панели управления: без меню и футера сайта */
 body.is-admin .menu-wrap,

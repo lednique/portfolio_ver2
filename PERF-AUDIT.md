@@ -5,6 +5,29 @@
 Все цифры ниже — замеры по реальным файлам репозитория (`du`, `identify`, `gzip`, прод-сборка `vite build`), а не оценки «на глаз».
 Готовые замеры «до/после» из экспериментов — в разделе 6.
 
+### Что уже сделано (01.12.2026, ветка `arena/7e1f6dfb-portfolio-ver2`)
+
+Исправления багов навигации + чистка кода. Сами замеры ниже по-прежнему актуальны
+как backlog по картинкам/шрифтам.
+
+| Что | Было | Стало |
+|---|---|---|
+| Чёрный экран при уходе с главной | `onScrollPause is not defined` в cleanup `BrandingLottie` → React размонтировал всё дерево | переменные подняты в область видимости эффекта, cleanup корректен |
+| Страница открывалась «с футера» | `html{scroll-behavior:smooth}` + неуправляемый скролл + `scrollRestoration` | `scrollRestoration='manual'`, мгновенный `scrollTo(0,0)` до отрисовки, точечный smooth только для якорей |
+| Переход «чёрный на 0.5–1.5 с» | `<Suspense fallback={null}>` вокруг lazy-роутов + 4.2 с ожидания hero в неиспользуемом `useBootScreen` | `fallback` = сплэш на чистом CSS, префетч чанков по клику/в idle, `useBootScreen` удалён |
+| Контент мог не появиться при сбое JS | framer-motion `whileInView` оставлял `opacity:0` | `Reveal` = CSS-переход + один общий `IntersectionObserver`, контент видим по умолчанию |
+| Скелетоны картинок | `MutationObserver` на весь `body` + `querySelectorAll('img')` на каждый кадр | скан при монтировании/смене роута + делегированные `load`/`error` |
+| `useStillMode` в ~20 компонентах | свой `MutationObserver` + подписка на медиазапрос в каждом | один внешний стор (`useSyncExternalStore`) |
+| Шейдер героя | RAF 60 fps всегда, DPR до 2 | простой в покое ≈8 fps, DPR 1.5 на слабых GPU, teardown при уходе со страницы, тайминги текстур из `texel` |
+| Подписки на скролл | `getBoundingClientRect` в обработчике (меню, PinnedSteps), `resize` вместо `matchMedia` | `IntersectionObserver` / rAF-троттлинг / `matchMedia` |
+| Карточки «Сегодня в меню» | framer-motion animates `height` на каждое изменение | CSS-переход через `--case-h` |
+| Мёртвый код | `useBootScreen.js`, `useMediaQuery.js`, `ResumePage.jsx` (резюме давно в модале), CSS резюме-страницы | удалено; `.gitignore` расширен (`dist-smoke/`) |
+| `npm run build` | падал на `EEXIST` (app.css ≠ 13 woff2) | `scripts/sync-build.mjs` перезаписывает assets |
+
+Проверка: `npm run smoke` (jsdom, без браузера) поднимает настоящее приложение,
+обходит `/`, `/design`, `/ai`, `/ar`, `/resume`, `/admin`, кликает якорную ссылку
+и падает, если хоть один экран остался без контента или упал с ошибкой.
+
 ---
 
 ## 1. TL;DR — что даёт больше всего

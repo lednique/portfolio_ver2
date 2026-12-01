@@ -270,7 +270,7 @@ if(isMobileLayout()){
 }
 function resize(){
   const rect=canvas.getBoundingClientRect();
-  const d=Math.min(devicePixelRatio||1,2);
+  const d=Math.min(devicePixelRatio||1,MAX_DPR);
   const w=Math.max(1,Math.floor((rect.width||canvas.clientWidth||1)*d));
   const h=Math.max(1,Math.floor((rect.height||canvas.clientHeight||1)*d));
   if(canvas.width===w&&canvas.height===h)return;
@@ -297,10 +297,21 @@ let lastDrawX=NaN,lastDrawY=NaN,lastDrawW=0,lastDrawH=0;
 // the shader used to keep a full-frame RAF alive for the whole session.
 let inView=true,pageVisible=!document.hidden,loopRunning=false;
 const canRun=()=>inView&&pageVisible&&canvas.isConnected;
+
+// --- Idle throttle (экономия CPU/GPU, без потери качества) ------------------
+// Металл реагирует только на курсор и рисование. Если пользователь не двигал
+// мышью и не рисовал, шейдер каждый кадр выдавал один и тот же кадр. Теперь
+// в покое он рисует ~8 fps: глаз разницы не видит, а на ноутбуках и мобильных
+// GPU это заметно. Во время движения — по-прежнему полный 60 fps.
+const IDLE_FPS=8;
+const IDLE_FRAME_MS=1000/IDLE_FPS;
+// Держим #gl в компании hero: DPR не выше 2, а на слабых GPU — 1.5.
+const MAX_DPR=(navigator.hardwareConcurrency||4)>4?2:1.5;
+let kickQueued=false;
 function kick(){
-  if(loopRunning||!canRun())return;
-  loopRunning=true;prev=performance.now();
-  requestAnimationFrame(frame);
+  if(loopRunning||kickQueued||!canRun())return;
+  kickQueued=true;
+  requestAnimationFrame(()=>{kickQueued=false;prev=performance.now();if(loopRunning||!canRun())return;loopRunning=true;requestAnimationFrame(frame);});
 }
 if('IntersectionObserver'in window){
   const vio=new IntersectionObserver(entries=>{
@@ -315,6 +326,7 @@ document.addEventListener('visibilitychange',()=>{
   pageVisible=!document.hidden;
   if(pageVisible)kick(); else loopRunning=false;
 });
+let lastPaintAt=0;
 function frame(now){
 if(!canvas.isConnected||canvas.dataset.shaderReady!=='1'){cleanup();loopRunning=false;return;}
 if(!canRun()){loopRunning=false;return;}
@@ -327,8 +339,13 @@ else{
   m.x+=(tm.x-m.x)*ease;
   m.y+=(tm.y-m.y)*ease;
 }
+// Ничего не произошло — рисуем реже (в покое достаточно 8 fps), но не
+// останавливаем цикл: при движении мыши частота сразу возвращается к 60.
+let moving=Math.abs(m.x-lastDrawX)>1e-4||Math.abs(m.y-lastDrawY)>1e-4;
+if(!paintDirty&&!moving&&canvas.width===lastDrawW&&canvas.height===lastDrawH&&now-lastPaintAt<IDLE_FRAME_MS){requestAnimationFrame(frame);return;}
+lastPaintAt=now;
 // In reduced-motion/a11y there is no animation: redraw only on real input.
-const changed=paintDirty||canvas.width!==lastDrawW||canvas.height!==lastDrawH||Math.abs(m.x-lastDrawX)>1e-4||Math.abs(m.y-lastDrawY)>1e-4;
+const changed=paintDirty||canvas.width!==lastDrawW||canvas.height!==lastDrawH||moving;
 if(still&&!changed){requestAnimationFrame(frame);return;}
 uploadPaint();
 gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texBg||phN);gl.uniform1i(U.u_height,0);
@@ -351,4 +368,6 @@ kick();
 }
 window.__bootLedniqueShader=bootShader;
 bootShader();
+// Сигнал React-компоненту: шейдер готов (раньше HomePage опрашивал функцию).
+try{window.dispatchEvent(new Event('lednique:shader-ready'));}catch(_){}
 })();

@@ -1,13 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useI18n } from '../i18n/I18nContext';
-import { useStillMode } from '../hooks/useA11y';
-import { EASE_OUT, Reveal } from './Reveal';
+import { Reveal } from './Reveal';
 
 const TOPICS = ['Графика', 'AR-Эффект', 'AI-Продакшн', 'Другое'];
 
 export function RequestBuilder({ defaultTopic = 'Графика' }) {
-  const still = useStillMode();
   const { t, lang } = useI18n();
   const [topic, setTopic] = useState(TOPICS.includes(defaultTopic) ? defaultTopic : 'Графика');
   const [projectName, setProjectName] = useState('');
@@ -69,16 +66,7 @@ export function RequestBuilder({ defaultTopic = 'Графика' }) {
       <Reveal as="h2" className="section-title request-title" stagger={0.05}>
         {t('КОНСТРУКТОР ЗАЯВКИ')}
       </Reveal>
-      <motion.div
-        className="builder"
-        data-reveal="1"
-        style={{ marginTop: 20 }}
-        initial={still ? false : { opacity: 0, y: 30 }}
-        animate={still ? { opacity: 1, y: 0 } : undefined}
-        whileInView={still ? undefined : { opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-60px' }}
-        transition={{ duration: still ? 0 : 0.8, ease: EASE_OUT }}
-      >
+      <Reveal as="div" className="builder" style={{ marginTop: 20 }}>
         <div className="builder__form">
           <div className="builder__field">
             <Reveal as="span" className="builder__label" stagger={0.05}>
@@ -173,7 +161,7 @@ export function RequestBuilder({ defaultTopic = 'Графика' }) {
             </Reveal>
           </button>
         </div>
-      </motion.div>
+      </Reveal>
     </section>
   );
 }

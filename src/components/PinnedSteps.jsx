@@ -10,9 +10,14 @@ export function PinnedSteps({ title, subtitle, steps = [], onImageClick }) {
   const [active, setActive] = useState(0);
   const stepRefs = useRef([]);
 
-  // Sync active step with scroll position on desktop
+  // Sync active step with scroll position on desktop.
+  // Один rAF-троттлинг на скролл: раньше getBoundingClientRect для всех шагов
+  // вызывался прямо в обработчике скролла — это читало layout на каждом событии.
   useEffect(() => {
-    const update = () => {
+    let rafId = 0;
+
+    const measure = () => {
+      rafId = 0;
       if (window.innerWidth <= 900) return;
       const mid = window.innerHeight * 0.45;
       let best = 0;
@@ -27,14 +32,20 @@ export function PinnedSteps({ title, subtitle, steps = [], onImageClick }) {
           best = i;
         }
       });
-      setActive(best);
+      setActive((prev) => (prev === best ? prev : best));
     };
-    update();
+
+    const update = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(measure);
+    };
+
+    measure();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     return () => {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [steps.length]);
 

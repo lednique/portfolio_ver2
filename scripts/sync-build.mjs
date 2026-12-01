@@ -9,7 +9,7 @@ const rootAssetsDir = path.join(root, 'assets');
 // Remove previous build bundles in root assets/
 for (const entry of fs.readdirSync(rootAssetsDir)) {
   if (
-    /^(index|app|chunk|dist|c07ae181aa43af6f5421b17f220d46e22dc61cbd|4dc4b7de1c10150df5d1cfc62daf6b61a087c68a)-[A-Za-z0-9_-]+\.(js|css|png|webp|svg)$/.test(entry)
+    /^(index|app|chunk|dist|c07ae181aa43af6f5421b17f220d46e22dc61cbd|4dc4b7de1c10150df5d1cfc62daf6b61a087c68a)-[A-Za-z0-9_-]+\.(js|css|png|webp|svg|woff2?)$/.test(entry)
   ) {
     fs.unlinkSync(path.join(rootAssetsDir, entry));
   }
@@ -18,10 +18,17 @@ for (const entry of fs.readdirSync(rootAssetsDir)) {
 // Copy freshly built assets into root assets/
 if (fs.existsSync(distAssetsDir)) {
   for (const entry of fs.readdirSync(distAssetsDir)) {
-    fs.copyFileSync(
-      path.join(distAssetsDir, entry),
-      path.join(rootAssetsDir, entry)
-    );
+    const from = path.join(distAssetsDir, entry);
+    const to = path.join(rootAssetsDir, entry);
+    // Тот же контент-хеш мог остаться от прошлой сборки (сейчас это app-*.css,
+    // который одновременно лежит в бандле и в <link>) — перезаписываем, а не падаем.
+    try {
+      fs.copyFileSync(from, to);
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      fs.chmodSync(to, 0o644);
+      fs.copyFileSync(from, to);
+    }
   }
 }
 

@@ -178,7 +178,7 @@ export function FlowCarousel({
 
       if (curIdx !== st.activeIdx) {
         st.activeIdx = curIdx;
-        setActiveIndex(curIdx);
+        setActiveIndex((prev) => (prev === curIdx ? prev : curIdx));
       }
 
       if (railRef.current) {
@@ -195,7 +195,10 @@ export function FlowCarousel({
 
       const st = stateRef.current;
       const track = trackRef.current;
-      if (track && st.stride > 0) {
+      // Карусель за пределами экрана: кадр не рисуем, но rAF оставляем —
+      // он дешёвый, а при возврате анимация продолжается без «прыжка».
+      const idle = !st.onScreen || document.hidden;
+      if (track && st.stride > 0 && !idle) {
         if (st.anim) {
           const k = Math.min(1, (ts - st.anim.t0) / st.anim.dur);
           const ease = 1 - Math.pow(1 - k, 3);
@@ -218,6 +221,8 @@ export function FlowCarousel({
 
         track.style.transform = `translate3d(${(-st.x).toFixed(2)}px, 0, 0)`;
         syncProgress(st);
+      } else if (idle) {
+        lastTs = ts;
       }
 
       rafId = requestAnimationFrame(tick);

@@ -1,9 +1,8 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useI18n } from '../i18n/I18nContext';
 import { useStillMode } from '../hooks/useA11y';
 import { useRouter } from '../router';
-import { EASE_OUT } from './Reveal';
+import { Reveal } from './Reveal';
 
 export function DiscussButtons({ worksPath, showWorks = true, extraButton = null }) {
   const still = useStillMode();
@@ -21,15 +20,7 @@ export function DiscussButtons({ worksPath, showWorks = true, extraButton = null
   };
 
   return (
-    <motion.div
-      className="discuss"
-      data-reveal="1"
-      initial={still ? false : { opacity: 0, y: 24 }}
-      animate={still ? { opacity: 1, y: 0 } : undefined}
-      whileInView={still ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: still ? 0 : 0.65, ease: EASE_OUT }}
-    >
+    <Reveal as="div" className="discuss">
       <button className="discuss__button" type="button" onClick={scrollToRequest}>
         {t('обсудить проект')}
       </button>
@@ -46,6 +37,6 @@ export function DiscussButtons({ worksPath, showWorks = true, extraButton = null
         </a>
       )}
       {extraButton}
-    </motion.div>
+    </Reveal>
   );
 }

@@ -3,22 +3,20 @@ import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { CmsProvider } from './data/CmsContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { RouterProvider, useRouter } from './router';
+import { loadRoute } from './routePreload';
 import { Footer } from './components/Footer';
 import { warmUpGame } from './gameWarmup';
 import { Menu } from './components/Menu';
 import { ResumeModal } from './components/ResumeModal';
 import { HomePage } from './pages/HomePage';
 
-// Route-level code splitting: the admin bundle (1599 LOC) and the subpages no
-// longer ship with the landing page.
-const AdminPage = React.lazy(() =>
-  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
-);
-const AiPage = React.lazy(() => import('./pages/AiPage').then((m) => ({ default: m.AiPage })));
-const ArPage = React.lazy(() => import('./pages/ArPage').then((m) => ({ default: m.ArPage })));
-const DesignPage = React.lazy(() =>
-  import('./pages/DesignPage').then((m) => ({ default: m.DesignPage }))
-);
+// Route-level code splitting: админка и подстраницы не входят в стартовый бандл.
+// Загрузчики живут в routePreload.js — тот же модуль использует router для
+// префетча чанка сразу по клику.
+const AdminPage = React.lazy(() => loadRoute('/admin').then((m) => ({ default: m.AdminPage })));
+const AiPage = React.lazy(() => loadRoute('/ai').then((m) => ({ default: m.AiPage })));
+const ArPage = React.lazy(() => loadRoute('/ar').then((m) => ({ default: m.ArPage })));
+const DesignPage = React.lazy(() => loadRoute('/design').then((m) => ({ default: m.DesignPage })));
 
 const SITE_TITLE = 'lednique – portfolio';
 
@@ -40,25 +38,19 @@ function AppShell() {
     }
   }, [navigate, path]);
 
-  // Hand over from the HTML splash once the hero has its first painted frame.
-  // Re-arm the splash on every route change (the hook tracks the path itself).
-
-  // Previously the hero stayed at opacity:0 until window.load — i.e. until every
-  // hero texture, video and wasm file had finished. Revealing it after the first
-  // painted frame removes the hero from the critical-path wait entirely.
   useEffect(() => {
     // The HTML splash covers the very first frames, so the hero can be revealed
     // right away instead of waiting for it to be smooth.
     document.documentElement.classList.add('is-loaded');
+    // Снимаем статичный сплэш из app.html (у него есть страховочный таймер,
+    // но обычно он уходит сразу после первого кадра).
+    window.__ledniqueBoot?.finish?.();
   }, []);
 
-  // Download the /ar game in the background (after load + idle), but never while
-  // the visitor is already on /ar — there the iframe is the fastest path.
+  // Download the /ar game in the background (after load + idle).
   useEffect(() => {
-    // Прогрев нужен и на /ar: там игра стартует по кнопке, файлы качаются
-    // в фоне с низким приоритетом после загрузки сайта.
     warmUpGame();
-  }, [path]);
+  }, []);
 
   // Админка: спрятать меню и футер сайта.
   useEffect(() => {
@@ -66,40 +58,45 @@ function AppShell() {
     return () => document.body.classList.remove('is-admin');
   }, [path]);
 
-  // Переход на другую страницу открывает её сверху, а не с позиции футера.
   useEffect(() => {
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    window.scrollTo(0, 0);
-  }, [path]);
+    document.title = SITE_TITLE;
+  }, [path, lang]);
 
-  // Скелетоны: каждая картинка до загрузки размечается рамкой-анимацией.
+  // Скелетоны картинок.
+  // Раньше MutationObserver следил за ВСЕМ body (childList + subtree) и на
+  // каждый кадр анимации заново обходил document.querySelectorAll('img') —
+  // это заметно нагружало главный поток на главной странице. Теперь сканируем
+  // один раз при монтировании и при смене маршрута, плюс точечно — новые img
+  // через делегированные события load/error на document.
   useEffect(() => {
     const ready = (img) => {
+      if (!img.hasAttribute('data-skel')) return;
       img.removeAttribute('data-skel');
       img.dataset.skelDone = '1';
     };
     const scan = () => {
-      document.querySelectorAll('img').forEach((img) => {
-        if (img.dataset.skelBound) return;
+      document.querySelectorAll('img:not([data-skel-bound])').forEach((img) => {
         img.dataset.skelBound = '1';
         if (img.complete) {
           ready(img);
           return;
         }
         img.setAttribute('data-skel', '');
-        img.addEventListener('load', () => ready(img), { once: true });
-        img.addEventListener('error', () => ready(img), { once: true });
       });
     };
+    const onLoad = (e) => {
+      if (e.target instanceof HTMLImageElement) ready(e.target);
+    };
     scan();
-    const mo = new MutationObserver(() => scan());
-    mo.observe(document.body, { childList: true, subtree: true });
-    return () => mo.disconnect();
-  }, []);
-
-  useEffect(() => {
-    document.title = SITE_TITLE;
-  }, [path, lang]);
+    document.addEventListener('load', onLoad, true);
+    document.addEventListener('error', onLoad, true);
+    const timer = window.setTimeout(scan, 600);
+    return () => {
+      document.removeEventListener('load', onLoad, true);
+      document.removeEventListener('error', onLoad, true);
+      window.clearTimeout(timer);
+    };
+  }, [path]);
 
   const renderPage = () => {
     switch (path) {

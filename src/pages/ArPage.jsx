@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
 import { useI18n } from '../i18n/I18nContext';
 import { useStillMode } from '../hooks/useA11y';
@@ -8,7 +7,7 @@ import { GAME_URL } from '../gameWarmup';
 import { Lightbox } from '../components/Lightbox';
 import { PinnedSteps } from '../components/PinnedSteps';
 import { RequestBuilder } from '../components/RequestBuilder';
-import { EASE_OUT, Reveal } from '../components/Reveal';
+import { Reveal } from '../components/Reveal';
 import { VideoCarousel } from '../components/VideoCarousel';
 
 const AR_CHIPS = [
@@ -200,14 +199,7 @@ export function ArPage() {
         <VideoCarousel items={cms.ar.videos} />
 
         <div className="content">
-          <motion.div
-            className="sub-aboutglass"
-            initial={still ? false : { opacity: 0, y: 20 }}
-            animate={still ? { opacity: 1, y: 0 } : undefined}
-            whileInView={still ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 0.55, ease: EASE_OUT }}
-          >
+          <Reveal as="div" className="sub-aboutglass">
             <div className="sub-aboutglass__text">
               <p>
                 {t(
@@ -230,7 +222,7 @@ export function ArPage() {
                 ))}
               </div>
             </div>
-          </motion.div>
+          </Reveal>
         </div>
       </section>
 
@@ -275,19 +267,11 @@ export function ArPage() {
 
         <div className="sub-pipe__grid">
           {AR_PIPELINE.map((step, i) => (
-            <motion.article
-              key={step.n}
-              className="sub-pipe__card"
-              initial={still ? false : { opacity: 0, y: 20 }}
-              animate={still ? { opacity: 1, y: 0 } : undefined}
-              whileInView={still ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.5, delay: i * 0.08, ease: EASE_OUT }}
-            >
+            <Reveal as="article" key={step.n} className="sub-pipe__card" delay={i * 0.08}>
               <span className="sub-pipe__num">{step.n}</span>
               <h3 className="sub-pipe__title">{t(step.title)}</h3>
               <p className="sub-pipe__text">{t(step.text)}</p>
-            </motion.article>
+            </Reveal>
           ))}
         </div>
       </section>
