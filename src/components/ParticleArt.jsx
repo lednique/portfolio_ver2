@@ -45,37 +45,38 @@ uniform float u_burst;     // 1 после клика: толчок сильне
 uniform float u_still;     // упрощённый режим (a11y)
 uniform float u_dpr;
 uniform float u_pointer;   // плавное включение поля курсора
+uniform float u_maxPt;     // максимальный размер точки (ограничение GL_ALIASED_POINT_SIZE_RANGE)
 
 varying float v_alpha;
 varying vec3 v_color;
 
 void main(){
   // ── 1. Картинка целиком внутри блока (contain), без искажений ────────────
-  // Рисуем в пикселях блока, а не в uv: так частица квадратная и шаг реальный.
+  // Позиции считаем в пикселях блока, но БЕЗ деления на u_box: так размер
+  // точки и смещение живут в одной (пиксельной) системе координат.
   float boxAsp = u_box.x / max(1.0, u_box.y);
   float dataAsp = u_data.x;
   vec2 scale = vec2(1.0);
   if (boxAsp > dataAsp) scale.x = dataAsp / boxAsp;
   else scale.y = boxAsp / dataAsp;
 
-  vec2 p = (a_uv - 0.5) * scale * u_box;         // позиция в px от центра блока
-  vec2 uv = p / u_box + 0.5;
+  vec2 px = (a_uv - 0.5) * scale * u_box;        // px от центра блока
+  vec2 asp = vec2(max(1.0, boxAsp), 1.0);        // поправка на пропорции
 
   float alive = 1.0 - u_still;
 
-  // ── 2. Искривление от курсора ────────────────────────────────────────────
-  // Курсор работает как линза: точки выталкиваются наружу и слегка
-  // закручиваются по касательной. Работает только рядом с указателем,
-  // поэтому остальной рисунок остаётся ровной сеткой.
-  vec2 d = (uv - u_cursor) * vec2(boxAsp, 1.0);
+  // ── 2. Искривление от курсора (линза) ────────────────────────────────────
+  vec2 cpx = (u_cursor - 0.5) * scale * u_box;   // курсор в тех же px
+  vec2 d = (px - cpx) / asp;
   float dist = length(d);
-  float falloff = exp(-dist * dist / 0.055);       // радиус ~0.3 блока
+  float field = exp(-dist * dist / 0.045);       // радиус ~0.27 широкой стороны
   vec2 dir = d / max(dist, 1e-4);
   vec2 tangent = vec2(-dir.y, dir.x);
-  float push = (0.050 + 0.045 * u_burst) * u_pointer;
-  float swirl = (0.026 + 0.022 * u_burst) * u_pointer;
-  vec2 lens = (dir * push + tangent * swirl) * falloff;
-  uv += lens / vec2(boxAsp, 1.0);
+  // Радиус поля в px, чтобы сила не зависела от размера блока.
+  float unit = u_box.y * 0.6;
+  float push = (0.058 + 0.050 * u_burst) * field * u_pointer * unit;
+  float swirl = (0.030 + 0.026 * u_burst) * field * u_pointer * unit;
+  px += (dir * push + tangent * swirl) * asp;
 
   // ── 3. Отлетевшие частицы ────────────────────────────────────────────────
   // ~5% точек живут отдельно от картинки: постоянный отлёт, медленный дрейф
@@ -83,31 +84,28 @@ void main(){
   float flier = step(0.950, a_seed);
   vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.70) - 0.5);
   flyDir = normalize(flyDir + 1e-4);
-  float flyDist = 0.025 + 0.115 * fract(a_seed * 53.10);
+  float flyDist = 0.035 + 0.130 * fract(a_seed * 53.10);
   float flyBreath = 1.0 + 0.30 * sin(u_time * 0.7 + a_seed * 6.2831);
-  uv += flyDir * flyDist * flyBreath * flier * alive;
-  uv += flyDir * flier * u_burst * 0.08;
-  // Лёгкое «дыхание» только у отлетевших: сетка при этом не рябит.
-  uv += flyDir * flier * 0.006 * sin(u_time * 0.9 + a_seed * 12.2) * alive;
+  px += flyDir * flyDist * flyBreath * flier * alive * unit;
+  px += flyDir * flier * u_burst * 0.10 * unit;
 
-  gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+  gl_Position = vec4(px / (0.5 * u_box), 0.0, 1.0);
 
   v_color = a_color;
   v_alpha = a_alpha;
 
   // ── 4. Размер пикселя: чем темнее, тем меньше ─────────────────────────────
-  // Светлые пиксели почти достают до края ячейки, тёмные — маленькие квадраты.
-  // Между ними остаётся небольшое пространство, как на референсе.
+  // Светлые пиксели занимают почти всю ячейку, тёмные — маленькие квадраты,
+  // поэтому между ними остаётся зазор и рисунок читается сеткой.
   float lum = dot(a_color, vec3(0.299, 0.587, 0.114));
-  float bright = smoothstep(0.03, 0.86, lum);
-  float sizeK = mix(0.42, 0.96, bright);
-  // Совсем прозрачные края исходника тоже мельче, чтобы силуэт был чистым.
-  sizeK *= mix(0.55, 1.0, clamp(a_alpha * 1.35, 0.0, 1.0));
+  float bright = smoothstep(0.03, 0.80, lum);
+  float sizeK = mix(0.40, 0.92, bright);
+  sizeK *= mix(0.70, 1.0, clamp(a_alpha * 1.4, 0.0, 1.0));
 
-  float gap = 1.1 * u_dpr;
+  float gap = 1.2 * u_dpr;
   float cell = max(1.0, u_pitch * u_dpr - gap);
-  float flierK = mix(1.0, 0.80 + 0.30 * fract(a_seed * 17.3), flier);
-  gl_PointSize = max(1.0, cell * sizeK * flierK);
+  float flierK = mix(1.0, 0.85 + 0.30 * fract(a_seed * 17.3), flier);
+  gl_PointSize = clamp(cell * sizeK * flierK, 1.0, u_maxPt);
 }
 `;
 
@@ -242,6 +240,7 @@ function mountParticles(canvas, { still }) {
     still: gl.getUniformLocation(program, 'u_still'),
     dpr: gl.getUniformLocation(program, 'u_dpr'),
     pointer: gl.getUniformLocation(program, 'u_pointer'),
+    maxPt: gl.getUniformLocation(program, 'u_maxPt'),
   };
 
   // Буферы: полный набор атрибутов + индексированные подмножества по цвету.
@@ -262,6 +261,14 @@ function mountParticles(canvas, { still }) {
   // Обычная премультиплицированная альфа. Искры белых частиц выходят за
   // единицу в шейдере — они и дают мягкое свечение, без пересвета всей сцены.
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  // Верхняя граница gl_PointSize: у части драйверов это всего 63 px, и без
+  // ограничения крупные точки выпадают из рисунка.
+  const maxPoint = (() => {
+    const range = gl.getParameter ? gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) : null;
+    const hi = range && range.length ? Number(range[1]) : 0;
+    return Math.min(Number.isFinite(hi) && hi > 0 ? hi : 64, 96);
+  })();
 
   const state = {
     cssW: 1,
@@ -335,6 +342,7 @@ function mountParticles(canvas, { still }) {
     gl.uniform1f(uni.still, still ? 1 : 0);
     gl.uniform1f(uni.dpr, state.dpr);
     gl.uniform1f(uni.pointer, still ? 0 : state.pointer);
+    gl.uniform1f(uni.maxPt, maxPoint);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
     gl.enableVertexAttribArray(aUv);
@@ -367,33 +375,42 @@ function mountParticles(canvas, { still }) {
     raf = requestAnimationFrame(loop);
   }
 
-  const onMove = (event) => {
+  // Слушаем window, а не сам блок: у .particle-art стоит pointer-events: none,
+  // иначе события до него просто не доходят (из-за этого линза «не работала»).
+  // Координаты считаем от прямоугольника канваса и учитываем только попадание.
+  const hit = (event) => {
     const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    state.pointerX = (event.clientX - rect.left) / rect.width;
-    state.pointerY = 1 - (event.clientY - rect.top) / rect.height;
+    if (!rect.width || !rect.height) return false;
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = 1 - (event.clientY - rect.top) / rect.height;
+    if (x < -0.05 || x > 1.05 || y < -0.05 || y > 1.05) return false;
+    state.pointerX = x;
+    state.pointerY = y;
     // Первое касание — сразу в точку, иначе рисунок дёргается от центра.
     if (!state.active) {
       state.cursorX = state.pointerX;
       state.cursorY = state.pointerY;
     }
     state.active = 1;
+    return true;
+  };
+  const onMove = (event) => {
+    if (!hit(event)) state.active = 0;
   };
   const onLeave = () => {
     state.active = 0;
   };
   const onDown = (event) => {
-    onMove(event);
-    state.burst = 1;
+    if (hit(event)) state.burst = 1;
   };
   const onVisibility = () => {
     pageVisible = !document.hidden;
   };
 
-  const host = canvas.parentElement || canvas;
-  host.addEventListener('pointermove', onMove, { passive: true });
-  host.addEventListener('pointerdown', onDown, { passive: true });
-  host.addEventListener('pointerleave', onLeave, { passive: true });
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerdown', onDown, { passive: true });
+  window.addEventListener('pointerleave', onLeave, { passive: true });
+  window.addEventListener('blur', onLeave);
   document.addEventListener('visibilitychange', onVisibility);
 
   let io = null;
@@ -418,9 +435,10 @@ function mountParticles(canvas, { still }) {
 
   return () => {
     cancelAnimationFrame(raf);
-    host.removeEventListener('pointermove', onMove);
-    host.removeEventListener('pointerdown', onDown);
-    host.removeEventListener('pointerleave', onLeave);
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerdown', onDown);
+    window.removeEventListener('pointerleave', onLeave);
+    window.removeEventListener('blur', onLeave);
     document.removeEventListener('visibilitychange', onVisibility);
     io?.disconnect();
     ro?.disconnect();
