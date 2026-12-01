@@ -589,5 +589,8 @@
   "Парфюм — инфографика": "Perfume — infográfico",
   "Рашгард — инфографика": "Rashguard — infográfico",
   "Смартфон — инфографика": "Smartphone — infográfico",
-  "Шоппер — инфографика": "Ecobag — infográfico"
+  "Шоппер — инфографика": "Ecobag — infográfico",
+  "Фото не загрузились – попробуйте обновить страницу. Если проблема повторяется – {mail}напишите мне{/mail}": "As fotos não carregaram – tente atualizar a página. Se o problema continuar – {mail}escreva-me{/mail}",
+  "Загружаем фотографии из Google Photos…": "Carregando fotos do Google Fotos…",
+  "Загружаем фотографии из Google Photos": "Carregando fotos do Google Fotos"
 }

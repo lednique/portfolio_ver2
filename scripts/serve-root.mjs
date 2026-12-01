@@ -175,6 +175,72 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // ─── Google Photos: разбор публичного альбома без CORS ───
+    // Панель просит список фотографий: сервер идёт в photos.google.com (Node не
+    // ограничен CORS), вытаскивает id фотографий и ссылки CDN, отдаёт JSON.
+    if (urlPath === '/api/gphotos' && (req.method === 'GET' || req.method === 'POST')) {
+      const album = String(reqUrl.searchParams.get('album') || '');
+      const key = String(reqUrl.searchParams.get('key') || '');
+      let link = String(reqUrl.searchParams.get('url') || '');
+      if (!link && album) {
+        link = `https://photos.google.com/share/${album}${key ? `?key=${key}` : ''}`;
+      }
+      const okLink =
+        /^https:\/\/(www\.)?photos\.(google\.[a-z.]+|app\.goo\.gl)\/share\//i.test(link) ||
+        /^https:\/\/(www\.)?photos\.app\.goo\.gl\//i.test(link);
+      if (!okLink) {
+        sendJson(res, 400, { ok: false, error: 'Нужна ссылка на публичный альбом Google Photos' });
+        return;
+      }
+      try {
+        const upstream = await fetch(link, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36',
+            'Accept-Language': 'ru-RU,ru;q=0.9,en;q=0.8',
+            Accept: 'text/html,application/xhtml+xml',
+          },
+        });
+        if (!upstream.ok) {
+          sendJson(res, 502, { ok: false, error: `Google Photos ответил HTTP ${upstream.status}` });
+          return;
+        }
+        const html = await upstream.text();
+        const photos = [];
+        const seen = new Set();
+        const pushPhoto = (id, src, alt) => {
+          const dedupe = id || src;
+          if (!dedupe || seen.has(dedupe)) return;
+          seen.add(dedupe);
+          photos.push({ id: dedupe, src, alt: alt || '', fromAlbum: true });
+        };
+        for (const m of html.matchAll(/(https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]{20,})[^"'\s)]*/g)) {
+          const base = m[1];
+          pushPhoto(/\/pw\/([A-Za-z0-9_-]{20,})/.exec(base)?.[1], `${base}=w1600`, '');
+        }
+        for (const m of html.matchAll(/\/photo\/(AF1Qip[A-Za-z0-9_-]{10,})/g)) {
+          pushPhoto(m[1], `https://lh3.googleusercontent.com/pw/${m[1]}=w1600`, '');
+        }
+        const alts = [...html.matchAll(/alt="([^"]{2,300})"/g)]
+          .map((m) =>
+            m[1]
+              .replace(/&quot;/g, '"')
+              .replace(/&#39;/g, "'")
+              .replace(/&amp;/g, '&')
+              .replace(/\s+/g, ' ')
+              .trim()
+          )
+          .filter(Boolean);
+        photos.forEach((photo, index) => {
+          if (!photo.alt && alts[index]) photo.alt = alts[index];
+        });
+        sendJson(res, 200, { ok: true, count: photos.length, photos });
+      } catch (err) {
+        sendJson(res, 502, { ok: false, error: err?.message || 'Не удалось открыть альбом' });
+      }
+      return;
+    }
+
     if (urlPath === '/api/upload' && req.method === 'POST') {
       const buf = await readRequestBody(req, MAX_UPLOAD_BYTES);
       if (!buf.length) {

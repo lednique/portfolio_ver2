@@ -84,14 +84,22 @@ export const DEFAULT_CMS = {
       { id: 'id-6', src: './assets/gfx/ident-mycode.jpg', alt: 'MyCode' },
       { id: 'id-7', src: './assets/gfx/ident-school.jpg', alt: 'School' },
     ],
-    infographicGallery: [
-      { id: 'inf-1', src: './assets/gfx/card-perfume.jpg', alt: 'Парфюм — инфографика' },
-      { id: 'inf-2', src: './assets/gfx/card-longsleeve.jpg', alt: 'Лонгслив — инфографика' },
-      { id: 'inf-3', src: './assets/gfx/card-rashguard.jpg', alt: 'Рашгард — инфографика' },
-      { id: 'inf-4', src: './assets/gfx/card-cream.jpg', alt: 'Крем — инфографика' },
-      { id: 'inf-5', src: './assets/gfx/card-shopper.jpg', alt: 'Шоппер — инфографика' },
-      { id: 'inf-6', src: './assets/gfx/card-smartphone.jpg', alt: 'Смартфон — инфографика' },
+    // Ссылка на публичный альбом Google Photos: из него сайт показывает фото
+    // в карусели «Инфографика». Файлы в папке сайта не хранятся.
+    infographicAlbumUrl:
+      'https://photos.google.com/share/AF1QipPcxLj1Afde2_vXK4xoMBgav7SEGpAEHR5lonvr-jX8V_F1z1rg78o7DlNHvr-wKg?key=REhJaXR1N0RLcUFlV3FqV3ZwWXEyS0FSaW41Wm9B',
+    // Фото альбома, сохранённые в данных сайта: у браузера нет доступа к
+    // странице Google Photos, поэтому список подставляется сборкой и
+    // обновляется панелью управления при изменении ссылки.
+    infographicAlbumPhotos: [
+      { id: 'AF1QipOcw5TtNXTdBLHf6zf1jeqGQG8gRsjyXU9DrjnK', src: 'https://lh3.googleusercontent.com/pw/AP1GczNt1GAlVasMJDU52b0SQpLeQX43T-vXkxGSllRC60qF9CEWeAU7zm89_-XuQ0CyaeIiD6Wwu4KP8a44UptnNQUB4jLh_doRtYBvrdqWWWvlS_fWEKgvERKTc9b00JdFFlGDsRk4IZALphxf6Q_oHgJB=w1600', alt: '', fromAlbum: true },
+      { id: 'AF1QipPD-lA_9Vfn3tmiWLj0V7DahWkeXRxyhA6a1eKw', src: 'https://lh3.googleusercontent.com/pw/AP1GczMJHD_gkEMg6PRBtDXA-x0HRk_1F09zyQLz2Aa6YeKcOQOH9vgJ97j9Do8yVfdUSBQWAfeu2f5wE9ke7PiFyKN8Vjj_OFxS1LLYkJ6i7k4npR7Is0_x_Rm_BkFBBa5sL5VX4t_PEeQL2qMno1i22c7-=w1600', alt: '', fromAlbum: true },
+      { id: 'AF1QipP_1a342PJkJ5mbF5nBbYg_kj-fAThQIZZvDG72', src: 'https://lh3.googleusercontent.com/pw/AP1GczOCNM3JsP3LHOtcT8QzUZIYZuVmyKv580d-CJwI3UMIuNb2QCYUhlZgpUbf7_kPL-_2Y0w9PVikKHw7wI2rgDUoLI9JJcs8qK5pK7qnWkpe9408UkXvx2r8uWwviPcbqcQou66SpNdCdk_z31MQyrnS=w1600', alt: '', fromAlbum: true },
+      { id: 'AF1QipPpf8tGl8us_ZVzu-1VxMxTmQtLx2cwDvUhPLXO', src: 'https://lh3.googleusercontent.com/pw/AP1GczNWANiYzp4CszIuuIyBhU1Gha7jnJhlfADa9lKH4sbd5fAOu8iC1yHFj8sNDsp-aTHi7WjJ4Y6oTyvsl3XPs1AqNkPx9iZzR7PKw6l7JhW3Bn3W16X6Io2UsKQsGWGzKpFyU8P-ZiADRpf68D6boomD=w1600', alt: '', fromAlbum: true },
+      { id: 'AF1QipPKTZZBAWEtjX0_RctVoFDTomY71mNDKnmwwbbr', src: 'https://lh3.googleusercontent.com/pw/AP1GczOnGRHYL_b4r-jqAJnnFVIzzVl23QqYLQg7kSOEe4shasll05LM-wksxrDwCRUCn-2TWOhyZm58rnnB7jIyURBZONYPjztFkaIUqUfVWPe8fn40WdLN5_Ga166L-sgIyOPH1HjjTNdibROH5dGhaE-f=w1600', alt: '', fromAlbum: true },
     ],
+    // Локальные карточки удалены: галерея целиком собирается из альбома.
+    infographicGallery: [],
   },
   ar: {
     videos: [
