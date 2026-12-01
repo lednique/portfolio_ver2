@@ -282,17 +282,24 @@
     height: 100%;
     overflow: hidden;
   }
+  /* Канвас вписывается по ВЫСОТЕ (350 px), а по ширине выходит за экран:
+     пропорции исходника 3:1, поэтому на телефоне картинка обрезается
+     по горизонтали — ровно то и нужно. */
   .sub-hero--design .sub-design-heroimg__pic {
-    width: 100%;
+    width: auto;
     min-width: 0;
     height: 100%;
+    max-width: none;
   }
   .sub-hero--design .sub-design-heroimg__pic.particle-art {
-    aspect-ratio: auto;
+    aspect-ratio: 2208 / 736;
+    width: auto;
     height: 100%;
+    max-width: none;
+    flex: 0 0 auto;
   }
 
-.sub-design-heroimg__fish-layer {
+  .sub-hero--design .sub-design-heroimg__fish-layer {
     inset: 0 auto 0 50%;
     width: 100%;
     height: auto;
@@ -1995,8 +2002,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  /* Пропорции исходного макета: 1308 × 736. Высота от ширины, как раньше. */
-  aspect-ratio: 1308 / 736;
+  /* Пропорции текущего макета: 2208 × 736 (три к одному). Высота от ширины. */
+  aspect-ratio: 2208 / 736;
   background: transparent;
   /* Частицы — визуал: клики и скролл идут сквозь блок. */
   pointer-events: none;
@@ -2024,13 +2031,6 @@
   .sub-hero--design .sub-design-heroimg__pic.particle-art {
     aspect-ratio: auto;
     height: 100%;
-  }
-}
-
-@media (max-width: 720px) {
-  .sub-hero--design .sub-design-heroimg__pic.particle-art {
-    aspect-ratio: 1308 / 736;
-    height: auto;
   }
 }
 
