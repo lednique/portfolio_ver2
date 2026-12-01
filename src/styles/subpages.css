@@ -108,8 +108,7 @@
 /* ───────── Subpage Hero (bg extends cleanly to top:0 behind fixed menu + ×3 scroll zoom) ───────── */
 .sub-hero,
 .ar-game-hero {
-  /* The page hero is the LCP element while the boot splash is up: let the
-     browser fetch its artwork at high priority. */
+  /* Hero — LCP-элемент страницы: подсказываем браузеру приоритет. */
   content-visibility: visible;
 }
 

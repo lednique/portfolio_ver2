@@ -102,8 +102,7 @@ function AppShell() {
   }, [navigate, path]);
 
   useEffect(() => {
-    // The HTML splash covers the very first frames, so the hero can be revealed
-    // right away instead of waiting for it to be smooth.
+    // Hero показываем сразу после первого кадра — без ожидания window.load.
     document.documentElement.classList.add('is-loaded');
   }, []);
 
