@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
+import { deleteLegacyCards, fetchAlbumPhotos, isGooglePhotosUrl } from '../data/googlePhotos';
 import {
   MAX_MENU_CARDS,
   parseAiTranslationsInput,
@@ -320,6 +321,135 @@ function GalleryManager({ title, description, items = [], onChange, onNotify, up
           })}
         </div>
       )}
+    </section>
+  );
+}
+
+/* ───────── Галерея из Google Photos ─────────
+   Вместо загрузки файлов панель показывает только поле ссылки на публичный
+   альбом: картинки берутся прямо из альбома, поэтому в папке сайта ничего не
+   хранится, а старые файлы раздела удаляются при сохранении ссылки. */
+function AlbumGalleryManager({ title, description, value, onChange, onNotify }) {
+  const [draft, setDraft] = useState(value || '');
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setDraft(value || '');
+  }, [value]);
+
+  const check = async (url) => {
+    if (!url) {
+      setPreview(null);
+      setError('');
+      return [];
+    }
+    setBusy(true);
+    setPreview(null);
+    setError('');
+    try {
+      const photos = await fetchAlbumPhotos(url, { width: 400 });
+      setPreview(photos);
+      onNotify?.(`Из альбома загружено фото: ${photos.length}`);
+      return photos;
+    } catch (err) {
+      setError(err.message || 'Не удалось открыть альбом');
+      onNotify?.(err.message || 'Не удалось открыть альбом', true);
+      return [];
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const url = draft.trim();
+    if (url && !isGooglePhotosUrl(url)) {
+      setError('Нужна ссылка вида https://photos.google.com/share/…');
+      onNotify?.('Нужна ссылка вида https://photos.google.com/share/…', true);
+      return;
+    }
+    let photos = [];
+    if (url) {
+      // Пробуем сразу получить фото. Если браузер не может открыть альбом
+      // (Google не отдаёт страницу напрямую), ссылку всё равно сохраняем:
+      // пользователь увидит предупреждение, а кэш фото останется прежним.
+      photos = (await check(url)) || [];
+      if (!photos.length) {
+        onNotify?.(
+          'Ссылка сохранена, но фото получить не удалось — проверьте, что альбом открыт по ссылке',
+          true
+        );
+      }
+    }
+    onChange(url, photos.length ? photos : null);
+    // Старые файлы раздела больше не нужны — удаляем их из папки сайта.
+    if (url) await deleteLegacyCards(onNotify);
+  };
+
+  return (
+    <section className="admin__panel">
+      <div className="admin__panel-head">
+        <div>
+          <h2 className="admin__panel-title">{title}</h2>
+          {description && <p className="admin__panel-desc">{description}</p>}
+        </div>
+        <span className="admin__count-badge">{value ? 'из альбома' : 'не задано'}</span>
+      </div>
+
+      <form className="admin__url-form admin__url-form--album" onSubmit={handleSubmit}>
+        <input
+          type="text"
+          className="admin__input"
+          placeholder="Ссылка на альбом Google Photos…"
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setError('');
+          }}
+        />
+        <button type="submit" className="v2-pill-btn v2-pill-btn--lime" disabled={busy}>
+          {busy ? 'Проверяем…' : 'Сохранить ссылку'}
+        </button>
+        {value && (
+          <button
+            type="button"
+            className="v2-pill-btn"
+            onClick={() => {
+              setDraft('');
+              onChange('');
+              setPreview(null);
+              setError('');
+            }}
+          >
+            Убрать ссылку
+          </button>
+        )}
+      </form>
+
+      {error && <div className="admin__empty admin__empty--error">{error}</div>}
+
+      {preview?.length ? (
+        <div className="admin__media-grid">
+          {preview.slice(0, 12).map((photo, idx) => (
+            <div className="admin__media-card" key={photo.id}>
+              <div className="admin__media-thumb">
+                <img src={photo.src} alt={photo.alt || ''} loading="lazy" />
+                <span className="admin__media-idx">#{idx + 1}</span>
+              </div>
+              <div className="admin__media-meta">
+                <span className="admin__media-alt">{photo.alt || 'Без подписи'}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <p className="admin__hint">
+        Подписи (alt) берутся из описаний фотографий в Google Photos. Если фото не появились — проверьте,
+        что альбом открыт по ссылке.
+      </p>
     </section>
   );
 }
@@ -815,20 +945,27 @@ function DesignTab({ onNotify }) {
         deleteMedia={deleteMedia}
       />
 
-      <GalleryManager
+      <AlbumGalleryManager
         title="Галерея «Инфографика»"
-        description="Карточки товаров и маркетплейс-инфографика на странице Графического дизайна."
-        items={cms.design.infographicGallery}
-        onChange={(next) =>
+        description="Фото берутся из публичного альбома Google Photos. Вставьте ссылку на альбом — панель хранит только её, файлы в папку сайта не копируются."
+        value={cms.design.infographicAlbumUrl || ''}
+        onChange={(url, photos) => {
           updateCms((prev) => ({
             ...prev,
-            design: { ...prev.design, infographicGallery: next },
-          }))
-        }
+            design: {
+              ...prev.design,
+              infographicAlbumUrl: url,
+              // Список фото сохраняем в данных сайта: GitHub Pages отдаёт его
+              // сразу, без похода в Google (у браузера нет доступа к альбому).
+              // photos === null — получить не удалось, оставляем прежний кэш.
+              infographicAlbumPhotos:
+                photos === null ? prev.design.infographicAlbumPhotos || [] : photos || [],
+              infographicGallery: [],
+            },
+          }));
+          onNotify(url ? 'Ссылка на альбом сохранена' : 'Ссылка на альбом очищена');
+        }}
         onNotify={onNotify}
-        uploadMedia={uploadMedia}
-        resolveUrl={resolveUrl}
-        deleteMedia={deleteMedia}
       />
 
       {customGalleries.map((g) => (

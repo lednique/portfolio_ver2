@@ -97,11 +97,28 @@ export function normalizeCms(raw) {
         : Array.isArray(raw.design?.identity)
           ? raw.design.identity
           : base.design.identityGallery,
-      infographicGallery: Array.isArray(raw.design?.infographicGallery)
-        ? raw.design.infographicGallery
-        : Array.isArray(raw.design?.infographics)
-          ? raw.design.infographics
-          : base.design.infographicGallery,
+      // Ссылка на альбом Google Photos: если она задана, галерея живёт только
+      // на ней — демо-карточки из сборки не подставляем никогда.
+      infographicAlbumUrl:
+        typeof raw.design?.infographicAlbumUrl === 'string'
+          ? raw.design.infographicAlbumUrl.trim()
+          : '',
+      // Список фото альбома, сохранённый панелью: на GitHub Pages он отдаётся
+      // сразу, без сетевых запросов к Google.
+      infographicAlbumPhotos: Array.isArray(raw.design?.infographicAlbumPhotos)
+        ? raw.design.infographicAlbumPhotos.filter((p) => p && p.src)
+        : [],
+      infographicGallery:
+        typeof raw.design?.infographicAlbumUrl === 'string' &&
+        raw.design.infographicAlbumUrl.trim()
+          ? Array.isArray(raw.design?.infographicGallery)
+            ? raw.design.infographicGallery.filter((it) => it && it.src && !it.fromAlbum)
+            : []
+          : Array.isArray(raw.design?.infographicGallery)
+            ? raw.design.infographicGallery
+            : Array.isArray(raw.design?.infographics)
+              ? raw.design.infographics
+              : base.design.infographicGallery,
     },
     ar: {
       videos: Array.isArray(raw.ar?.videos)

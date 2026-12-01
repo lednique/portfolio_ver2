@@ -6,10 +6,35 @@ import { RailIndicator } from './RailIndicator';
 
 const FLOW_SPEED_PX_PER_SEC = 40;
 
+/* Сообщение об ошибке, в котором слово «мне» — ссылка на отправку письма.
+   Текст приходит одной строкой с маркером {mail}: переводы кладут маркер так,
+   чтобы он стоял именно на слове «мне» / «me» / «mir» и т.д. */
+function EmailHint({ text }) {
+  const raw = String(text || '');
+  const [before, after] = raw.split('{mail}');
+  if (after === undefined) {
+    return <span className="v2-empty-gallery__text">{raw}</span>;
+  }
+  return (
+    <span className="v2-empty-gallery__text">
+      {before}
+      <a className="v2-empty-gallery__mail" href="mailto:lednique1@ya.ru">
+        {after.split('{/mail}')[0]}
+      </a>
+      {after.split('{/mail}')[1] || ''}
+    </span>
+  );
+}
+
 export function FlowCarousel({
   items = [],
   variant = 'card', // 'card' | 'wide' | 'photo'
   ariaLabel = 'Галерея работ',
+  // Состояния галереи, которую тянут из внешнего источника (Google Photos):
+  // пока грузим — держим skeleton, при ошибке — сообщение с mailto-ссылкой.
+  loading = false,
+  failed = false,
+  errorHint = '',
 }) {
   const { resolveUrl } = useCms();
   const { t } = useI18n();
@@ -359,6 +384,35 @@ export function FlowCarousel({
     st.drag = null;
     viewportRef.current?.classList.remove('is-dragging');
   };
+
+  // Галерея из Google Photos: пока грузим — скелетон, при ошибке — понятное
+  // сообщение со ссылкой «напишите мне» (mailto). Пустой список без ссылки —
+  // прежняя подсказка про личный кабинет.
+  if (failed) {
+    return (
+      <div className="v2-empty-gallery v2-empty-gallery--error" role="alert">
+        <EmailHint text={errorHint} />
+      </div>
+    );
+  }
+
+  if (loading && !items.length) {
+    return (
+      <div
+        className={`v2-flow-sketch v2-flow-sketch--${variant}`}
+        role="status"
+        aria-live="polite"
+        aria-label={t('Загружаем фотографии из Google Photos')}
+      >
+        <div className="v2-flow-sketch__row" aria-hidden="true">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <span className="v2-flow-sketch__card" key={i} />
+          ))}
+        </div>
+        <span className="v2-flow-sketch__label">{t('Загружаем фотографии из Google Photos…')}</span>
+      </div>
+    );
+  }
 
   if (!items.length) {
     return (

@@ -10,6 +10,7 @@ import { Lightbox } from '../components/Lightbox';
 import { ParticleArt } from '../components/ParticleArt';
 import { RequestBuilder } from '../components/RequestBuilder';
 import { Reveal } from '../components/Reveal';
+import { useGooglePhotosAlbum } from '../hooks/useGooglePhotosAlbum';
 
 const DESIGN_CHIPS = [
   'айдентика',
@@ -32,6 +33,17 @@ export function DesignPage() {
   const { t } = useI18n();
   const [lightboxItem, setLightboxItem] = useState(null);
   const heroRef = useSubHeroMotion();
+
+  // Галерея «Инфографика» живёт в публичном альбоме Google Photos: ссылка
+  // задаётся в панели управления, фотографии и подписи берутся из альбома.
+  const albumUrl = cms.design?.infographicAlbumUrl || '';
+  const album = useGooglePhotosAlbum(albumUrl, {
+    width: 1600,
+    cachedPhotos: cms.design?.infographicAlbumPhotos,
+  });
+  const infographicItems = albumUrl ? album.photos : cms.design.infographicGallery || [];
+  const albumFailed = Boolean(albumUrl) && album.status === 'error';
+  const albumLoading = Boolean(albumUrl) && album.status === 'loading';
 
   const behanceCases = (cms.design?.behanceCases || [])
     .map((item, idx) => ({
@@ -259,9 +271,14 @@ export function DesignPage() {
         </div>
 
         <FlowCarousel
-          items={cms.design.infographicGallery}
+          items={infographicItems}
           variant="card"
           ariaLabel="Галерея инфографики"
+          loading={albumLoading}
+          failed={albumFailed}
+          errorHint={t(
+            'Фото не загрузились – попробуйте обновить страницу. Если проблема повторяется – {mail}напишите мне{/mail}'
+          )}
         />
       </section>
 
