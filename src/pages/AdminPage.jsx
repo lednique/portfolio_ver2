@@ -413,7 +413,8 @@ function HomeTab({ onNotify }) {
             <h2 className="admin__panel-title">Карточки «Сегодня в меню»</h2>
             <p className="admin__panel-desc">
               Управляйте витринными карточками на главной странице: до {MAX_MENU_CARDS} карточек
-              (название, подпись, ссылка и обложка).
+              (название, подпись, ссылка и обложка). Рекомендованный размер обложки:{' '}
+              <b>720×960 px</b> (3:4).
             </p>
           </div>
           <div className="admin__head-right">
@@ -544,49 +545,6 @@ function HomeTab({ onNotify }) {
               </article>
             );
           })}
-        </div>
-      </section>
-
-      <section className="admin__panel">
-        <div className="admin__panel-head">
-          <div>
-            <h2 className="admin__panel-title">Размеры изображений карточек «Сегодня в меню»</h2>
-            <p className="admin__panel-desc">Ширина и высота обложки карточки в пикселях (пропорции обложки сохраняются).</p>
-          </div>
-        </div>
-        <div className="admin__field-row">
-          <label className="admin__field">
-            <span>Ширина карточки, px</span>
-            <input
-              type="number"
-              min="200"
-              max="800"
-              className="admin__input admin__input--sm"
-              value={cms.home.cardW || 360}
-              onChange={(e) =>
-                updateCms((prev) => ({
-                  ...prev,
-                  home: { ...prev.home, cardW: Math.max(200, Number(e.target.value) || 360) },
-                }))
-              }
-            />
-          </label>
-          <label className="admin__field">
-            <span>Высота карточки, px</span>
-            <input
-              type="number"
-              min="260"
-              max="900"
-              className="admin__input admin__input--sm"
-              value={cms.home.cardH || 480}
-              onChange={(e) =>
-                updateCms((prev) => ({
-                  ...prev,
-                  home: { ...prev.home, cardH: Math.max(260, Number(e.target.value) || 480) },
-                }))
-              }
-            />
-          </label>
         </div>
       </section>
 

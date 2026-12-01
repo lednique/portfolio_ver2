@@ -71,8 +71,6 @@ export function normalizeCms(raw) {
     version: raw.version || base.version,
     home: {
       aboutRich: typeof raw.home?.aboutRich === 'string' ? raw.home.aboutRich : '',
-      cardW: Number(raw.home?.cardW) > 0 ? Number(raw.home.cardW) : 360,
-      cardH: Number(raw.home?.cardH) > 0 ? Number(raw.home.cardH) : 480,
       menuCards: Array.isArray(raw.home?.menuCards)
         ? raw.home.menuCards.slice(0, MAX_MENU_CARDS)
         : base.home.menuCards,

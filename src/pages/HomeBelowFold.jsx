@@ -133,8 +133,6 @@ function TodaySection() {
   const manualOverrideRef = useRef(false);
 
   const cards = cms.home.menuCards || [];
-  const cardW = Number(cms.home.cardW) > 0 ? Number(cms.home.cardW) : 360;
-  const cardH = Number(cms.home.cardH) > 0 ? Number(cms.home.cardH) : CASE_OPEN_H;
 
   useEffect(() => {
     const sync = () => setIsMobile(window.innerWidth <= 1000);
@@ -158,7 +156,7 @@ function TodaySection() {
     const evaluate = () => {
       rafId = 0;
       if (manualOverrideRef.current) return;
-      const pad = Math.min(CASE_SCROLL_MARGIN, Math.max(0, (window.innerHeight - cardH) / 2));
+      const pad = Math.min(CASE_SCROLL_MARGIN, Math.max(0, (window.innerHeight - CASE_OPEN_H) / 2));
       const topBound = pad;
       const bottomBound = window.innerHeight - pad;
       const visibleIndices = [];
@@ -271,7 +269,7 @@ function TodaySection() {
               }}
               data-reveal="1"
               className={`case${isShort ? ' case--short' : ''}`}
-              style={{ width: cardW }}
+              style={undefined}
               role={isMobile ? 'button' : 'link'}
               tabIndex={0}
               aria-expanded={isMobile ? isOpen : undefined}
@@ -283,7 +281,7 @@ function TodaySection() {
                 }
               }}
               initial={still ? false : { opacity: 0, y: 40 }}
-              animate={{ height: isOpen ? cardH : CASE_SHORT_H }}
+              animate={{ height: isOpen ? CASE_OPEN_H : CASE_SHORT_H }}
               whileInView={still ? undefined : { opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{

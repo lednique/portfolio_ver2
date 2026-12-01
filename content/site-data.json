@@ -2,8 +2,6 @@
   "version": 1,
   "home": {
     "aboutRich": "",
-    "cardW": 360,
-    "cardH": 480,
     "menuCards": [
       {
         "id": "card-bka",
