@@ -9,8 +9,10 @@ const canvas=document.getElementById('gl');
 if(!canvas||!canvas.isConnected||canvas.dataset.shaderReady!=='1')return;
 if(canvas.dataset.shaderInitialized==='1')return;
 canvas.dataset.shaderInitialized='1';
-// Mobile layout: the metal lighting is driven by the device accelerometer and
-// painting is disabled entirely (touch is reserved for scrolling the page).
+// Mobile layout: the metal lighting follows the FINGER (touch / drag), and
+// painting is disabled entirely (one-finger is reserved for scrolling).
+// Accelerometer/tilt control was removed on request: it moved on its own.
+const LIGHT_RANGE=0.85; // доля хода света на полный ход пальца по экрану
 const isMobileLayout=()=>matchMedia('(max-width: 1000px)').matches;
 const canPaint=()=>!isMobileLayout();
 const gl=canvas.getContext('webgl2',{antialias:false,alpha:false})||canvas.getContext('webgl',{antialias:false,alpha:false});
@@ -218,8 +220,8 @@ addEventListener('keydown',onKeyDown);
 
 let tm={x:0,y:0},m={x:0,y:0},last=performance.now(),ang=0;
 const onWinPointerMove=e=>{
-  // On phones the accelerometer owns the lighting, not the touch position.
-  if(isMobileLayout()&&('DeviceOrientationEvent'in window))return;
+  // На телефоне свет ведёт касание (см. блок Touch lighting), а не «мышь».
+  if(isMobileLayout())return;
   const r=canvas.getBoundingClientRect();
   if(!r.width||!r.height)return;
   tm.x=((e.clientX-r.left)/r.width)*2-1;
@@ -228,46 +230,29 @@ const onWinPointerMove=e=>{
 };
 addEventListener('pointermove',onWinPointerMove,{passive:true});
 
-// --- Accelerometer lighting (mobile) -------------------------------------
-// Tilting the phone pans the reflected HDRI, exactly like moving the cursor
-// does on desktop. The first reading becomes the neutral position, so the
-// lighting starts where the phone is actually held.
-const TILT_RANGE=30; // degrees of tilt for the full pan
-let tiltBase=null;
+// --- Touch lighting (mobile) ---------------------------------------------
+// Свет идёт за пальцем: касание задаёт точку, перетаскивание двигает блик.
+// Первое касание становится нейтральным, поэтому свет не «прыгает».
+let touchBase=null;
 const clampUnit=v=>Math.max(-1,Math.min(1,v));
-const onDeviceOrientation=e=>{
+const onWinTouchMove=e=>{
   if(!isMobileLayout())return;
-  if(e.beta==null&&e.gamma==null)return;
-  const beta=e.beta||0,gamma=e.gamma||0;
-  if(!tiltBase)tiltBase={beta,gamma};
-  let dx=gamma-tiltBase.gamma;
-  let dy=beta-tiltBase.beta;
-  if(dx>180)dx-=360; else if(dx<-180)dx+=360;
-  if(dy>180)dy-=360; else if(dy<-180)dy+=360;
-  tm.x=clampUnit(dx/TILT_RANGE);
-  tm.y=clampUnit(-dy/TILT_RANGE);
+  const t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0]);
+  if(!t)return;
+  const r=canvas.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  const nx=((t.clientX-r.left)/r.width)*2-1;
+  const ny=((t.clientY-r.top)/r.height)*2-1;
+  if(!touchBase)touchBase={x:nx,y:ny};
+  tm.x=clampUnit((nx-touchBase.x)*LIGHT_RANGE);
+  tm.y=clampUnit(-(ny-touchBase.y)*LIGHT_RANGE);
   last=performance.now();
 };
-const listenTilt=()=>{
-  removeEventListener('deviceorientation',onDeviceOrientation);
-  addEventListener('deviceorientation',onDeviceOrientation,{passive:true});
-};
-const requestTilt=()=>{
-  if(!isMobileLayout()||!('DeviceOrientationEvent'in window))return;
-  // iOS 13+ needs an explicit permission granted from a user gesture.
-  if(typeof DeviceOrientationEvent.requestPermission==='function'){
-    DeviceOrientationEvent.requestPermission()
-      .then(state=>{if(state==='granted')listenTilt();})
-      .catch(()=>{});
-  }else{
-    listenTilt();
-  }
-};
-if(isMobileLayout()){
-  requestTilt();
-  // Retry on the first real gesture: browsers only allow the prompt there.
-  addEventListener('pointerup',requestTilt,{passive:true});
-}
+const onWinTouchEnd=()=>{touchBase=null;};
+addEventListener('touchstart',onWinTouchMove,{passive:true});
+addEventListener('touchmove',onWinTouchMove,{passive:true});
+addEventListener('touchend',onWinTouchEnd,{passive:true});
+addEventListener('touchcancel',onWinTouchEnd,{passive:true});
 function resize(){
   const rect=canvas.getBoundingClientRect();
   const d=Math.min(devicePixelRatio||1,2);
@@ -286,7 +271,10 @@ function cleanup(){
   removeEventListener('pointercancel',onPointerCancel);
   removeEventListener('keydown',onKeyDown);
   removeEventListener('pointermove',onWinPointerMove);
-  removeEventListener('deviceorientation',onDeviceOrientation);
+  removeEventListener('touchstart',onWinTouchMove);
+  removeEventListener('touchmove',onWinTouchMove);
+  removeEventListener('touchend',onWinTouchEnd);
+  removeEventListener('touchcancel',onWinTouchEnd);
   removeEventListener('resize',resize);
   if(ro)ro.disconnect();
 }
