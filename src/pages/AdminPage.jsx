@@ -1593,23 +1593,14 @@ export function AdminPage() {
 
   return (
     <div className="subpage subpage--admin">
+      <button
+        type="button"
+        className="v2-pill-btn admin__open-page"
+        onClick={() => window.open(currentTab.route, '_blank', 'noopener')}
+      >
+        Открыть «{currentTab.label}» ↗
+      </button>
       <div className="content admin">
-        <header className="admin__header">
-          <div>
-            <span className="sub-eyebrow">LEDNIQUE · Локальный редактор папки сайта</span>
-            <h1 className="admin__title">Настройки сайта</h1>
-          </div>
-          <div className="admin__header-actions">
-            <button
-              type="button"
-              className="v2-pill-btn v2-pill-btn--lime"
-              onClick={() => window.open(currentTab.route, '_blank', 'noopener')}
-            >
-              Открыть страницу ↗
-            </button>
-          </div>
-        </header>
-
         <div className="admin__layout">
           {/* Left vertical tab sidebar */}
           <aside className="admin__sidebar" aria-label="Разделы настроек">
