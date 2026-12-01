@@ -1965,8 +1965,15 @@
   border: 0;
 }
 
-.sub-hero__tagline {
-  margin-top: 14px;
+/* Отступ «AR-эффекты в соцсетях» → «Это вам не игрушка»: ровно 20px.
+   Общий gap у .sub-hero__inner (28px) и margin-top таглайна (14px) вместе
+   давали 42px — на странице AR переопределяем оба. */
+.sub-hero--ar .sub-hero__inner {
+  gap: 20px;
+}
+
+.sub-hero--ar .sub-hero__tagline {
+  margin-top: 0;
 }
 
 
