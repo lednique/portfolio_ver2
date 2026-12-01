@@ -85,16 +85,12 @@ export function AiPage() {
           </Reveal>
         </div>
 
-        {(cms.ai.heroTitle || cms.ai.heroDescription) && (
+        {/* Заголовок «Лучшие работы» убран; описание оставляем, если оно есть. */}
+        {cms.ai.heroDescription && (
           <div className="content sub-narrow">
-            <Reveal as="h2" className="sub-heading">
-              {cms.ai.heroTitle}
+            <Reveal as="p" className="sub-lead">
+              {cms.ai.heroDescription}
             </Reveal>
-            {cms.ai.heroDescription && (
-              <Reveal as="p" className="sub-lead" delay={0.08}>
-                {cms.ai.heroDescription}
-              </Reveal>
-            )}
           </div>
         )}
 
