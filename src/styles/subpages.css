@@ -132,7 +132,9 @@
   z-index: 1;
 }
 
-.sub-hero > :not(.sub-hero__bg) {
+/* Фоновые слои hero (картинка фона и рыбка) остаются absolute: иначе это
+   правило делало слой рыбки relative с нулевой шириной, и SVG не было видно. */
+.sub-hero > :not(.sub-hero__bg):not(.sub-hero__fishes-bg) {
   position: relative;
   z-index: 2;
 }
