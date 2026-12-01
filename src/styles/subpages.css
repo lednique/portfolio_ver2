@@ -267,10 +267,10 @@
   .sub-hero--design .sub-hero__fishes-bg {
     display: none;
   }
-  /* Мобилка: полоса ровно 350 px по высоте. Канвас вписан по высоте, по
+  /* Мобилка: полоса ровно 300 px по высоте. Канвас вписан по высоте, по
      ширине выходит за экран и обрезается по центру. */
   .sub-hero--design .sub-design-heroimg {
-    height: 350px;
+    height: 300px;
     margin-block: 8px 20px;
     overflow: visible;
   }
@@ -286,7 +286,7 @@
     justify-content: center;
     align-items: center;
   }
-  /* Канвас вписывается по ВЫСОТЕ (350 px), а по ширине выходит за экран:
+  /* Канвас вписывается по ВЫСОТЕ (300 px), а по ширине выходит за экран:
      пропорции исходника 3:1, поэтому на телефоне картинка обрезается
      по горизонтали — ровно то и нужно. */
   .sub-hero--design .sub-design-heroimg__pic {
@@ -325,7 +325,7 @@
     width: 312px;   /* 260 × 1.2 */
     right: calc(-18% - 12px);
     left: auto;
-    top: 14%;
+    top: calc(14% + 50px);
   }
   .sub-hero--design .pfish--3 {
     width: 258px;   /* 215 × 1.2, плюс 100 px вниз */
