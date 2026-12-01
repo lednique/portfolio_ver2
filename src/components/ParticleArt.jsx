@@ -16,11 +16,12 @@ import { DATA, GRID, PALETTE } from '../data/designParticles';
  *     картинку целиком (как object-fit: contain для прежнего <img>), ничего
  *     не обрезается и не растягивается. Позиции считаются в шейдере от uv,
  *     поэтому ресайз не требует пересборки данных.
- *  2. Курсор влияет широко (как на референсе), но в центре частицы почти не
- *     разбегаются — есть мягкое ядро, где смещение подавлено.
- *  3. Дисперсия: у каждой частицы свой сдвиг по спектру, и волна ненадолго
- *     перекрашивает её (красный → зелёный → синий), а не накладывает плёнку
- *     поверх картинки.
+ *  2. Рисунок — пиксельный растр: размер точки зависит от яркости (чем
+ *     темнее пиксель, тем он меньше), между точками остаётся зазор.
+ *  3. Курсор работает как линза: рядом с указателем точки выталкиваются и
+ *     закручиваются, остальная сетка стоит на месте.
+ *  4. ~5% частиц отлетают от картинки и медленно дрейфуют — картинка
+ *     выглядит слегка разобранной.
  *
  * Упрощённый режим (data-a11y / prefers-reduced-motion): один статичный кадр.
  */
@@ -33,21 +34,20 @@ const VERT = `
 attribute vec2 a_uv;       // место в сетке (0..1)
 attribute float a_alpha;   // прозрачность исходника
 attribute vec3 a_color;    // цвет пикселя исходника (из палитры)
-attribute float a_seed;    // индивидуальная фаза для дисперсии
+attribute float a_seed;    // индивидуальная фаза/направление частицы
 
 uniform vec2 u_box;        // размер блока в CSS px
 uniform vec2 u_data;       // пропорции данных: (w/h, 1)
 uniform float u_pitch;     // шаг частиц в CSS px
 uniform vec2 u_cursor;     // курсор в координатах блока (0..1)
 uniform float u_time;
-uniform float u_burst;
-uniform float u_still;
+uniform float u_burst;     // 1 после клика: толчок сильнее
+uniform float u_still;     // упрощённый режим (a11y)
 uniform float u_dpr;
-uniform float u_energy;    // общая яркость волн
+uniform float u_pointer;   // плавное включение поля курсора
 
 varying float v_alpha;
-varying vec2 v_tint;       // спектральный сдвиг тона частицы
-varying vec3 v_color;      // собственный цвет частицы из палитры
+varying vec3 v_color;
 
 void main(){
   // ── 1. Картинка целиком внутри блока (contain), без искажений ────────────
@@ -61,65 +61,53 @@ void main(){
   vec2 p = (a_uv - 0.5) * scale * u_box;         // позиция в px от центра блока
   vec2 uv = p / u_box + 0.5;
 
-  // ── 2. Собственная жизнь частиц ─────────────────────────────────────────
   float alive = 1.0 - u_still;
-  float phase = a_seed * 6.2831;
-  uv += vec2(sin(u_time * 0.6 + phase), cos(u_time * 0.47 + phase * 1.3)) * (0.0012 * alive);
 
-  // ── 3. Курсор: широкое кольцо, в центре воздействия нет совсем ──────────
-  // ramp = 0 ровно под курсором и плавно растёт к краю поля. Из-за этого нет
-  // ни воронки, ни «шара»: в центре точки стоят как вкопанные, а расходятся
-  // только по широкому кольцу вокруг курсора.
+  // ── 2. Искривление от курсора ────────────────────────────────────────────
+  // Курсор работает как линза: точки выталкиваются наружу и слегка
+  // закручиваются по касательной. Работает только рядом с указателем,
+  // поэтому остальной рисунок остаётся ровной сеткой.
   vec2 d = (uv - u_cursor) * vec2(boxAsp, 1.0);
-  float dist = length(d) + 1e-5;
-  float ramp = smoothstep(0.02, 0.40, dist);
-  float field = smoothstep(0.93, 0.0, dist) * ramp;
-  float push = field * (0.030 + u_burst * 0.05);
-  uv += (d / dist) * push / vec2(boxAsp, 1.0);
+  float dist = length(d);
+  float falloff = exp(-dist * dist / 0.055);       // радиус ~0.3 блока
+  vec2 dir = d / max(dist, 1e-4);
+  vec2 tangent = vec2(-dir.y, dir.x);
+  float push = (0.050 + 0.045 * u_burst) * u_pointer;
+  float swirl = (0.026 + 0.022 * u_burst) * u_pointer;
+  vec2 lens = (dir * push + tangent * swirl) * falloff;
+  uv += lens / vec2(boxAsp, 1.0);
 
-  // ── 3b. Отлетевшие частицы: у части точек постоянное смещение ───────────
-  // Картинка остаётся узнаваемой, но рядом с ней висят отдельные осколки,
-  // которые медленно дрейфуют и слегка пульсируют.
-  float flier = step(0.955, a_seed);                    // ~4.5% частиц
-  vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.7) - 0.5);
+  // ── 3. Отлетевшие частицы ────────────────────────────────────────────────
+  // ~5% точек живут отдельно от картинки: постоянный отлёт, медленный дрейф
+  // и пульсация. Именно они дают ощущение разобранной иллюстрации.
+  float flier = step(0.950, a_seed);
+  vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.70) - 0.5);
   flyDir = normalize(flyDir + 1e-4);
-  float flyDist = 0.03 + 0.10 * fract(a_seed * 53.1);
-  float flyBreath = 1.0 + 0.28 * sin(u_time * 0.7 + a_seed * 6.2831);
-  uv += flyDir * flyDist * flier * flyBreath * alive;
-  uv += flyDir * flier * u_burst * 0.09;
+  float flyDist = 0.025 + 0.115 * fract(a_seed * 53.10);
+  float flyBreath = 1.0 + 0.30 * sin(u_time * 0.7 + a_seed * 6.2831);
+  uv += flyDir * flyDist * flyBreath * flier * alive;
+  uv += flyDir * flier * u_burst * 0.08;
+  // Лёгкое «дыхание» только у отлетевших: сетка при этом не рябит.
+  uv += flyDir * flier * 0.006 * sin(u_time * 0.9 + a_seed * 12.2) * alive;
 
   gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 
-  // ── 4. Дисперсия: волна перекрашивает частицу ───────────────────────────
-  // Волна стала мягче: амплитуда ниже, частота реже — не «полосы», а дымка.
-  float wave = sin(dist * 22.0 - u_time * 1.5 + phase * 0.6);
-  float dispersion = clamp((0.5 + 0.5 * wave) * field, 0.0, 1.0);
-  dispersion *= (0.75 + 0.55 * u_burst) * alive * u_energy * 0.9;
-
-  // Спектр: у каждой частицы свой собственный сдвиг тона (a_seed), плюс
-  // медленный дрейф по времени. Раньше сдвиг был общий на волну — из-за этого
-  // дисперсия читалась как «красные и голубые полосы». Теперь красят
-  // отдельные точки, вразнобой: мелкая цветная «крупа».
-  float hue = fract(a_seed * 7.31 + a_seed * a_seed * 3.7)
-            + dispersion * 0.22
-            + u_time * 0.05 * alive;
-  vec3 spectrum = vec3(
-    0.5 + 0.5 * cos(6.2831 * (hue + 0.00)),
-    0.5 + 0.5 * cos(6.2831 * (hue + 0.33)),
-    0.5 + 0.5 * cos(6.2831 * (hue + 0.67))
-  );
-  v_tint = spectrum.rg;
   v_color = a_color;
-  v_alpha = a_alpha * (1.0 + field * 0.12);
+  v_alpha = a_alpha;
 
-  // Квадратная точка размером с шаг сетки — плотная полутоновая сетка.
-  // Частица = шаг минус ~0.75 CSS px: между соседями остаётся воздух, и
-  // картинка читается сеткой, а не сплошной кашей.
-  float gap = 0.75 * u_dpr;
+  // ── 4. Размер пикселя: чем темнее, тем меньше ─────────────────────────────
+  // Светлые пиксели почти достают до края ячейки, тёмные — маленькие квадраты.
+  // Между ними остаётся небольшое пространство, как на референсе.
+  float lum = dot(a_color, vec3(0.299, 0.587, 0.114));
+  float bright = smoothstep(0.03, 0.86, lum);
+  float sizeK = mix(0.42, 0.96, bright);
+  // Совсем прозрачные края исходника тоже мельче, чтобы силуэт был чистым.
+  sizeK *= mix(0.55, 1.0, clamp(a_alpha * 1.35, 0.0, 1.0));
+
+  float gap = 1.1 * u_dpr;
   float cell = max(1.0, u_pitch * u_dpr - gap);
-  gl_PointSize = max(1.0, cell * (0.72 + 0.28 * a_alpha)
-    * (1.0 + field * 0.20)
-    * mix(1.0, 0.75 + 0.35 * fract(a_seed * 17.3), flier));
+  float flierK = mix(1.0, 0.80 + 0.30 * fract(a_seed * 17.3), flier);
+  gl_PointSize = max(1.0, cell * sizeK * flierK);
 }
 `;
 
@@ -129,32 +117,16 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform float u_dispersion;
 varying float v_alpha;
-varying vec2 v_tint;
 varying vec3 v_color;
 
 void main(){
-  // Квадрат, чуть мягкий по краю — как растр на референсе, без «шариков».
+  // Квадрат почти без сглаживания: это пиксель растра, а не шарик.
   vec2 q = abs(gl_PointCoord - 0.5);
-  float edge = smoothstep(0.5, 0.46, max(q.x, q.y));
+  float edge = smoothstep(0.5, 0.47, max(q.x, q.y));
   float a = clamp(v_alpha, 0.0, 1.0) * edge;
   if (a <= 0.004) discard;
-
-  float disp = clamp(u_dispersion, 0.0, 1.0);
-
-  // Дисперсия меняет ТОН частицы, а не накрывает картинку слоем.
-  vec3 tinted = mix(v_color, v_tint.xyy * max(v_color, vec3(0.25)), 0.9);
-  vec3 col = mix(v_color, tinted, disp);
-
-  // Сияние — только у светлых частиц и только когда по ним идёт волна.
-  // Тёмно-синие и чёрные остаются как есть, поэтому картинка не «выгорает».
-  float lum = dot(v_color, vec3(0.299, 0.587, 0.114));
-  float white = smoothstep(0.62, 0.95, lum);
-  float glint = white * disp * a * 0.9;
-
-  // Премультиплицированная альфа: обычный цвет + аддитивная искра сверх неё.
-  gl_FragColor = vec4(col * a + v_tint.xyy * glint, a);
+  gl_FragColor = vec4(v_color * a, a);
 }
 `;
 
@@ -269,8 +241,7 @@ function mountParticles(canvas, { still }) {
     burst: gl.getUniformLocation(program, 'u_burst'),
     still: gl.getUniformLocation(program, 'u_still'),
     dpr: gl.getUniformLocation(program, 'u_dpr'),
-    energy: gl.getUniformLocation(program, 'u_energy'),
-    dispersion: gl.getUniformLocation(program, 'u_dispersion'),
+    pointer: gl.getUniformLocation(program, 'u_pointer'),
   };
 
   // Буферы: полный набор атрибутов + индексированные подмножества по цвету.
@@ -302,6 +273,7 @@ function mountParticles(canvas, { still }) {
     cursorX: 0.5,
     cursorY: 0.5,
     burst: 0,
+    pointer: 0,
   };
 
   let raf = 0;
@@ -335,7 +307,8 @@ function mountParticles(canvas, { still }) {
   const draw = (now) => {
     resize();
     const t = (now - start) / 1000;
-    const k = 1 - Math.pow(0.002, 1 / 60);
+    // Шустрое слежение за указателем: раньше точка ползла (0.002 за кадр).
+    const k = 0.35;
     state.burst = Math.max(0, state.burst - 0.018);
 
     // Без курсора по картинке медленно ходит автономная точка.
@@ -345,6 +318,8 @@ function mountParticles(canvas, { still }) {
     const ty = state.active > 0 ? state.pointerY : oy;
     state.cursorX += (tx - state.cursorX) * k;
     state.cursorY += (ty - state.cursorY) * k;
+    // Поле включается/выключается плавно, чтобы не было щелчка на входе.
+    state.pointer += ((state.active > 0 ? 1 : 0) - state.pointer) * 0.18;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -359,8 +334,7 @@ function mountParticles(canvas, { still }) {
     gl.uniform1f(uni.burst, still ? 0 : state.burst);
     gl.uniform1f(uni.still, still ? 1 : 0);
     gl.uniform1f(uni.dpr, state.dpr);
-    gl.uniform1f(uni.energy, still ? 0 : 1);
-    gl.uniform1f(uni.dispersion, still ? 0 : 1.0);
+    gl.uniform1f(uni.pointer, still ? 0 : state.pointer);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
     gl.enableVertexAttribArray(aUv);
@@ -398,6 +372,11 @@ function mountParticles(canvas, { still }) {
     if (!rect.width || !rect.height) return;
     state.pointerX = (event.clientX - rect.left) / rect.width;
     state.pointerY = 1 - (event.clientY - rect.top) / rect.height;
+    // Первое касание — сразу в точку, иначе рисунок дёргается от центра.
+    if (!state.active) {
+      state.cursorX = state.pointerX;
+      state.cursorY = state.pointerY;
+    }
     state.active = 1;
   };
   const onLeave = () => {
