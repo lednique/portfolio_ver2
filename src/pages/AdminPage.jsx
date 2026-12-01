@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
-import { deleteLegacyCards, fetchAlbumPhotos, isGooglePhotosUrl } from '../data/googlePhotos';
+import { AlbumGalleryManager } from '../components/AlbumGalleryManager';
 import {
   MAX_MENU_CARDS,
   parseAiTranslationsInput,
@@ -105,355 +105,6 @@ function buildAiTranslationPrompt(strings) {
 
 
 /* ───────── Shared Image Gallery Manager ───────── */
-function GalleryManager({ title, description, items = [], onChange, onNotify, uploadMedia, resolveUrl, deleteMedia }) {
-  const [urlInput, setUrlInput] = useState('');
-  const [altInput, setAltInput] = useState('');
-  const [busy, setBusy] = useState(false);
-  const dragIdxRef = useRef(null);
-
-  const handleDrop = (targetIdx) => {
-    const from = dragIdxRef.current;
-    dragIdxRef.current = null;
-    if (from === null || from === targetIdx) return;
-    const next = items.slice();
-    const [moved] = next.splice(from, 1);
-    next.splice(targetIdx, 0, moved);
-    onChange(next);
-  };
-
-  const handleUpload = async (files) => {
-    if (!files?.length) return;
-    setBusy(true);
-    try {
-      const added = [];
-      for (const file of Array.from(files)) {
-        const savedPath = await uploadMedia(file, 'image');
-        added.push({
-          id: uid('img'),
-          src: savedPath,
-          alt: file.name.replace(/\.[^.]+$/, ''),
-        });
-      }
-      onChange([...items, ...added]);
-      onNotify(`Сохранено в assets/uploads/: ${added.length} файл(ов)`);
-    } catch (err) {
-      onNotify(err.message || 'Ошибка загрузки', true);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleAddUrl = (e) => {
-    e.preventDefault();
-    const trimmed = urlInput.trim();
-    if (!trimmed) return;
-    onChange([
-      ...items,
-      {
-        id: uid('img'),
-        src: trimmed,
-        alt: altInput.trim() || 'Изображение',
-      },
-    ]);
-    setUrlInput('');
-    setAltInput('');
-    onNotify('Изображение добавлено по ссылке');
-  };
-
-  const handleReplace = async (idx, file) => {
-    if (!file) return;
-    setBusy(true);
-    try {
-      const oldSrc = items[idx]?.src;
-      const savedPath = await uploadMedia(file, 'image');
-      const next = items.map((item, i) => (i === idx ? { ...item, src: savedPath } : item));
-      onChange(next);
-      if (deleteMedia && oldSrc) await deleteMedia(oldSrc);
-      onNotify('Изображение сохранено в assets/uploads/ (старый файл удалён)');
-    } catch (err) {
-      onNotify(err.message || 'Ошибка замены', true);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleAltChange = (idx, alt) => {
-    onChange(items.map((item, i) => (i === idx ? { ...item, alt } : item)));
-  };
-
-  const handleRemove = (idx) => {
-    const item = items[idx];
-    if (deleteMedia && item?.src) deleteMedia(item.src);
-    onChange(items.filter((_, i) => i !== idx));
-    onNotify('Изображение удалено (файл удалён из assets/uploads)');
-  };
-
-  return (
-    <section className="admin__panel">
-      <div className="admin__panel-head">
-        <div>
-          <h2 className="admin__panel-title">{title}</h2>
-          {description && <p className="admin__panel-desc">{description}</p>}
-        </div>
-        <span className="admin__count-badge">{items.length} шт.</span>
-      </div>
-
-      <div className="admin__upload-bar">
-        <label className="v2-pill-btn v2-pill-btn--lime admin__upload-btn">
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            disabled={busy}
-            onChange={(e) => {
-              handleUpload(e.target.files);
-              e.target.value = '';
-            }}
-          />
-          {busy ? 'Сохранение…' : '+ Загрузить изображения'}
-        </label>
-
-        <form className="admin__url-form" onSubmit={handleAddUrl}>
-          <input
-            type="text"
-            className="admin__input"
-            placeholder="Или вставьте путь / URL изображения…"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-          />
-          <input
-            type="text"
-            className="admin__input admin__input--alt"
-            placeholder="Подпись (alt)"
-            value={altInput}
-            onChange={(e) => setAltInput(e.target.value)}
-          />
-          <button type="submit" className="v2-pill-btn">
-            Добавить
-          </button>
-        </form>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="admin__empty">Пока нет изображений — загрузите файлы или добавьте ссылку.</div>
-      ) : (
-        <div className="admin__media-grid">
-          {items.map((item, idx) => {
-            const src = resolveUrl(item.src);
-            return (
-              <div
-                className="admin__media-card"
-                key={item.id || idx}
-                draggable
-                onDragStart={() => {
-                  dragIdxRef.current = idx;
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.currentTarget.classList.add('is-drag-over');
-                }}
-                onDragLeave={(e) => {
-                  e.currentTarget.classList.remove('is-drag-over');
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  e.currentTarget.classList.remove('is-drag-over');
-                  handleDrop(idx);
-                }}
-              >
-                <div className="admin__media-thumb">
-                  {src ? <img src={src} alt={item.alt || ''} loading="lazy" /> : <span>Нет фото</span>}
-                  <span className="admin__media-idx">#{idx + 1}</span>
-                  <label className="admin__replace-btn" title="Заменить картинку">
-                    Заменить
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(e) => {
-                        handleReplace(idx, e.target.files?.[0]);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                </div>
-                <div className="admin__media-meta">
-                  <input
-                    type="text"
-                    className="admin__input admin__input--sm"
-                    value={item.alt || ''}
-                    onChange={(e) => handleAltChange(idx, e.target.value)}
-                    placeholder="Название / подпись"
-                    aria-label="Подпись изображения"
-                  />
-                  <div className="admin__card-actions">
-                    <button
-                      type="button"
-                      className="admin__icon-btn"
-                      onClick={() => onChange(moveItem(items, idx, -1))}
-                      disabled={idx === 0}
-                      title="Переместить влево / вверх"
-                    >
-                      ←
-                    </button>
-                    <button
-                      type="button"
-                      className="admin__icon-btn"
-                      onClick={() => onChange(moveItem(items, idx, 1))}
-                      disabled={idx === items.length - 1}
-                      title="Переместить вправо / вниз"
-                    >
-                      →
-                    </button>
-                    <button
-                      type="button"
-                      className="admin__icon-btn admin__icon-btn--danger"
-                      onClick={() => handleRemove(idx)}
-                      title="Удалить"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
-  );
-}
-
-/* ───────── Галерея из Google Photos ─────────
-   Вместо загрузки файлов панель показывает только поле ссылки на публичный
-   альбом: картинки берутся прямо из альбома, поэтому в папке сайта ничего не
-   хранится, а старые файлы раздела удаляются при сохранении ссылки. */
-function AlbumGalleryManager({ title, description, value, onChange, onNotify }) {
-  const [draft, setDraft] = useState(value || '');
-  const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    setDraft(value || '');
-  }, [value]);
-
-  const check = async (url) => {
-    if (!url) {
-      setPreview(null);
-      setError('');
-      return [];
-    }
-    setBusy(true);
-    setPreview(null);
-    setError('');
-    try {
-      const photos = await fetchAlbumPhotos(url, { width: 400 });
-      setPreview(photos);
-      onNotify?.(`Из альбома загружено фото: ${photos.length}`);
-      return photos;
-    } catch (err) {
-      setError(err.message || 'Не удалось открыть альбом');
-      onNotify?.(err.message || 'Не удалось открыть альбом', true);
-      return [];
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const url = draft.trim();
-    if (url && !isGooglePhotosUrl(url)) {
-      setError('Нужна ссылка вида https://photos.google.com/share/…');
-      onNotify?.('Нужна ссылка вида https://photos.google.com/share/…', true);
-      return;
-    }
-    let photos = [];
-    if (url) {
-      // Пробуем сразу получить фото. Если браузер не может открыть альбом
-      // (Google не отдаёт страницу напрямую), ссылку всё равно сохраняем:
-      // пользователь увидит предупреждение, а кэш фото останется прежним.
-      photos = (await check(url)) || [];
-      if (!photos.length) {
-        onNotify?.(
-          'Ссылка сохранена, но фото получить не удалось — проверьте, что альбом открыт по ссылке',
-          true
-        );
-      }
-    }
-    onChange(url, photos.length ? photos : null);
-    // Старые файлы раздела больше не нужны — удаляем их из папки сайта.
-    if (url) await deleteLegacyCards(onNotify);
-  };
-
-  return (
-    <section className="admin__panel">
-      <div className="admin__panel-head">
-        <div>
-          <h2 className="admin__panel-title">{title}</h2>
-          {description && <p className="admin__panel-desc">{description}</p>}
-        </div>
-        <span className="admin__count-badge">{value ? 'из альбома' : 'не задано'}</span>
-      </div>
-
-      <form className="admin__url-form admin__url-form--album" onSubmit={handleSubmit}>
-        <input
-          type="text"
-          className="admin__input"
-          placeholder="Ссылка на альбом Google Photos…"
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            setError('');
-          }}
-        />
-        <button type="submit" className="v2-pill-btn v2-pill-btn--lime" disabled={busy}>
-          {busy ? 'Проверяем…' : 'Сохранить ссылку'}
-        </button>
-        {value && (
-          <button
-            type="button"
-            className="v2-pill-btn"
-            onClick={() => {
-              setDraft('');
-              onChange('');
-              setPreview(null);
-              setError('');
-            }}
-          >
-            Убрать ссылку
-          </button>
-        )}
-      </form>
-
-      {error && <div className="admin__empty admin__empty--error">{error}</div>}
-
-      {preview?.length ? (
-        <div className="admin__media-grid">
-          {preview.slice(0, 12).map((photo, idx) => (
-            <div className="admin__media-card" key={photo.id}>
-              <div className="admin__media-thumb">
-                <img src={photo.src} alt={photo.alt || ''} loading="lazy" />
-                <span className="admin__media-idx">#{idx + 1}</span>
-              </div>
-              <div className="admin__media-meta">
-                <span className="admin__media-alt">{photo.alt || 'Без подписи'}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
-
-      <p className="admin__hint">
-        Подписи (alt) берутся из описаний фотографий в Google Photos. Если фото не появились — проверьте,
-        что альбом открыт по ссылке.
-      </p>
-    </section>
-  );
-}
-
 /* ───────── Tab 1: Home Page Settings ───────── */
 function HomeTab({ onNotify }) {
   const { cms, updateCms, uploadMedia, resolveUrl, deleteMedia } = useCms();
@@ -714,12 +365,24 @@ function HomeTab({ onNotify }) {
         />
       </section>
 
-      <GalleryManager
-        title="Галерея блока «AI-продакшн» на главной"
-        description="Эти изображения крутятся фоновой лентой в секции AI-продакшн на главной странице."
-        items={cms.home.aiGallery}
+      <AlbumGalleryManager
+        title="Карусель «AI-продакшн» на главной"
+        description="Эти изображения крутятся лентой в секции AI-продакшн на главной странице."
+        items={cms.home.aiGallery || []}
         onChange={(next) =>
           updateCms((prev) => ({ ...prev, home: { ...prev.home, aiGallery: next } }))
+        }
+        albumUrl={cms.home.aiAlbumUrl || ''}
+        albumPhotos={cms.home.aiAlbumPhotos || []}
+        onAlbumChange={(url, photos) =>
+          updateCms((prev) => ({
+            ...prev,
+            home: {
+              ...prev.home,
+              aiAlbumUrl: url,
+              aiAlbumPhotos: photos === null ? prev.home.aiAlbumPhotos || [] : photos || [],
+            },
+          }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}
@@ -744,9 +407,11 @@ function DesignTab({ onNotify }) {
       ...customGalleries,
       {
         id: uid('gal'),
-        title: 'Новая галерея',
-        description: 'Короткое описание галереи',
+        title: 'Новая карусель',
+        description: 'Короткое описание карусели',
         items: [],
+        albumUrl: '',
+        albumPhotos: [],
       },
     ]);
     onNotify('Галерея добавлена — задайте название и описание');
@@ -898,45 +563,32 @@ function DesignTab({ onNotify }) {
         </div>
       </section>
 
-      <section className="admin__panel">
-        <div className="admin__panel-head">
-          <div>
-            <h2 className="admin__panel-title">Заголовки секций страницы</h2>
-            <p className="admin__panel-desc">Название и описание показываются над каждой галереей на сайте.</p>
-          </div>
-        </div>
-        <div className="admin__field-row">
-          <label className="admin__field">
-            <span>Название — «Айдентика»</span>
-            <input type="text" className="admin__input" value={cms.design.identityTitle || ''}
-              onChange={(e) => updateCms((prev) => ({ ...prev, design: { ...prev.design, identityTitle: e.target.value } }))} />
-          </label>
-          <label className="admin__field">
-            <span>Название — «Инфографика»</span>
-            <input type="text" className="admin__input" value={cms.design.infographicTitle || ''}
-              onChange={(e) => updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicTitle: e.target.value } }))} />
-          </label>
-        </div>
-        <label className="admin__field">
-          <span>Описание — «Айдентика»</span>
-          <textarea className="admin__textarea" rows={3} value={cms.design.identityDescription || ''}
-            onChange={(e) => updateCms((prev) => ({ ...prev, design: { ...prev.design, identityDescription: e.target.value } }))} />
-        </label>
-        <label className="admin__field">
-          <span>Описание — «Инфографика»</span>
-          <textarea className="admin__textarea" rows={3} value={cms.design.infographicDescription || ''}
-            onChange={(e) => updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicDescription: e.target.value } }))} />
-        </label>
-      </section>
-
-      <GalleryManager
-        title="Галерея «Айдентика»"
-        description="Слайдер проектов фирменного стиля и брендинга на странице Графического дизайна."
-        items={cms.design.identityGallery}
+      <AlbumGalleryManager
+        title="Карусель «Айдентика»"
+        description="Заголовок, описание и фотографии этой карусели — в одном блоке."
+        sectionTitle={cms.design.identityTitle || ''}
+        sectionDescription={cms.design.identityDescription || ''}
+        onSectionTitleChange={(value) =>
+          updateCms((prev) => ({ ...prev, design: { ...prev.design, identityTitle: value } }))
+        }
+        onSectionDescriptionChange={(value) =>
+          updateCms((prev) => ({ ...prev, design: { ...prev.design, identityDescription: value } }))
+        }
+        items={cms.design.identityGallery || []}
         onChange={(next) =>
+          updateCms((prev) => ({ ...prev, design: { ...prev.design, identityGallery: next } }))
+        }
+        albumUrl={cms.design.identityAlbumUrl || ''}
+        albumPhotos={cms.design.identityAlbumPhotos || []}
+        onAlbumChange={(url, photos) =>
           updateCms((prev) => ({
             ...prev,
-            design: { ...prev.design, identityGallery: next },
+            design: {
+              ...prev.design,
+              identityAlbumUrl: url,
+              identityAlbumPhotos:
+                photos === null ? prev.design.identityAlbumPhotos || [] : photos || [],
+            },
           }))
         }
         onNotify={onNotify}
@@ -946,60 +598,75 @@ function DesignTab({ onNotify }) {
       />
 
       <AlbumGalleryManager
-        title="Галерея «Инфографика»"
-        description="Фото берутся из публичного альбома Google Photos. Вставьте ссылку на альбом — панель хранит только её, файлы в папку сайта не копируются."
-        value={cms.design.infographicAlbumUrl || ''}
-        onChange={(url, photos) => {
+        title="Карусель «Инфографика»"
+        description="Заголовок, описание и фотографии этой карусели — в одном блоке."
+        sectionTitle={cms.design.infographicTitle || ''}
+        sectionDescription={cms.design.infographicDescription || ''}
+        onSectionTitleChange={(value) =>
+          updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicTitle: value } }))
+        }
+        onSectionDescriptionChange={(value) =>
+          updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicDescription: value } }))
+        }
+        items={cms.design.infographicGallery || []}
+        onChange={(next) =>
+          updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicGallery: next } }))
+        }
+        albumUrl={cms.design.infographicAlbumUrl || ''}
+        albumPhotos={cms.design.infographicAlbumPhotos || []}
+        onAlbumChange={(url, photos) =>
           updateCms((prev) => ({
             ...prev,
             design: {
               ...prev.design,
               infographicAlbumUrl: url,
-              // Список фото сохраняем в данных сайта: GitHub Pages отдаёт его
-              // сразу, без похода в Google (у браузера нет доступа к альбому).
-              // photos === null — получить не удалось, оставляем прежний кэш.
+              // Список фото кладём в данные сайта: GitHub Pages отдаёт его сразу,
+              // без похода в Google (у браузера нет доступа к странице альбома).
               infographicAlbumPhotos:
                 photos === null ? prev.design.infographicAlbumPhotos || [] : photos || [],
-              infographicGallery: [],
             },
-          }));
-          onNotify(url ? 'Ссылка на альбом сохранена' : 'Ссылка на альбом очищена');
-        }}
+          }))
+        }
         onNotify={onNotify}
+        uploadMedia={uploadMedia}
+        resolveUrl={resolveUrl}
+        deleteMedia={deleteMedia}
       />
 
       {customGalleries.map((g) => (
-        <section className="admin__panel" key={g.id}>
+        <section className="admin__panel admin__carousel-card" key={g.id}>
           <div className="admin__panel-head">
-            <input
-              type="text"
-              className="admin__input"
-              value={g.title || ''}
-              onChange={(e) => handleUpdateGallery(g.id, { title: e.target.value })}
-              placeholder="Название галереи"
-            />
+            <div>
+              <h2 className="admin__panel-title">{g.title || 'Новая карусель'}</h2>
+              <p className="admin__panel-desc">Заголовок, описание и фотографии этой карусели — в одном блоке.</p>
+            </div>
             <button
               type="button"
               className="admin__icon-btn admin__icon-btn--danger"
               onClick={() => handleRemoveGallery(g.id)}
-              title="Удалить галерею целиком"
+              title="Удалить карусель целиком"
             >
-              Удалить галерею
+              Удалить карусель
             </button>
           </div>
-          <label className="admin__field">
-            <span>Описание галереи</span>
-            <textarea
-              className="admin__textarea"
-              rows={2}
-              value={g.description || ''}
-              onChange={(e) => handleUpdateGallery(g.id, { description: e.target.value })}
-            />
-          </label>
-          <GalleryManager
-            title="Картинки галереи"
+          <AlbumGalleryManager
+            title="Настройки карусели"
+            description=""
+            sectionTitle={g.title || ''}
+            sectionDescription={g.description || ''}
+            placeholderTitle="Название галереи"
+            onSectionTitleChange={(value) => handleUpdateGallery(g.id, { title: value })}
+            onSectionDescriptionChange={(value) => handleUpdateGallery(g.id, { description: value })}
             items={g.items || []}
             onChange={(next) => handleUpdateGallery(g.id, { items: next })}
+            albumUrl={g.albumUrl || ''}
+            albumPhotos={g.albumPhotos || []}
+            onAlbumChange={(url, photos) =>
+              handleUpdateGallery(g.id, {
+                albumUrl: url,
+                albumPhotos: photos === null ? g.albumPhotos || [] : photos || [],
+              })
+            }
             onNotify={onNotify}
             uploadMedia={uploadMedia}
             resolveUrl={resolveUrl}
@@ -1268,51 +935,30 @@ function AiTab({ onNotify }) {
 
   return (
     <div className="admin__stack">
-      <section className="admin__panel">
-        <div className="admin__panel-head">
-          <div>
-            <h2 className="admin__panel-title">Заголовки каруселей страницы</h2>
-            <p className="admin__panel-desc">Название и описание каждой карусели показываются над ней на сайте.</p>
-          </div>
-        </div>
-        <label className="admin__field">
-          <span>Название — карусель Hero</span>
-          <input type="text" className="admin__input" value={cms.ai.heroTitle || ''}
-            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroTitle: e.target.value } }))} />
-        </label>
-        <label className="admin__field">
-          <span>Описание — карусель Hero</span>
-          <textarea className="admin__textarea" rows={2} value={cms.ai.heroDescription || ''}
-            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroDescription: e.target.value } }))} />
-        </label>
-        <label className="admin__field">
-          <span>Название — карусель «Товары»</span>
-          <input type="text" className="admin__input" value={cms.ai.productTitle || ''}
-            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productTitle: e.target.value } }))} />
-        </label>
-        <label className="admin__field">
-          <span>Описание — карусель «Товары»</span>
-          <textarea className="admin__textarea" rows={2} value={cms.ai.productDescription || ''}
-            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productDescription: e.target.value } }))} />
-        </label>
-        <label className="admin__field">
-          <span>Название — карусель «Модели»</span>
-          <input type="text" className="admin__input" value={cms.ai.modelTitle || ''}
-            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelTitle: e.target.value } }))} />
-        </label>
-        <label className="admin__field">
-          <span>Описание — карусель «Модели»</span>
-          <textarea className="admin__textarea" rows={2} value={cms.ai.modelDescription || ''}
-            onChange={(e) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelDescription: e.target.value } }))} />
-        </label>
-      </section>
-
-      <GalleryManager
-        title="Главный слайдер (Hero) AI-продакшн"
+      <AlbumGalleryManager
+        title="Карусель Hero — AI-продакшн"
         description="Широкая карусель ключевых работ в верхней части страницы AI-продакшн."
-        items={cms.ai.heroGallery}
-        onChange={(next) =>
-          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroGallery: next } }))
+        sectionTitle={cms.ai.heroTitle || ''}
+        sectionDescription={cms.ai.heroDescription || ''}
+        onSectionTitleChange={(value) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroTitle: value } }))
+        }
+        onSectionDescriptionChange={(value) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroDescription: value } }))
+        }
+        items={cms.ai.heroGallery || []}
+        onChange={(next) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroGallery: next } }))}
+        albumUrl={cms.ai.heroAlbumUrl || ''}
+        albumPhotos={cms.ai.heroAlbumPhotos || []}
+        onAlbumChange={(url, photos) =>
+          updateCms((prev) => ({
+            ...prev,
+            ai: {
+              ...prev.ai,
+              heroAlbumUrl: url,
+              heroAlbumPhotos: photos === null ? prev.ai.heroAlbumPhotos || [] : photos || [],
+            },
+          }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}
@@ -1320,12 +966,30 @@ function AiTab({ onNotify }) {
         deleteMedia={deleteMedia}
       />
 
-      <GalleryManager
-        title="Галерея «Нейрофотосессии товаров»"
+      <AlbumGalleryManager
+        title="Карусель «Нейрофотосессии товаров»"
         description="Предметные генерации в секции нейрофотосессий товаров."
-        items={cms.ai.productGallery}
-        onChange={(next) =>
-          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productGallery: next } }))
+        sectionTitle={cms.ai.productTitle || ''}
+        sectionDescription={cms.ai.productDescription || ''}
+        onSectionTitleChange={(value) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productTitle: value } }))
+        }
+        onSectionDescriptionChange={(value) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productDescription: value } }))
+        }
+        items={cms.ai.productGallery || []}
+        onChange={(next) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productGallery: next } }))}
+        albumUrl={cms.ai.productAlbumUrl || ''}
+        albumPhotos={cms.ai.productAlbumPhotos || []}
+        onAlbumChange={(url, photos) =>
+          updateCms((prev) => ({
+            ...prev,
+            ai: {
+              ...prev.ai,
+              productAlbumUrl: url,
+              productAlbumPhotos: photos === null ? prev.ai.productAlbumPhotos || [] : photos || [],
+            },
+          }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}
@@ -1333,12 +997,30 @@ function AiTab({ onNotify }) {
         deleteMedia={deleteMedia}
       />
 
-      <GalleryManager
-        title="Галерея «Нейрофотосессии модели»"
+      <AlbumGalleryManager
+        title="Карусель «Нейрофотосессии модели»"
         description="Галерея виртуальных моделей и лукбуков на странице AI-продакшн."
-        items={cms.ai.modelGallery}
-        onChange={(next) =>
-          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelGallery: next } }))
+        sectionTitle={cms.ai.modelTitle || ''}
+        sectionDescription={cms.ai.modelDescription || ''}
+        onSectionTitleChange={(value) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelTitle: value } }))
+        }
+        onSectionDescriptionChange={(value) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelDescription: value } }))
+        }
+        items={cms.ai.modelGallery || []}
+        onChange={(next) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelGallery: next } }))}
+        albumUrl={cms.ai.modelAlbumUrl || ''}
+        albumPhotos={cms.ai.modelAlbumPhotos || []}
+        onAlbumChange={(url, photos) =>
+          updateCms((prev) => ({
+            ...prev,
+            ai: {
+              ...prev.ai,
+              modelAlbumUrl: url,
+              modelAlbumPhotos: photos === null ? prev.ai.modelAlbumPhotos || [] : photos || [],
+            },
+          }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}

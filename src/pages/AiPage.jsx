@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useStillMode } from '../hooks/useA11y';
 import { useSubHeroMotion } from '../hooks/useSubHeroMotion';
 import { FlowCarousel } from '../components/FlowCarousel';
+import { useGooglePhotosAlbum } from '../hooks/useGooglePhotosAlbum';
 import { Lightbox } from '../components/Lightbox';
 import { PinnedSteps } from '../components/PinnedSteps';
 import { RequestBuilder } from '../components/RequestBuilder';
@@ -63,6 +64,35 @@ export function AiPage() {
   const [lightboxItem, setLightboxItem] = useState(null);
   const heroRef = useSubHeroMotion();
 
+  // Карусели могут жить в публичном альбоме Google Photos (ссылка из панели):
+  // тогда фото берутся оттуда, иначе — из файлов сайта.
+  const heroAlbum = useGooglePhotosAlbum(cms.ai?.heroAlbumUrl || '', {
+    width: 1600,
+    cachedPhotos: cms.ai?.heroAlbumPhotos,
+  });
+  const productAlbum = useGooglePhotosAlbum(cms.ai?.productAlbumUrl || '', {
+    width: 1600,
+    cachedPhotos: cms.ai?.productAlbumPhotos,
+  });
+  const modelAlbum = useGooglePhotosAlbum(cms.ai?.modelAlbumUrl || '', {
+    width: 1600,
+    cachedPhotos: cms.ai?.modelAlbumPhotos,
+  });
+
+  const albumState = (url, album, files) => ({
+    items: url ? album.photos : files || [],
+    loading: Boolean(url) && album.status === 'loading',
+    failed: Boolean(url) && album.status === 'error',
+  });
+
+  const heroCarousel = albumState(cms.ai?.heroAlbumUrl, heroAlbum, cms.ai?.heroGallery);
+  const productCarousel = albumState(cms.ai?.productAlbumUrl, productAlbum, cms.ai?.productGallery);
+  const modelCarousel = albumState(cms.ai?.modelAlbumUrl, modelAlbum, cms.ai?.modelGallery);
+
+  const albumErrorText = t(
+    'Фото не загрузились – попробуйте обновить страницу. Если проблема повторяется – {mail}напишите мне{/mail}'
+  );
+
   const scrollToForm = (e) => {
     e.preventDefault();
     document.getElementById('request')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
@@ -95,9 +125,12 @@ export function AiPage() {
         )}
 
         <FlowCarousel
-          items={cms.ai.heroGallery}
+          items={heroCarousel.items}
           variant="wide"
           ariaLabel="Лучшие работы AI-продакшн"
+          loading={heroCarousel.loading}
+          failed={heroCarousel.failed}
+          errorHint={albumErrorText}
         />
 
         <div className="content">
@@ -173,9 +206,12 @@ export function AiPage() {
         </div>
 
         <FlowCarousel
-          items={cms.ai.productGallery}
+          items={productCarousel.items}
           variant="card"
           ariaLabel="Нейрофотосессии товаров"
+          loading={productCarousel.loading}
+          failed={productCarousel.failed}
+          errorHint={albumErrorText}
         />
       </section>
 
@@ -195,9 +231,12 @@ export function AiPage() {
         </div>
 
         <FlowCarousel
-          items={cms.ai.modelGallery}
+          items={modelCarousel.items}
           variant="photo"
           ariaLabel="Нейрофотосессии модели"
+          loading={modelCarousel.loading}
+          failed={modelCarousel.failed}
+          errorHint={albumErrorText}
         />
       </section>
 
