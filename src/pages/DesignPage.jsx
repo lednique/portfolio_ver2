@@ -56,12 +56,6 @@ export function DesignPage() {
           aria-hidden="true"
           style={{ backgroundImage: 'url(./assets/bg/bg_design.svg)' }}
         />
-        {/* Розовая рыбка — декоративный слой на фоне hero.
-            Серо-синие рыбки, которые летали ПОВЕРХ картинки, убраны. */}
-        <div className="sub-hero__fishes-bg" aria-hidden="true">
-          <img src="./assets/bg/design_fishes.svg" alt="" loading="lazy" decoding="async" />
-        </div>
-
         <div className="content sub-hero__head-wrap">
           <Reveal as="h1" className="sub-hero__title" immediate delay={0.08} stagger={0.055}>
             {t('Графический дизайн')}
@@ -75,6 +69,19 @@ export function DesignPage() {
                 сетка 200×113 частиц с цветом и прозрачностью. Прозрачные
                 участки макета остаются прозрачными — фон просвечивает. */}
             <ParticleArt className="sub-design-heroimg__pic" label={t('Графический дизайн')} />
+          </div>
+          {/* Розовые рыбки — те самые group1-3.svg, статично вокруг картинки
+              (анимация только лёгкое покачивание на CSS). */}
+          <div className="sub-design-heroimg__fish-layer" aria-hidden="true">
+            <div className="pfish pfish--1">
+              <img src="./assets/fish/group1.svg" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div className="pfish pfish--2">
+              <img src="./assets/fish/group2.svg" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div className="pfish pfish--3">
+              <img src="./assets/fish/group3.svg" alt="" loading="lazy" decoding="async" />
+            </div>
           </div>
         </div>
 

@@ -91,15 +91,18 @@ void main(){
   gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 
   // ── 4. Дисперсия: волна перекрашивает частицу ───────────────────────────
-  float wave = sin(dist * 34.0 - u_time * 2.1 + phase * 0.6);
-  float band = smoothstep(0.38, 0.0, abs(fract(a_seed * 3.0 + u_time * 0.12) - 0.5)) * 0.6;
+  // Волна стала мягче: амплитуда ниже, частота реже — не «полосы», а дымка.
+  float wave = sin(dist * 22.0 - u_time * 1.5 + phase * 0.6);
   float dispersion = clamp((0.5 + 0.5 * wave) * field, 0.0, 1.0);
-  dispersion = max(dispersion, band * field);
-  // ×2 к прежней силе: спектр заметно «играет» по поверхности.
-  dispersion *= (1.05 + 0.75 * u_burst) * alive * u_energy * 2.0;
+  dispersion *= (0.75 + 0.55 * u_burst) * alive * u_energy * 0.9;
 
-  // Спектр: сдвиг hue по фазе — красный → зелёный → синий → фиолетовый.
-  float hue = a_seed + dispersion * 0.55 + u_time * 0.03 * alive;
+  // Спектр: у каждой частицы свой собственный сдвиг тона (a_seed), плюс
+  // медленный дрейф по времени. Раньше сдвиг был общий на волну — из-за этого
+  // дисперсия читалась как «красные и голубые полосы». Теперь красят
+  // отдельные точки, вразнобой: мелкая цветная «крупа».
+  float hue = fract(a_seed * 7.31 + a_seed * a_seed * 3.7)
+            + dispersion * 0.22
+            + u_time * 0.05 * alive;
   vec3 spectrum = vec3(
     0.5 + 0.5 * cos(6.2831 * (hue + 0.00)),
     0.5 + 0.5 * cos(6.2831 * (hue + 0.33)),
@@ -110,7 +113,11 @@ void main(){
   v_alpha = a_alpha * (1.0 + field * 0.12);
 
   // Квадратная точка размером с шаг сетки — плотная полутоновая сетка.
-  gl_PointSize = max(1.0, u_pitch * u_dpr * (0.62 + 0.38 * a_alpha)
+  // Частица = шаг минус ~0.75 CSS px: между соседями остаётся воздух, и
+  // картинка читается сеткой, а не сплошной кашей.
+  float gap = 0.75 * u_dpr;
+  float cell = max(1.0, u_pitch * u_dpr - gap);
+  gl_PointSize = max(1.0, cell * (0.72 + 0.28 * a_alpha)
     * (1.0 + field * 0.20)
     * mix(1.0, 0.75 + 0.35 * fract(a_seed * 17.3), flier));
 }
@@ -130,7 +137,7 @@ varying vec3 v_color;
 void main(){
   // Квадрат, чуть мягкий по краю — как растр на референсе, без «шариков».
   vec2 q = abs(gl_PointCoord - 0.5);
-  float edge = smoothstep(0.5, 0.40, max(q.x, q.y));
+  float edge = smoothstep(0.5, 0.46, max(q.x, q.y));
   float a = clamp(v_alpha, 0.0, 1.0) * edge;
   if (a <= 0.004) discard;
 
