@@ -34,6 +34,7 @@ attribute vec2 a_uv;       // место в сетке (0..1)
 attribute float a_alpha;   // прозрачность исходника
 attribute vec3 a_color;    // цвет пикселя исходника (из палитры)
 attribute float a_seed;    // индивидуальная фаза/направление частицы
+attribute float a_edge;    // 1 — частица стоит на границе силуэта картинки
 
 uniform vec2 u_box;        // размер блока в CSS px
 uniform vec2 u_data;       // пропорции данных: (w/h, 1)
@@ -94,12 +95,13 @@ void main(){
   ) * 0.35 * u_pitch * 0.14 * alive;
 
   // ── 3. Отлетевшие частицы ────────────────────────────────────────────────
-  // ~5% точек живут отдельно от картинки: отлёт, дрейф, пульсация.
-  float flier = step(0.950, a_seed);
+  // Отлетающих больше у КРАЁВ силуэта: 45% граничных точек и ~4% внутренних.
+  // Порог берём из a_seed, поэтому набор стабилен от кадра к кадру.
+  float flier = mix(step(0.960, a_seed), step(0.550, a_seed), a_edge);
   vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.70) - 0.5);
   flyDir = normalize(flyDir + 1e-4);
   // Разлёт вдвое больше по расстоянию: отлетевшие уходят дальше от картинки.
-  float flyDist = 0.040 + 0.150 * fract(a_seed * 53.10);
+  float flyDist = (0.040 + 0.150 * fract(a_seed * 53.10)) * mix(1.0, 1.6, a_edge);
   float flyBreath = 1.0 + 0.28 * sin(u_time * 0.7 + a_seed * 6.2831);
   px += flyDir * flyDist * flyBreath * flier * u_box.y * alive;
   px += flyDir * flier * u_burst * 0.06 * u_box.y;
@@ -119,8 +121,8 @@ void main(){
   float sizeK = mix(0.45, 0.98, bright);
   sizeK *= mix(0.85, 1.0, clamp(a_alpha * 1.2, 0.0, 1.0));
 
-  // Зазор между пикселями вдвое больше прежнего: ~2 CSS px вместо ~1 px.
-  float gap = min(2.0, u_pitch * 0.30) * u_dpr;
+  // Зазор ~3.2 CSS px (было ~2): пиксели почти не касаются друг друга.
+  float gap = min(3.2, u_pitch * 0.46) * u_dpr;
   float cell = max(1.0, u_pitch * u_dpr - gap);
   float flierK = mix(1.0, 0.85 + 0.30 * fract(a_seed * 17.3), flier);
   gl_PointSize = max(1.0, cell * sizeK * flierK);
@@ -197,6 +199,7 @@ function decode() {
   const color = new Float32Array(n * 3);
   const colorIndex = new Uint8Array(n);
   const seed = new Float32Array(n);
+  const edge = new Float32Array(n);
   const palette = PALETTE.map(hexToRgb);
 
   let cell = -1;
@@ -219,7 +222,24 @@ function decode() {
     seed[i] = ((cx * 0.618033 + cy * 0.414214) % 1 + 1) % 1;
   }
 
-  decoded = { n, uv, alpha, seed, color, palette };
+  // Граница силуэта: у ячейки есть хотя бы один пустой сосед по 4 сторонам.
+  const filled = new Uint8Array(GRID.w * GRID.h);
+  cell = -1;
+  for (let i = 0; i < n; i += 1) {
+    cell += raw.charCodeAt(i * 3) + 1;
+    filled[cell] = 1;
+  }
+  const at = (x, y) => (x < 0 || y < 0 || x >= GRID.w || y >= GRID.h ? 0 : filled[y * GRID.w + x]);
+  cell = -1;
+  for (let i = 0; i < n; i += 1) {
+    cell += raw.charCodeAt(i * 3) + 1;
+    const cx = cell % GRID.w;
+    const cy = Math.floor(cell / GRID.w);
+    const inner = at(cx - 1, cy) && at(cx + 1, cy) && at(cx, cy - 1) && at(cx, cy + 1);
+    edge[i] = inner ? 0 : 1;
+  }
+
+  decoded = { n, uv, alpha, seed, color, edge, palette };
   return decoded;
 }
 
@@ -243,12 +263,13 @@ function mountParticles(canvas, { still }) {
     return null;
   }
 
-  const { uv, alpha, seed, color, n } = decode();
+  const { uv, alpha, seed, color, edge, n } = decode();
 
   const aUv = gl.getAttribLocation(program, 'a_uv');
   const aAlpha = gl.getAttribLocation(program, 'a_alpha');
   const aSeed = gl.getAttribLocation(program, 'a_seed');
   const aColor = gl.getAttribLocation(program, 'a_color');
+  const aEdge = gl.getAttribLocation(program, 'a_edge');
   const uni = {
     box: gl.getUniformLocation(program, 'u_box'),
     data: gl.getUniformLocation(program, 'u_data'),
@@ -274,6 +295,9 @@ function mountParticles(canvas, { still }) {
   const bufColor = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, bufColor);
   gl.bufferData(gl.ARRAY_BUFFER, color, gl.STATIC_DRAW);
+  const bufEdge = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufEdge);
+  gl.bufferData(gl.ARRAY_BUFFER, edge, gl.STATIC_DRAW);
 
   gl.enable(gl.BLEND);
   // Обычная премультиплицированная альфа. Искры белых частиц выходят за
@@ -365,6 +389,9 @@ function mountParticles(canvas, { still }) {
     gl.bindBuffer(gl.ARRAY_BUFFER, bufColor);
     gl.enableVertexAttribArray(aColor);
     gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufEdge);
+    gl.enableVertexAttribArray(aEdge);
+    gl.vertexAttribPointer(aEdge, 1, gl.FLOAT, false, 0, 0);
     // Один draw call на всю картинку: цвет частицы — её данные, не проход.
     gl.drawArrays(gl.POINTS, 0, n);
   };
@@ -454,6 +481,7 @@ function mountParticles(canvas, { still }) {
     gl.deleteBuffer(bufUv);
     gl.deleteBuffer(bufAlpha);
     gl.deleteBuffer(bufSeed);
+    gl.deleteBuffer(bufEdge);
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
