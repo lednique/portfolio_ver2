@@ -72,14 +72,20 @@ void main(){
   vec2 dir = d / max(dist, 1e-4);
   vec2 tangent = vec2(-dir.y, dir.x);
 
-  float zone = exp(-pow(dist / max(u_box.y * 0.62, 1e-4), 2.0));  // затухание к краю
-  // Фаза волны: длина волны ~1.8 шага сетки, скорость 4.2 рад/с.
-  float phase = dist / max(u_pitch, 0.001) * 3.4 - u_time * 4.2;
+  // Затухание к краю кадра: волны накрывают практически всю картинку.
+  float zone = exp(-pow(dist / max(u_box.y * 0.95, 1e-4), 2.0));
+  // Длина волны ~11 шагов сетки (как в прежней версии: 2π/34 в uv), скорость
+  // 2.1 рад/с. Мелкая рябь не читалась — теперь это крупные расходящиеся круги.
+  float k = 6.2831853 / (max(u_pitch, 0.001) * 11.0);
+  float phase = dist * k - u_time * 2.1;
   float wave = sin(phase);
   float wave2 = sin(phase * 0.5 - 1.1);
 
-  float amp = u_pitch * (0.62 + 0.55 * u_burst) * zone * u_pointer * alive;
-  px += (dir * wave + tangent * wave2 * 0.35) * amp * asp;
+  // Амплитуда ~1.7 шага сетки: волна видна, но рисунок не разваливается.
+  // Без указателя волны продолжают идти на 55% силы, чтобы не было статики.
+  float strength = mix(0.55, 1.0, u_pointer);
+  float amp = u_pitch * (1.70 + 0.80 * u_burst) * zone * strength * alive;
+  px += (dir * wave + tangent * wave2 * 0.40) * amp * asp;
 
   // Лёгкое собственное «дыхание» рисунка, чтобы он не был мёртвым.
   px += vec2(
