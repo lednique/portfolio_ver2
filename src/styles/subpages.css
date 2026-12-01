@@ -267,8 +267,8 @@
   .sub-hero--design .sub-hero__fishes-bg {
     display: none;
   }
-  /* Мобилка: полоса фиксированной высоты 350 px. По горизонтали картинка
-     шире экрана и просто кропается по центру, вертикаль вписана целиком. */
+  /* Мобилка: полоса ровно 350 px по высоте. Канвас вписан по высоте, по
+     ширине выходит за экран и обрезается по центру. */
   .sub-hero--design .sub-design-heroimg {
     height: 350px;
     margin-block: 8px 20px;
@@ -299,32 +299,34 @@
     flex: 0 0 auto;
   }
 
+  /* Розовые рыбки: в 1.2 раза крупнее и все на 100 px ниже. */
   .sub-hero--design .sub-design-heroimg__fish-layer {
+    --fish-mobile-shift: 100px;
     inset: 0 auto 0 50%;
     width: 100%;
     height: auto;
-    transform: translate(calc(-50% + 20px), var(--fish-mobile-shift, 0px));
+    transform: translate(calc(-50% + 20px), var(--fish-mobile-shift, 100px));
   }
   .sub-hero--design .pfish {
     opacity: 1;
     z-index: 3;
-    scale: 1;
+    scale: 1.2;
   }
   .sub-hero--design .pfish--1 {
-    width: 240px;
+    width: 288px;   /* 240 × 1.2 */
     left: calc(-16% - 56px);
     top: -22px;
   }
   .sub-hero--design .pfish--2 {
-    width: 260px;
+    width: 312px;   /* 260 × 1.2 */
     right: calc(-18% - 12px);
     left: auto;
     top: 14%;
   }
   .sub-hero--design .pfish--3 {
-    width: 215px;
+    width: 258px;   /* 215 × 1.2, плюс 100 px вниз */
     left: calc(-14% + 24px);
-    bottom: -28px;
+    bottom: calc(-28px - 100px);
     top: auto;
   }
 }
@@ -418,36 +420,6 @@
 
 }
 
-@media (max-width: 720px) {
-  /* Мобилка: полоса фиксированной высоты 350 px. По горизонтали картинка
-     шире экрана и просто кропается по центру, вертикаль вписана целиком. */
-  .sub-hero--design .sub-design-heroimg {
-    height: 350px;
-    margin-block: 8px 20px;
-    overflow: visible;
-  }
-  .sub-hero--design .sub-design-heroimg__in {
-    position: absolute;
-    inset: 0 auto 0 50%;
-    transform: translateX(-50%);
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-  }
-  .sub-hero--design .sub-design-heroimg__pic {
-    width: 100%;
-    min-width: 0;
-    height: 100%;
-  }
-  .sub-hero--design .sub-design-heroimg__pic.particle-art {
-    aspect-ratio: auto;
-    height: 100%;
-  }
-
-  .sub-hero--design .sub-design-heroimg__pic .particle-art__img {
-    object-fit: contain;
-  }
-}
 
 .sub-hero__lines {
   max-width: 780px;
