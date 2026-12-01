@@ -20,6 +20,69 @@ const DesignPage = React.lazy(() => loadRoute('/design').then((m) => ({ default:
 
 const SITE_TITLE = 'lednique – portfolio';
 
+/**
+ * Любая ошибка рендера раньше давала пустой экран. Теперь показываем текст
+ * ошибки и кнопку обновления: понятно, что произошло, и видно, что делать.
+ */
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error) {
+    console.error('[lednique] render error:', error);
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 16,
+          padding: 32,
+          textAlign: 'center',
+          font: '16px/1.6 system-ui, sans-serif',
+          color: '#fff',
+          background: '#000',
+        }}
+      >
+        <p style={{ margin: 0, maxWidth: 560 }}>
+          Что-то пошло не так при отрисовке страницы. Обновите сайт — если ошибка повторится,
+          пришлите текст ниже.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          style={{
+            font: 'inherit',
+            padding: '10px 22px',
+            borderRadius: 999,
+            border: 0,
+            background: '#cbff31',
+            color: '#0a0a0a',
+            cursor: 'pointer',
+          }}
+        >
+          Обновить
+        </button>
+        <code style={{ fontSize: 12, opacity: 0.55, maxWidth: 560, wordBreak: 'break-word' }}>
+          {String(this.state.error?.message || this.state.error)}
+        </code>
+      </div>
+    );
+  }
+}
+
 function AppShell() {
   const { path, navigate } = useRouter();
   const { lang } = useI18n();
@@ -130,13 +193,15 @@ function AppShell() {
 
 export function App() {
   return (
-    <I18nProvider>
-      <CmsProvider>
-        <RouterProvider>
-          <AppShell />
-        </RouterProvider>
-      </CmsProvider>
-    </I18nProvider>
+    <ErrorBoundary>
+      <I18nProvider>
+        <CmsProvider>
+          <RouterProvider>
+            <AppShell />
+          </RouterProvider>
+        </CmsProvider>
+      </I18nProvider>
+    </ErrorBoundary>
   );
 }
 
