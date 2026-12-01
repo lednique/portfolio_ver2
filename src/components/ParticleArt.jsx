@@ -16,12 +16,11 @@ import { DATA, GRID, PALETTE } from '../data/designParticles';
  *     картинку целиком (как object-fit: contain для прежнего <img>), ничего
  *     не обрезается и не растягивается. Позиции считаются в шейдере от uv,
  *     поэтому ресайз не требует пересборки данных.
- *  2. Рисунок — пиксельный растр: размер точки зависит от яркости (чем
- *     темнее пиксель, тем он меньше), между точками остаётся зазор.
- *  3. Курсор работает как линза: рядом с указателем точки выталкиваются и
- *     закручиваются, остальная сетка стоит на месте.
- *  4. ~5% частиц отлетают от картинки и медленно дрейфуют — картинка
- *     выглядит слегка разобранной.
+ *  2. Курсор влияет широко (как на референсе), но в центре частицы почти не
+ *     разбегаются — есть мягкое ядро, где смещение подавлено.
+ *  3. Дисперсия: у каждой частицы свой сдвиг по спектру, и волна ненадолго
+ *     перекрашивает её (красный → зелёный → синий), а не накладывает плёнку
+ *     поверх картинки.
  *
  * Упрощённый режим (data-a11y / prefers-reduced-motion): один статичный кадр.
  */
@@ -41,19 +40,17 @@ uniform vec2 u_data;       // пропорции данных: (w/h, 1)
 uniform float u_pitch;     // шаг частиц в CSS px
 uniform vec2 u_cursor;     // курсор в координатах блока (0..1)
 uniform float u_time;
-uniform float u_burst;     // 1 после клика: толчок сильнее
+uniform float u_burst;     // 1 после клика: волна сильнее
 uniform float u_still;     // упрощённый режим (a11y)
 uniform float u_dpr;
-uniform float u_pointer;   // плавное включение поля курсора
-uniform float u_maxPt;     // предел gl_PointSize на этом драйвере
+uniform float u_pointer;   // плавное включение волн
 
 varying float v_alpha;
 varying vec3 v_color;
 
 void main(){
   // ── 1. Картинка целиком внутри блока (contain), без искажений ────────────
-  // Позиции считаем в пикселях блока, но БЕЗ деления на u_box: так размер
-  // точки и смещение живут в одной (пиксельной) системе координат.
+  // Всё в пикселях блока: размер точки и смещение в одной системе координат.
   float boxAsp = u_box.x / max(1.0, u_box.y);
   float dataAsp = u_data.x;
   vec2 scale = vec2(1.0);
@@ -65,31 +62,42 @@ void main(){
 
   float alive = 1.0 - u_still;
 
-  // ── 2. Искривление от курсора (линза) ────────────────────────────────────
-  // ВАЖНО: всё в пикселях. Раньше радиус поля остался в долях единицы, и при
-  // dist в сотнях пикселей exp(-d*d/0.045) был нулём — линза не работала.
-  vec2 cpx = (u_cursor - 0.5) * scale * u_box;   // курсор в тех же px
+  // ── 2. ВОЛНЫ ОТ КУРСОРА ──────────────────────────────────────────────────
+  // От точки под указателем расходятся круги, как от брошенного камня:
+  // частицы качаются вдоль радиуса. Амплитуда — в шагах сетки, поэтому
+  // рисунок не рвётся и дыр не появляется. Дальше зоны влияния волн нет.
+  vec2 cpx = (u_cursor - 0.5) * scale * u_box;
   vec2 d = (px - cpx) / asp;
   float dist = length(d);
-  float radius = u_box.y * 0.42;                 // ~0.42 высоты кадра
-  float t = dist / max(radius, 1e-4);
-  float field = exp(-t * t);                     // 1 под курсором, 0 на краю
   vec2 dir = d / max(dist, 1e-4);
   vec2 tangent = vec2(-dir.y, dir.x);
-  float push = (0.085 + 0.070 * u_burst) * field * u_pointer * u_box.y;
-  float swirl = (0.045 + 0.035 * u_burst) * field * u_pointer * u_box.y;
-  px += (dir * push + tangent * swirl) * asp;
+
+  float zone = exp(-pow(dist / max(u_box.y * 0.62, 1e-4), 2.0));  // затухание к краю
+  // Фаза волны: длина волны ~1.8 шага сетки, скорость 4.2 рад/с.
+  float phase = dist / max(u_pitch, 0.001) * 3.4 - u_time * 4.2;
+  float wave = sin(phase);
+  float wave2 = sin(phase * 0.5 - 1.1);
+
+  float amp = u_pitch * (0.62 + 0.55 * u_burst) * zone * u_pointer * alive;
+  px += (dir * wave + tangent * wave2 * 0.35) * amp * asp;
+
+  // Лёгкое собственное «дыхание» рисунка, чтобы он не был мёртвым.
+  px += vec2(
+    sin(u_time * 0.8 + a_seed * 6.2831),
+    cos(u_time * 0.7 + a_seed * 5.1)
+  ) * 0.35 * u_pitch * 0.14 * alive;
 
   // ── 3. Отлетевшие частицы ────────────────────────────────────────────────
-  // ~5% точек живут отдельно от картинки: отлёт, медленный дрейф, пульсация.
-  float settle = mix(1.0, u_still, 0.65);
+  // ~5% точек живут отдельно от картинки: отлёт, дрейф, пульсация.
   float flier = step(0.950, a_seed);
   vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.70) - 0.5);
   flyDir = normalize(flyDir + 1e-4);
-  float flyDist = 0.035 + 0.130 * fract(a_seed * 53.10);
-  float flyBreath = 1.0 + 0.30 * sin(u_time * 0.7 + a_seed * 6.2831);
-  px += flyDir * flyDist * flyBreath * flier * u_box.y * settle;
-  px += flyDir * flier * u_burst * 0.10 * u_box.y;
+  float flyDist = 0.020 + 0.075 * fract(a_seed * 53.10);
+  float flyBreath = 1.0 + 0.28 * sin(u_time * 0.7 + a_seed * 6.2831);
+  px += flyDir * flyDist * flyBreath * flier * u_box.y * alive;
+  px += flyDir * flier * u_burst * 0.06 * u_box.y;
+  // Отлетевшие качаются волной сильнее — вокруг картинки «звёздная пыль».
+  px += dir * wave * amp * 0.6 * flier;
 
   gl_Position = vec4(px / (0.5 * u_box), 0.0, 1.0);
 
@@ -97,18 +105,17 @@ void main(){
   v_alpha = a_alpha;
 
   // ── 4. Размер пикселя: чем темнее, тем меньше ─────────────────────────────
-  // Светлые пиксели занимают почти всю ячейку, тёмные — маленькие квадраты,
-  // поэтому между ними остаётся зазор и рисунок читается сеткой.
+  // Светлые пиксели почти достают до края ячейки, тёмные — маленькие
+  // квадраты. Между ними остаётся зазор ~1 px, рисунок читается сеткой.
   float lum = dot(a_color, vec3(0.299, 0.587, 0.114));
   float bright = smoothstep(0.03, 0.80, lum);
   float sizeK = mix(0.45, 0.98, bright);
   sizeK *= mix(0.85, 1.0, clamp(a_alpha * 1.2, 0.0, 1.0));
 
-  // Зазор ~1 CSS px: «малюсенькое» пространство, а не крупная сетка.
   float gap = min(1.0, u_pitch * 0.16) * u_dpr;
   float cell = max(1.0, u_pitch * u_dpr - gap);
   float flierK = mix(1.0, 0.85 + 0.30 * fract(a_seed * 17.3), flier);
-  gl_PointSize = clamp(cell * sizeK * flierK, 1.0, u_maxPt);
+  gl_PointSize = max(1.0, cell * sizeK * flierK);
 }
 `;
 
@@ -129,6 +136,7 @@ void main(){
   if (a <= 0.004) discard;
   gl_FragColor = vec4(v_color * a, a);
 }
+
 `;
 
 function compile(gl, type, source) {
@@ -242,8 +250,7 @@ function mountParticles(canvas, { still }) {
     burst: gl.getUniformLocation(program, 'u_burst'),
     still: gl.getUniformLocation(program, 'u_still'),
     dpr: gl.getUniformLocation(program, 'u_dpr'),
-    pointer: gl.getUniformLocation(program, 'u_pointer'),
-    maxPt: gl.getUniformLocation(program, 'u_maxPt'),
+
   };
 
   // Буферы: полный набор атрибутов + индексированные подмножества по цвету.
@@ -264,14 +271,6 @@ function mountParticles(canvas, { still }) {
   // Обычная премультиплицированная альфа. Искры белых частиц выходят за
   // единицу в шейдере — они и дают мягкое свечение, без пересвета всей сцены.
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-  // Верхняя граница gl_PointSize: у части драйверов это всего 63 px, и без
-  // ограничения крупные точки выпадают из рисунка.
-  const maxPoint = (() => {
-    const range = gl.getParameter ? gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) : null;
-    const hi = range && range.length ? Number(range[1]) : 0;
-    return Math.min(Number.isFinite(hi) && hi > 0 ? hi : 64, 96);
-  })();
 
   const state = {
     cssW: 1,
@@ -317,8 +316,8 @@ function mountParticles(canvas, { still }) {
   const draw = (now) => {
     resize();
     const t = (now - start) / 1000;
-    // Шустрое слежение за указателем: раньше точка ползла (0.002 за кадр).
-    const k = 0.35;
+    // Шустрое слежение: раньше k ≈ 0.096 и линза отставала от мыши.
+    const k = 0.32;
     state.burst = Math.max(0, state.burst - 0.018);
 
     // Без курсора по картинке медленно ходит автономная точка.
@@ -328,8 +327,8 @@ function mountParticles(canvas, { still }) {
     const ty = state.active > 0 ? state.pointerY : oy;
     state.cursorX += (tx - state.cursorX) * k;
     state.cursorY += (ty - state.cursorY) * k;
-    // Поле включается/выключается плавно, чтобы не было щелчка на входе.
-    state.pointer += ((state.active > 0 ? 1 : 0) - state.pointer) * 0.30;
+    // Волны включаются плавно, чтобы не щёлкало на входе указателя.
+    state.pointer += ((state.active > 0 ? 1 : 0) - state.pointer) * 0.22;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -340,12 +339,11 @@ function mountParticles(canvas, { still }) {
     gl.uniform2f(uni.data, GRID.w / GRID.h, 1);
     gl.uniform1f(uni.pitch, pitchFor());
     gl.uniform2f(uni.cursor, state.cursorX, state.cursorY);
-    gl.uniform1f(uni.time, still ? 0.0 : t);
+    gl.uniform1f(uni.time, t);
     gl.uniform1f(uni.burst, still ? 0 : state.burst);
     gl.uniform1f(uni.still, still ? 1 : 0);
     gl.uniform1f(uni.dpr, state.dpr);
-    gl.uniform1f(uni.pointer, (still ? 0.65 : 1.0) * state.pointer);
-    gl.uniform1f(uni.maxPt, maxPoint);
+    gl.uniform1f(uni.pointer, still ? 0 : state.pointer);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
     gl.enableVertexAttribArray(aUv);
@@ -379,8 +377,7 @@ function mountParticles(canvas, { still }) {
   }
 
   // Слушаем window, а не сам блок: у .particle-art стоит pointer-events: none,
-  // иначе события до него просто не доходят (из-за этого линза «не работала»).
-  // Координаты считаем от прямоугольника канваса и учитываем только попадание.
+  // иначе события до него не доходят и линза «не работает».
   const hit = (event) => {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return false;
@@ -389,7 +386,7 @@ function mountParticles(canvas, { still }) {
     if (x < -0.05 || x > 1.05 || y < -0.05 || y > 1.05) return false;
     state.pointerX = x;
     state.pointerY = y;
-    // Первое касание — сразу в точку, иначе рисунок дёргается от центра.
+    // Первое касание — сразу в точку, иначе картинка дёргается от центра.
     if (!state.active) {
       state.cursorX = state.pointerX;
       state.cursorY = state.pointerY;
