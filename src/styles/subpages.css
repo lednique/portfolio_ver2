@@ -156,6 +156,27 @@
 
 
 
+.sub-hero__fishes-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  /* Рыбка на фоне непрозрачная: альфа 0.5 зашита в самом SVG, поэтому
+     поднимаем непрозрачность у картинки, а не у слоя. */
+  opacity: 1;
+}
+
+.sub-hero__fishes-bg img {
+  position: absolute;
+  left: 0;
+  top: -6%;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  opacity: 1;
+}
+
 .sub-design-heroimg__fish-layer {
   position: absolute;
   z-index: 3;
@@ -199,7 +220,28 @@
     object-fit: cover;
     object-position: center center;
   }
-  .sub-hero--design .sub-design-heroimg__fish-layer {
+  .sub-hero--design .sub-hero__fishes-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  /* Рыбка на фоне непрозрачная: альфа 0.5 зашита в самом SVG, поэтому
+     поднимаем непрозрачность у картинки, а не у слоя. */
+  opacity: 1;
+}
+
+.sub-hero__fishes-bg img {
+  position: absolute;
+  left: 0;
+  top: -6%;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  opacity: 1;
+}
+
+.sub-design-heroimg__fish-layer {
     transform: translateX(50px);
   }
   .sub-hero--design .pfish--1 {
@@ -242,7 +284,28 @@
     width: 100%;
     height: auto;
   }
-  .sub-hero--design .sub-design-heroimg__fish-layer {
+  .sub-hero--design .sub-hero__fishes-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  /* Рыбка на фоне непрозрачная: альфа 0.5 зашита в самом SVG, поэтому
+     поднимаем непрозрачность у картинки, а не у слоя. */
+  opacity: 1;
+}
+
+.sub-hero__fishes-bg img {
+  position: absolute;
+  left: 0;
+  top: -6%;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  opacity: 1;
+}
+
+.sub-design-heroimg__fish-layer {
     inset: 0 auto 0 50%;
     width: 100%;
     height: auto;

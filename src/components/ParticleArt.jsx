@@ -98,7 +98,8 @@ void main(){
   float flier = step(0.950, a_seed);
   vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.70) - 0.5);
   flyDir = normalize(flyDir + 1e-4);
-  float flyDist = 0.020 + 0.075 * fract(a_seed * 53.10);
+  // Разлёт вдвое больше по расстоянию: отлетевшие уходят дальше от картинки.
+  float flyDist = 0.040 + 0.150 * fract(a_seed * 53.10);
   float flyBreath = 1.0 + 0.28 * sin(u_time * 0.7 + a_seed * 6.2831);
   px += flyDir * flyDist * flyBreath * flier * u_box.y * alive;
   px += flyDir * flier * u_burst * 0.06 * u_box.y;
@@ -118,7 +119,8 @@ void main(){
   float sizeK = mix(0.45, 0.98, bright);
   sizeK *= mix(0.85, 1.0, clamp(a_alpha * 1.2, 0.0, 1.0));
 
-  float gap = min(1.0, u_pitch * 0.16) * u_dpr;
+  // Зазор между пикселями вдвое больше прежнего: ~2 CSS px вместо ~1 px.
+  float gap = min(2.0, u_pitch * 0.30) * u_dpr;
   float cell = max(1.0, u_pitch * u_dpr - gap);
   float flierK = mix(1.0, 0.85 + 0.30 * fract(a_seed * 17.3), flier);
   gl_PointSize = max(1.0, cell * sizeK * flierK);
