@@ -13,39 +13,28 @@ function ShaderCanvas() {
 
   useEffect(() => {
     let cancelled = false;
-    let id = 0;
-
     const boot = () => {
       if (cancelled || !canvasRef.current) return;
-      // Шейдер — независимый скрипт: если он упадёт (WebGL, ошибка в нём),
-      // hero должен остаться с обычным фоном-картинкой, а не уронить всю
-      // страницу через ErrorBoundary React.
-      try {
-        window.__bootLedniqueShader?.(canvasRef.current);
-      } catch (error) {
-        console.warn('[lednique] shader disabled:', error);
+      if (typeof window.__bootLedniqueShader === 'function') {
+        window.__bootLedniqueShader(canvasRef.current);
       }
     };
-
-    if (window.__bootLedniqueShader) {
+    if (typeof window.__bootLedniqueShader === 'function') {
       boot();
     } else {
-      // shader.js подключён с defer: ждём его появления, а не 60 мс-поллингом.
-      const onReady = () => boot();
-      window.addEventListener('lednique:shader-ready', onReady, { once: true });
-      id = window.setTimeout(boot, 1200);
+      const id = window.setInterval(() => {
+        if (typeof window.__bootLedniqueShader === 'function') {
+          window.clearInterval(id);
+          boot();
+        }
+      }, 60);
       return () => {
         cancelled = true;
-        window.removeEventListener('lednique:shader-ready', onReady);
-        window.clearTimeout(id);
-        // Останавливаем RAF/наблюдатели шейдера: иначе они жили до перезагрузки.
-        canvasRef.current?.dispatchEvent(new Event('lednique:teardown'));
+        window.clearInterval(id);
       };
     }
-
     return () => {
       cancelled = true;
-      canvasRef.current?.dispatchEvent(new Event('lednique:teardown'));
     };
   }, []);
 
