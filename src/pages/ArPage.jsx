@@ -169,7 +169,7 @@ export function ArPage() {
               src={
                 still
                   ? KINESCOPE_HERO_VIDEO
-                  : `${KINESCOPE_HERO_VIDEO}?autoplay=1&muted=1&loop=1&controls=0&playsinline=1&preload=auto`
+                  : `${KINESCOPE_HERO_VIDEO}?background=1&autoplay=1&muted=1&loop=1&controls=0&playsinline=1&preload=auto`
               }
               title="AR-эффекты — фоновое видео"
               allow="autoplay; fullscreen; picture-in-picture"
