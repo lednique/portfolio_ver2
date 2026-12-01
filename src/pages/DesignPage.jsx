@@ -7,6 +7,7 @@ import { useSubHeroMotion } from '../hooks/useSubHeroMotion';
 import { FlowCarousel } from '../components/FlowCarousel';
 import { InvitationShowcase } from '../components/InvitationShowcase';
 import { Lightbox } from '../components/Lightbox';
+import { MissionArt } from '../components/MissionArt';
 import { RequestBuilder } from '../components/RequestBuilder';
 import { Reveal } from '../components/Reveal';
 
@@ -299,7 +300,10 @@ export function DesignPage() {
         <InvitationShowcase />
       </section>
 
-      {/* 8. v2 Request Builder */}
+      {/* 8. Миссия — интерактивная иллюстрация из макета дизайнера */}
+      <MissionArt />
+
+      {/* 9. v2 Request Builder */}
       <RequestBuilder defaultTopic="Графика" />
 
       <Lightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
