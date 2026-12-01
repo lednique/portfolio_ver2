@@ -42,9 +42,6 @@ function AppShell() {
     // The HTML splash covers the very first frames, so the hero can be revealed
     // right away instead of waiting for it to be smooth.
     document.documentElement.classList.add('is-loaded');
-    // Снимаем статичный сплэш из app.html (у него есть страховочный таймер,
-    // но обычно он уходит сразу после первого кадра).
-    window.__ledniqueBoot?.finish?.();
   }, []);
 
   // Download the /ar game in the background (after load + idle).

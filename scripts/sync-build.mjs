@@ -2,15 +2,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
+// Сборка Vite: app-* и chunk-* (js/css/шрифты/картинки).
+const BUILD_ASSET_RE = /^(app|chunk)-[A-Za-z0-9_-]+\.(js|css|svg|woff2?|png|webp|jpg|jpeg|gif|avif)$/;
+// Файлы из assets/ вне сборки (логотипы, poster, favicon и т.п.) — хеш не
+// совпадает с форматом выше, поэтому они не удаляются.
+const ALL_ASSETS_RE = BUILD_ASSET_RE;
+
 const distDir = path.join(root, 'dist');
 const distAssetsDir = path.join(distDir, 'assets');
 const rootAssetsDir = path.join(root, 'assets');
 
 // Remove previous build bundles in root assets/
 for (const entry of fs.readdirSync(rootAssetsDir)) {
-  if (
-    /^(index|app|chunk|dist|c07ae181aa43af6f5421b17f220d46e22dc61cbd|4dc4b7de1c10150df5d1cfc62daf6b61a087c68a)-[A-Za-z0-9_-]+\.(js|css|png|webp|svg|woff2?)$/.test(entry)
-  ) {
+  if (ALL_ASSETS_RE.test(entry)) {
     fs.unlinkSync(path.join(rootAssetsDir, entry));
   }
 }
@@ -34,6 +38,52 @@ if (fs.existsSync(distAssetsDir)) {
 
 // Copy built app.html -> root index.html
 fs.copyFileSync(path.join(distDir, 'app.html'), path.join(root, 'index.html'));
+
+// --- Prune: в корне должна остаться только актуальная сборка ----------------
+{
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const alive = new Set();
+  const queue = [];
+
+  // Точки входа: все ассеты, на которые ссылается index.html (entry js, css,
+  // modulepreload-чанки, favicon, og-картинка).
+  for (const m of indexHtml.matchAll(/assets\/([A-Za-z0-9._-]+)/g)) {
+    if (!alive.has(m[1])) {
+      alive.add(m[1]);
+      queue.push(m[1]);
+    }
+  }
+
+  // Транзитивно: js/css ссылаются друг на друга и на шрифты (./app-*.woff2).
+  while (queue.length) {
+    const name = queue.pop();
+    const file = path.join(rootAssetsDir, name);
+    if (!/\.(js|css)$/.test(name) || !fs.existsSync(file)) continue;
+    const code = fs.readFileSync(file, 'utf8');
+    for (const m of code.matchAll(/((?:app|chunk)-[A-Za-z0-9_-]+\.(?:js|css|woff2|svg|png|webp))/g)) {
+      if (!alive.has(m[1])) {
+        alive.add(m[1]);
+        queue.push(m[1]);
+      }
+    }
+  }
+
+  let pruned = 0;
+  for (const name of fs.readdirSync(rootAssetsDir)) {
+    if (!ALL_ASSETS_RE.test(name)) continue;
+    if (alive.has(name)) continue;
+    fs.unlinkSync(path.join(rootAssetsDir, name));
+    pruned += 1;
+  }
+
+  const missing = [...alive].filter((name) => !fs.existsSync(path.join(rootAssetsDir, name)));
+  if (missing.length) {
+    throw new Error('Сборка неполная, нет файлов: ' + missing.join(', '));
+  }
+  console.log(
+    `Pruned ${pruned} stale asset files; ${alive.size} files belong to this build.`
+  );
+}
 
 // Write lightweight legacy/direct route HTML redirects for GitHub Pages compatibility
 const redirects = {

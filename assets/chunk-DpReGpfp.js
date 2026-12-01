@@ -1,4 +1,4 @@
-import{c as oe,g as pe}from"./chunk-Cfgd4N0N.js";var q={exports:{}};/*!
+import{a as oe,g as pe}from"./chunk-BrsLUFlE.js";var q={exports:{}};/*!
  * matter-js 0.20.0 by @liabru
  * http://brm.io/matter-js/
  * License MIT
