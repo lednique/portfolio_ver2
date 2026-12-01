@@ -48,6 +48,8 @@ export const DEFAULT_CMS = {
         alt: 'AI-продакшн — LED Faces 2',
       },
     ],
+    aiAlbumUrl: '',
+    aiAlbumPhotos: [],
   },
   design: {
     latestCase: {
@@ -194,6 +196,12 @@ export const DEFAULT_CMS = {
       { id: 'ai-p-5', src: './assets/ai/cover-stiletto.jpg', alt: 'Stiletto' },
       { id: 'ai-p-6', src: './assets/ai/cover-wakuku.jpg', alt: 'Wakuku' },
     ],
+    heroAlbumUrl: '',
+    heroAlbumPhotos: [],
+    productAlbumUrl: '',
+    productAlbumPhotos: [],
+    modelAlbumUrl: '',
+    modelAlbumPhotos: [],
     modelGallery: [
       { id: 'ai-m-1', src: './assets/ai/ph-13.jpg', alt: 'AI-модель 01' },
       { id: 'ai-m-2', src: './assets/ai/ph-04.jpg', alt: 'AI-модель 02' },

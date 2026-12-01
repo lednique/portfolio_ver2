@@ -21,6 +21,11 @@ export function isGooglePhotosUrl(value) {
   return SHARE_HOST_RE.test(str);
 }
 
+/** Короткая ссылка photos.app.goo.gl/… (раскрывается запросом). */
+export function isShortGooglePhotosUrl(value) {
+  return SHORT_HOST_RE.test(String(value || '').trim());
+}
+
 /** Достаём id альбома (AF1Qip…) и ключ (key=…) из ссылки. */
 export function parseAlbumLink(value) {
   const str = String(value || '').trim();

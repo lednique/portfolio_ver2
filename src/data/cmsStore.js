@@ -64,6 +64,23 @@ export async function clearSavedDirectoryHandle() {
   }
 }
 
+// Ссылки на альбомы Google Photos и сохранённые списки фото для каруселей:
+// ключом служит поле карусели (hero/product/model/…), префикс — сама карусель.
+function albumFields(raw, prefix, base = {}) {
+  const urlKey = `${prefix}AlbumUrl`;
+  const photosKey = `${prefix}AlbumPhotos`;
+  return {
+    [urlKey]: typeof base?.[urlKey] === 'string' || typeof raw?.[urlKey] === 'string'
+      ? String(raw?.[urlKey] ?? base?.[urlKey] ?? '').trim()
+      : '',
+    [photosKey]: Array.isArray(raw?.[photosKey])
+      ? raw[photosKey].filter((p) => p && p.src)
+      : Array.isArray(base?.[photosKey])
+        ? base[photosKey]
+        : [],
+  };
+}
+
 export function normalizeCms(raw) {
   const base = cloneDefaultCms();
   if (!raw || typeof raw !== 'object') return base;
@@ -77,6 +94,11 @@ export function normalizeCms(raw) {
       aiGallery: Array.isArray(raw.home?.aiGallery)
         ? raw.home.aiGallery
         : base.home.aiGallery,
+      // Ссылка на альбом Google Photos + сохранённый список фото (см. дизайн).
+      aiAlbumUrl: typeof raw.home?.aiAlbumUrl === 'string' ? raw.home.aiAlbumUrl.trim() : '',
+      aiAlbumPhotos: Array.isArray(raw.home?.aiAlbumPhotos)
+        ? raw.home.aiAlbumPhotos.filter((p) => p && p.src)
+        : [],
     },
     design: {
       identityTitle: raw.design?.identityTitle || 'Айдентика',
@@ -149,6 +171,9 @@ export function normalizeCms(raw) {
         : Array.isArray(raw.ai?.models)
           ? raw.ai.models
           : base.ai.modelGallery,
+      ...albumFields(raw.ai, 'hero', base.ai),
+      ...albumFields(raw.ai, 'product', base.ai),
+      ...albumFields(raw.ai, 'model', base.ai),
     },
   };
 }

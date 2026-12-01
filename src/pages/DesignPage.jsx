@@ -27,6 +27,41 @@ const DESIGN_CHIPS = [
   'полиграфия',
 ];
 
+/* Кастомная галерея из панели: своя карусель, заголовок и описание.
+   Фото берутся из файлов сайта или из публичного альбома Google Photos. */
+function CustomGallerySection({ gallery, errorHint }) {
+  const album = useGooglePhotosAlbum(gallery.albumUrl || '', {
+    width: 1600,
+    cachedPhotos: gallery.albumPhotos,
+  });
+  const items = gallery.albumUrl ? album.photos : gallery.items || [];
+
+  return (
+    <section className="sub-section">
+      <div className="content sub-narrow">
+        {gallery.title && (
+          <Reveal as="h2" className="sub-heading">
+            {gallery.title}
+          </Reveal>
+        )}
+        {gallery.description && (
+          <Reveal as="p" className="sub-lead" delay={0.08}>
+            {gallery.description}
+          </Reveal>
+        )}
+      </div>
+      <FlowCarousel
+        items={items}
+        variant="card"
+        ariaLabel={gallery.title || 'Галерея'}
+        loading={Boolean(gallery.albumUrl) && album.status === 'loading'}
+        failed={Boolean(gallery.albumUrl) && album.status === 'error'}
+        errorHint={errorHint}
+      />
+    </section>
+  );
+}
+
 export function DesignPage() {
   const still = useStillMode();
   const { cms } = useCms();
@@ -44,6 +79,9 @@ export function DesignPage() {
   const infographicItems = albumUrl ? album.photos : cms.design.infographicGallery || [];
   const albumFailed = Boolean(albumUrl) && album.status === 'error';
   const albumLoading = Boolean(albumUrl) && album.status === 'loading';
+  const albumError = t(
+    'Фото не загрузились – попробуйте обновить страницу. Если проблема повторяется – {mail}напишите мне{/mail}'
+  );
 
   const behanceCases = (cms.design?.behanceCases || [])
     .map((item, idx) => ({
@@ -276,29 +314,13 @@ export function DesignPage() {
           ariaLabel="Галерея инфографики"
           loading={albumLoading}
           failed={albumFailed}
-          errorHint={t(
-            'Фото не загрузились – попробуйте обновить страницу. Если проблема повторяется – {mail}напишите мне{/mail}'
-          )}
+          errorHint={albumError}
         />
       </section>
 
       {/* 6b. Custom galleries (managed in admin) */}
       {(cms.design.galleries || []).map((gal) => (
-        <section className="sub-section" key={gal.id}>
-          <div className="content sub-narrow">
-            {gal.title && (
-              <Reveal as="h2" className="sub-heading">
-                {gal.title}
-              </Reveal>
-            )}
-            {gal.description && (
-              <Reveal as="p" className="sub-lead" delay={0.08}>
-                {gal.description}
-              </Reveal>
-            )}
-          </div>
-          <FlowCarousel items={gal.items || []} variant="card" ariaLabel={gal.title || 'Галерея'} />
-        </section>
+        <CustomGallerySection key={gal.id} gallery={gal} errorHint={albumError} />
       ))}
 
       {/* 7. Interactive 3D Invitation Showcase — restored original unrounded full-stage WebGL 3D card */}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
+import { useGooglePhotosAlbum } from '../hooks/useGooglePhotosAlbum';
 import { useI18n } from '../i18n/I18nContext';
 import { useStillMode } from '../hooks/useA11y';
 import { useRouter } from '../router';
@@ -570,7 +571,16 @@ function AiSection() {
   const [step, setStep] = useState(0);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
-  const slides = cms.home.aiGallery?.length
+  // Галерея секции может быть из публичного альбома Google Photos.
+  const aiAlbum = useGooglePhotosAlbum(cms.home?.aiAlbumUrl || '', {
+    width: 1400,
+    cachedPhotos: cms.home?.aiAlbumPhotos,
+  });
+  const albumSlides = cms.home?.aiAlbumUrl ? aiAlbum.photos : null;
+
+  const slides = albumSlides?.length
+    ? albumSlides
+    : cms.home.aiGallery?.length
     ? cms.home.aiGallery
     : [
         {
