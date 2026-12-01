@@ -137,6 +137,11 @@
   z-index: 2;
 }
 
+/* Заголовок страницы — над рыбками и над интерактивной картинкой. */
+.sub-hero--design .content.sub-hero__head-wrap {
+  z-index: 5;
+}
+
 .sub-hero__bg {
   position: absolute;
   inset: 0;
