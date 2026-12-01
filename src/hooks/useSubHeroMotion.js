@@ -61,8 +61,10 @@ export function useSubHeroMotion() {
       if (prevShift) layer.style.setProperty('--fish-mobile-shift', prevShift);
 
       // group1.svg has transparent top padding (~29.3%); align visible silhouette.
+      // +100px — просьба опустить рыбок на мобилке; держим это здесь, иначе
+      // автовыравнивание по заголовку перебивало CSS-переменную.
       const visibleTop = fishBox.top + fishBox.height * 0.293;
-      const targetTop = titleBox.top - 55;
+      const targetTop = titleBox.top - 55 + 100;
       layer.style.setProperty('--fish-mobile-shift', `${(targetTop - visibleTop).toFixed(2)}px`);
     };
 
