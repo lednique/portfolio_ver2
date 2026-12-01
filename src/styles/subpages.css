@@ -212,12 +212,12 @@
     /* Иллюстрация на 40 px выше, чем в потоке. */
     margin-top: -40px;
   }
-  /* Текстовые блоки под иллюстрацией (абзац «Рафтингую…», «Перечень
-     выполняемых работ» и сроки/формат) тоже поднимаем на 40 px, чтобы
-     зазор не разъезжался. */
-  .sub-hero--design .sub-hero__body-wrap,
-  .sub-hero--design .sub-hero__meta {
-    margin-top: -40px !important;
+  /* Текстовый блок под иллюстрацией (абзац «Рафтингую…», «Перечень
+     выполняемых работ» и сроки/формат) поднимаем на 40 px.
+     ВАЖНО: только сам блок — у .sub-hero__meta внутри задан
+     justify-self/auto-отступ, и отдельный -40px накладывал его на текст. */
+  .sub-hero--design .sub-hero__body-wrap {
+    margin-top: -40px;
   }
   .sub-hero--design .sub-design-heroimg__in {
     position: absolute;
@@ -386,12 +386,12 @@
     /* Иллюстрация на 40 px выше, чем в потоке. */
     margin-top: -40px;
   }
-  /* Текстовые блоки под иллюстрацией (абзац «Рафтингую…», «Перечень
-     выполняемых работ» и сроки/формат) тоже поднимаем на 40 px, чтобы
-     зазор не разъезжался. */
-  .sub-hero--design .sub-hero__body-wrap,
-  .sub-hero--design .sub-hero__meta {
-    margin-top: -40px !important;
+  /* Текстовый блок под иллюстрацией (абзац «Рафтингую…», «Перечень
+     выполняемых работ» и сроки/формат) поднимаем на 40 px.
+     ВАЖНО: только сам блок — у .sub-hero__meta внутри задан
+     justify-self/auto-отступ, и отдельный -40px накладывал его на текст. */
+  .sub-hero--design .sub-hero__body-wrap {
+    margin-top: -40px;
   }
   .sub-hero--design .sub-design-heroimg__in {
     position: absolute;
