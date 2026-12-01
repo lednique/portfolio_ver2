@@ -56,6 +56,12 @@ export function DesignPage() {
           aria-hidden="true"
           style={{ backgroundImage: 'url(./assets/bg/bg_design.svg)' }}
         />
+        {/* Сине-серая рыбка на фоне — за интерактивной картинкой.
+            Непрозрачность 1: раньше слой был полупрозрачным (0.5 в SVG). */}
+        <div className="sub-hero__fishes-bg" data-fishes="bg" aria-hidden="true">
+          <img src="./assets/bg/design_fishes.svg" alt="" loading="lazy" decoding="async" />
+        </div>
+
         <div className="content sub-hero__head-wrap">
           <Reveal as="h1" className="sub-hero__title" immediate delay={0.08} stagger={0.055}>
             {t('Графический дизайн')}
