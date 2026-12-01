@@ -1881,8 +1881,25 @@
   touch-action: none;
 }
 
+/* Фоновый ролик интро: занимает блок целиком, контент лежит поверх.
+   pointer-events: none — иначе iframe перехватывал бы клик по кнопке. */
+.ar-game-hero__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+  /* Слегка притемняем, чтобы лого и кнопка читались на любом кадре. */
+  opacity: 0.9;
+}
+
 /* Интро вместо мгновенной загрузки игры: лого + кнопка + описание. */
 .ar-game-hero__intro {
+  position: relative;
+  z-index: 1;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -1948,8 +1965,15 @@
   border: 0;
 }
 
-.sub-hero__tagline {
-  margin-top: 14px;
+/* Отступ «AR-эффекты в соцсетях» → «Это вам не игрушка»: ровно 20px.
+   Общий gap у .sub-hero__inner (28px) и margin-top таглайна (14px) вместе
+   давали 42px — на странице AR переопределяем оба. */
+.sub-hero--ar .sub-hero__inner {
+  gap: 20px;
+}
+
+.sub-hero--ar .sub-hero__tagline {
+  margin-top: 0;
 }
 
 
