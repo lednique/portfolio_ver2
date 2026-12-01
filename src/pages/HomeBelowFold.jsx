@@ -269,7 +269,10 @@ function TodaySection() {
           return (
             <Reveal
               as="article"
-              key={`${card.id || card.title}-${isMobile}`}
+              // key без isMobile: раньше переключение мобильного режима
+              // пересоздавало карточки и Reveal каждый раз стартовал заново —
+              // выглядело как «анимация пропала».
+              key={card.id || card.title}
               ref={(el) => {
                 cardRefs.current[i] = el;
               }}

@@ -1919,7 +1919,11 @@ html:not(.is-loaded) .feature--ai {
   }
   .case {
     width:min(100%,360px);
-    height:480px
+    /* Высота карточки снова идёт через переменную --case-h, которую меняет
+       React при переключении: иначе жёсткий height:480px перебивал
+       инлайн-переменную и «гармошка» на мобилке не анимировалась. */
+    height:var(--case-h,480px);
+    transition:height .65s var(--ease)
   }
   .case--short {
     height:141px
