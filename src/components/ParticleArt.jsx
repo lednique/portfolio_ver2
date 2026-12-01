@@ -45,7 +45,7 @@ uniform float u_burst;     // 1 после клика: толчок сильне
 uniform float u_still;     // упрощённый режим (a11y)
 uniform float u_dpr;
 uniform float u_pointer;   // плавное включение поля курсора
-uniform float u_maxPt;     // максимальный размер точки (ограничение GL_ALIASED_POINT_SIZE_RANGE)
+uniform float u_maxPt;     // предел gl_PointSize на этом драйвере
 
 varying float v_alpha;
 varying vec3 v_color;
@@ -66,28 +66,30 @@ void main(){
   float alive = 1.0 - u_still;
 
   // ── 2. Искривление от курсора (линза) ────────────────────────────────────
+  // ВАЖНО: всё в пикселях. Раньше радиус поля остался в долях единицы, и при
+  // dist в сотнях пикселей exp(-d*d/0.045) был нулём — линза не работала.
   vec2 cpx = (u_cursor - 0.5) * scale * u_box;   // курсор в тех же px
   vec2 d = (px - cpx) / asp;
   float dist = length(d);
-  float field = exp(-dist * dist / 0.045);       // радиус ~0.27 широкой стороны
+  float radius = u_box.y * 0.42;                 // ~0.42 высоты кадра
+  float t = dist / max(radius, 1e-4);
+  float field = exp(-t * t);                     // 1 под курсором, 0 на краю
   vec2 dir = d / max(dist, 1e-4);
   vec2 tangent = vec2(-dir.y, dir.x);
-  // Радиус поля в px, чтобы сила не зависела от размера блока.
-  float unit = u_box.y * 0.6;
-  float push = (0.058 + 0.050 * u_burst) * field * u_pointer * unit;
-  float swirl = (0.030 + 0.026 * u_burst) * field * u_pointer * unit;
+  float push = (0.085 + 0.070 * u_burst) * field * u_pointer * u_box.y;
+  float swirl = (0.045 + 0.035 * u_burst) * field * u_pointer * u_box.y;
   px += (dir * push + tangent * swirl) * asp;
 
   // ── 3. Отлетевшие частицы ────────────────────────────────────────────────
-  // ~5% точек живут отдельно от картинки: постоянный отлёт, медленный дрейф
-  // и пульсация. Именно они дают ощущение разобранной иллюстрации.
+  // ~5% точек живут отдельно от картинки: отлёт, медленный дрейф, пульсация.
+  float settle = mix(1.0, u_still, 0.65);
   float flier = step(0.950, a_seed);
   vec2 flyDir = vec2(fract(a_seed * 37.13) - 0.5, fract(a_seed * 91.70) - 0.5);
   flyDir = normalize(flyDir + 1e-4);
   float flyDist = 0.035 + 0.130 * fract(a_seed * 53.10);
   float flyBreath = 1.0 + 0.30 * sin(u_time * 0.7 + a_seed * 6.2831);
-  px += flyDir * flyDist * flyBreath * flier * alive * unit;
-  px += flyDir * flier * u_burst * 0.10 * unit;
+  px += flyDir * flyDist * flyBreath * flier * u_box.y * settle;
+  px += flyDir * flier * u_burst * 0.10 * u_box.y;
 
   gl_Position = vec4(px / (0.5 * u_box), 0.0, 1.0);
 
@@ -99,10 +101,11 @@ void main(){
   // поэтому между ними остаётся зазор и рисунок читается сеткой.
   float lum = dot(a_color, vec3(0.299, 0.587, 0.114));
   float bright = smoothstep(0.03, 0.80, lum);
-  float sizeK = mix(0.40, 0.92, bright);
-  sizeK *= mix(0.70, 1.0, clamp(a_alpha * 1.4, 0.0, 1.0));
+  float sizeK = mix(0.45, 0.98, bright);
+  sizeK *= mix(0.85, 1.0, clamp(a_alpha * 1.2, 0.0, 1.0));
 
-  float gap = 1.2 * u_dpr;
+  // Зазор ~1 CSS px: «малюсенькое» пространство, а не крупная сетка.
+  float gap = min(1.0, u_pitch * 0.16) * u_dpr;
   float cell = max(1.0, u_pitch * u_dpr - gap);
   float flierK = mix(1.0, 0.85 + 0.30 * fract(a_seed * 17.3), flier);
   gl_PointSize = clamp(cell * sizeK * flierK, 1.0, u_maxPt);
@@ -326,7 +329,7 @@ function mountParticles(canvas, { still }) {
     state.cursorX += (tx - state.cursorX) * k;
     state.cursorY += (ty - state.cursorY) * k;
     // Поле включается/выключается плавно, чтобы не было щелчка на входе.
-    state.pointer += ((state.active > 0 ? 1 : 0) - state.pointer) * 0.18;
+    state.pointer += ((state.active > 0 ? 1 : 0) - state.pointer) * 0.30;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -337,11 +340,11 @@ function mountParticles(canvas, { still }) {
     gl.uniform2f(uni.data, GRID.w / GRID.h, 1);
     gl.uniform1f(uni.pitch, pitchFor());
     gl.uniform2f(uni.cursor, state.cursorX, state.cursorY);
-    gl.uniform1f(uni.time, t);
+    gl.uniform1f(uni.time, still ? 0.0 : t);
     gl.uniform1f(uni.burst, still ? 0 : state.burst);
     gl.uniform1f(uni.still, still ? 1 : 0);
     gl.uniform1f(uni.dpr, state.dpr);
-    gl.uniform1f(uni.pointer, still ? 0 : state.pointer);
+    gl.uniform1f(uni.pointer, (still ? 0.65 : 1.0) * state.pointer);
     gl.uniform1f(uni.maxPt, maxPoint);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
