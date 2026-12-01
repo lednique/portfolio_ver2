@@ -269,29 +269,30 @@ export function Menu({ onOpenResume }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [langOpen]);
 
-  // Track if user is viewing #about on homepage
+  // Track if user is viewing #about on homepage.
+  // IntersectionObserver вместо расчёта rect на каждом событии скролла.
   useEffect(() => {
     if (path !== '/') {
       setAboutInView(false);
-      return;
+      return undefined;
     }
-    const update = () => {
-      const el = document.getElementById('about');
-      if (!el) {
-        setAboutInView(false);
-        return;
-      }
-      const r = el.getBoundingClientRect();
-      const mid = window.innerHeight * 0.45;
-      setAboutInView(r.top <= mid && r.bottom > mid);
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
+    const el = document.getElementById('about');
+    if (!el) {
+      setAboutInView(false);
+      return undefined;
+    }
+    if (typeof IntersectionObserver === 'undefined') {
+      setAboutInView(false);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => setAboutInView(Boolean(entry?.isIntersecting)),
+      // Полоса около 45% высоты экрана: блок считается активным, когда его
+      // середина проходит через эту зону чтения.
+      { rootMargin: '-45% 0px -52% 0px', threshold: 0 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, [path]);
 
   const closeAll = useCallback(() => {

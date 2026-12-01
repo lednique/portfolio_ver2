@@ -13,28 +13,32 @@ function ShaderCanvas() {
 
   useEffect(() => {
     let cancelled = false;
+    let id = 0;
+
     const boot = () => {
       if (cancelled || !canvasRef.current) return;
-      if (typeof window.__bootLedniqueShader === 'function') {
-        window.__bootLedniqueShader(canvasRef.current);
-      }
+      window.__bootLedniqueShader?.(canvasRef.current);
     };
-    if (typeof window.__bootLedniqueShader === 'function') {
+
+    if (window.__bootLedniqueShader) {
       boot();
     } else {
-      const id = window.setInterval(() => {
-        if (typeof window.__bootLedniqueShader === 'function') {
-          window.clearInterval(id);
-          boot();
-        }
-      }, 60);
+      // shader.js подключён с defer: ждём его появления, а не 60 мс-поллингом.
+      const onReady = () => boot();
+      window.addEventListener('lednique:shader-ready', onReady, { once: true });
+      id = window.setTimeout(boot, 1200);
       return () => {
         cancelled = true;
-        window.clearInterval(id);
+        window.removeEventListener('lednique:shader-ready', onReady);
+        window.clearTimeout(id);
+        // Останавливаем RAF/наблюдатели шейдера: иначе они жили до перезагрузки.
+        canvasRef.current?.dispatchEvent(new Event('lednique:teardown'));
       };
     }
+
     return () => {
       cancelled = true;
+      canvasRef.current?.dispatchEvent(new Event('lednique:teardown'));
     };
   }, []);
 
@@ -69,14 +73,15 @@ function HeroSection() {
   }, []);
 
   useEffect(() => {
-    if (still || !isMobile) return;
+    if (still || !isMobile || scrolledPast) return;
+    // Слушатель снимается сразу после срабатывания (once): дальше он не нужен,
+    // а раньше продолжал дёргать state при каждом скролле всей страницы.
     const onScroll = () => {
       if (window.scrollY > 80) setScrolledPast(true);
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true, once: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [still, isMobile]);
+  }, [still, isMobile, scrolledPast]);
 
   return (
     <section className="hero canvas" aria-label={t('LEDNIQUE — главная')} id="top">

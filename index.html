@@ -38,155 +38,127 @@
       })();
     </script>
     <style>
-    /* ── Boot screen ───────────────────────────────────────────────────────────
-       Plain HTML + CSS, on screen before the JS bundle arrives.
-       The mark is the real Lednique vector path at 120px, shaded with the same
-       inset shadow stack as an active menu button (dark bevel on the metal, then
-       the white ::after highlights) — only the fill is a silver gradient instead
-       of the #4d4d4d pressed fill. A highlight band sweeps across it
-       horizontally (gradient turned 90°) forever, which is the loading cue. */
-    #boot {
-      position: fixed;
-      inset: 0;
-      /* Above the page, below the fixed menu island (menu-wrap: 100). */
-      z-index: 90;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-      overflow: hidden;
-      opacity: 1;
-      transition: opacity 600ms ease-in;
-    }
-
-    #boot.is-done {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    /* Clones shown during in-app route changes reuse the same styling. */
-    .boot-route {
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-      overflow: hidden;
-      opacity: 1;
-      transition: opacity 600ms ease-in;
-    }
-
-    .boot-route.is-done {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #boot .boot__mark {
-      display: block;
-      flex: none;
-      width: 120px;
-      height: auto;
-      transform: none;
-      transition: opacity 600ms ease-in;
-    }
-
-    #boot.is-zooming .boot__mark {
-      opacity: 0;
-    }
-
-    /* The logo's own fill is animated: the cyclic silver gradient slides by
-       exactly one cycle (56 user units) so the loop is seamless. Turned 90°,
-       the reflection runs left → right. */
-    #boot .boot__fill {
-      animation: boot-fill-flow 2.4s linear infinite;
-      will-change: transform;
-    }
-
-    @keyframes boot-fill-flow {
-      0% {
-        transform: translateX(0);
+      /* ── Boot screen ─────────────────────────────────────────────────────────
+         Статичный слой на чистом HTML+CSS: виден ещё до прихода JS-бандла и
+         закрывает первый кадр, пока React монтируется. Логотип — официальный
+         знак Lednique (assets/logo.svg), заливка — «серебро» с проходящим
+         бликом (loading cue). */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 90; /* выше контента, ниже меню (menu-wrap: 100) */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000;
+        overflow: hidden;
+        opacity: 1;
+        transition: opacity 600ms ease-in;
       }
-      100% {
-        transform: translateX(56px);
-      }
-    }
 
-    /* White inner highlights of the active button (mix-blend-mode: plus-lighter,
-       as the menu does with its ::after layer). */
-    #boot .boot__light {
-      mix-blend-mode: plus-lighter;
-      pointer-events: none;
-    }
+      #boot.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
 
-    @media (prefers-reduced-motion: reduce) {
-      #boot .boot__fill {
-        animation: none;
+      #boot .boot__logo {
+        display: block;
+        width: 132px;
+        height: auto;
+        flex: none;
+        opacity: 0.9;
       }
-      #boot,
-      #boot .boot__mark {
-        transition-duration: 250ms;
+
+      /* Блик: та же геометрия знака, залитая градиентом, который едет по X.
+         Знак не имеет собственной заливки — только путь (path) в маске. */
+      #boot .boot__shine {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          100deg,
+          rgba(255, 255, 255, 0) 38%,
+          rgba(255, 255, 255, 0.95) 50%,
+          rgba(255, 255, 255, 0) 62%
+        );
+        background-size: 260% 100%;
+        -webkit-mask: url(./assets/app-D3c5DaoN.svg) center / contain no-repeat;
+        mask: url(./assets/app-D3c5DaoN.svg) center / contain no-repeat;
+        animation: boot-shine 1.8s linear infinite;
+        mix-blend-mode: screen;
+        pointer-events: none;
       }
-    }
-  </style>
+
+      @keyframes boot-shine {
+        0% {
+          background-position: 150% 0;
+        }
+        100% {
+          background-position: -50% 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot .boot__shine {
+          animation: none;
+          opacity: 0.5;
+        }
+        #boot {
+          transition-duration: 250ms;
+        }
+      }
+    </style>
     <script>
+      // Диагностика: ошибки до/во время старта складываем в массив, чтобы
+      // понимать, если страница открылась без контента.
       window.addEventListener('error', function (e) {
-        (window.__bootErr = window.__bootErr || []).push(String((e && (e.message || e.error)) || e).slice(0, 400));
+        (window.__bootErr = window.__bootErr || []).push(
+          String((e && (e.message || e.error)) || e).slice(0, 400)
+        );
       });
       window.addEventListener('unhandledrejection', function (e) {
-        (window.__bootErr = window.__bootErr || []).push('rej: ' + String((e && e.reason && (e.reason.message || e.reason)) || e).slice(0, 400));
+        (window.__bootErr = window.__bootErr || []).push(
+          'rej: ' + String((e && (e.reason && (e.reason.message || e.reason)) || e)).slice(0, 400)
+        );
       });
     </script>
-    <script type="module" crossorigin src="./assets/app-2ULfDAVH.js"></script>
+    <script type="module" crossorigin src="./assets/app-C57EnhZt.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/chunk-Cfgd4N0N.js">
     <link rel="modulepreload" crossorigin href="./assets/chunk-Dqhuep50.js">
-    <link rel="modulepreload" crossorigin href="./assets/chunk-HumGFD_t.js">
-    <link rel="stylesheet" crossorigin href="./assets/app-IztF3DgF.css">
+    <link rel="modulepreload" crossorigin href="./assets/chunk-Crzmi_Ak.js">
+    <link rel="stylesheet" crossorigin href="./assets/app-B9BWPYAL.css">
   </head>
   <body>
-  <script>
-    // Hand the splash over to the app: it zooms the logo until every edge has
-    // left the viewport, then fades the black backdrop out.
-    window.__ledniqueBoot = (function () {
-      var el = document.getElementById('boot');
+    <div id="boot" aria-hidden="true">
+      <img class="boot__logo" src="./assets/app-D3c5DaoN.svg" alt="" width="132" height="75" />
+      <span class="boot__shine"></span>
+    </div>
+    <script>
+      // API сплэша: страховочный таймер гарантирует, что чёрный экран уйдёт,
+      // даже если приложение упало на инициализации.
+      window.__ledniqueBoot = (function () {
+        var el = document.getElementById('boot');
+        var done = false;
 
-      // Respect reduced motion: freeze the silver shimmer on a readable frame.
-      try {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          var mark = el && el.querySelector('.boot__mark');
-          if (mark && mark.pauseAnimations) mark.pauseAnimations();
-        }
-      } catch (e) {}
-
-      var done = false;
-      function finish() {
-        if (done || !el) return;
-        done = true;
-        el.classList.add('is-done');
-        el.addEventListener('transitionend', function () {
-          el.remove();
-        });
-        // Fallback for browsers without transitionend on opacity.
-        setTimeout(function () {
-          if (el.parentNode) el.parentNode.removeChild(el);
-        }, 900);
-      }
-      return {
-        finish: function () {
+        function finish() {
           if (done || !el) return;
-          el.classList.add('is-zooming');
-          // The zoom runs 1300ms and the mark dissolves on its own, so the
-          // black backdrop can fade in parallel with the same ease-in curve.
-          el.style.transition = 'opacity 900ms ease-in';
-          setTimeout(function () {
-            el.style.opacity = '0';
-          }, 120);
-          setTimeout(finish, 900);
-        },
-      };
-    })();
-  </script>
+          done = true;
+          el.classList.add('is-done');
+          window.setTimeout(function () {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 700);
+        }
+
+        // Если React не смог отрисоваться — показываем страницу как есть,
+        // но сначала убираем непрозрачный чёрный слой.
+        var guard = window.setTimeout(finish, 6000);
+        return {
+          finish: function () {
+            window.clearTimeout(guard);
+            finish();
+          },
+        };
+      })();
+    </script>
     <div id="root"></div>
     <script src="./shader.js" defer></script>
   </body>

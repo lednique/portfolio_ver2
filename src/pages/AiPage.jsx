@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
 import { useI18n } from '../i18n/I18nContext';
 import { useStillMode } from '../hooks/useA11y';
@@ -8,7 +7,7 @@ import { FlowCarousel } from '../components/FlowCarousel';
 import { Lightbox } from '../components/Lightbox';
 import { PinnedSteps } from '../components/PinnedSteps';
 import { RequestBuilder } from '../components/RequestBuilder';
-import { EASE_OUT, Reveal } from '../components/Reveal';
+import { Reveal } from '../components/Reveal';
 
 const AI_CHIPS = [
   'нейрофотосессии',
@@ -217,14 +216,7 @@ export function AiPage() {
       {/* 6. Comparison + Use-case chips */}
       <section className="sub-section content sub-compare">
         <div className="sub-cmp__grid">
-          <motion.article
-            className="sub-cmp__card"
-            initial={still ? false : { opacity: 0, y: 20 }}
-            animate={still ? { opacity: 1, y: 0 } : undefined}
-            whileInView={still ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 0.5, ease: EASE_OUT }}
-          >
+          <Reveal as="article" className="sub-cmp__card">
             <span className="sub-eyebrow">{t('Классическая съёмка')}</span>
             <h3 className="sub-cmp__title">{t('Неделю на все процессы, студия, бюджет')}</h3>
             <p className="sub-cmp__body">
@@ -232,16 +224,9 @@ export function AiPage() {
                 'Свет, фотограф, модель, реквизит. 5–10 кадров, из них в работу идут 2–3. Срок – неделя и больше. Переснять «в другом настроении» – снова день и снова бюджет.'
               )}
             </p>
-          </motion.article>
+          </Reveal>
 
-          <motion.article
-            className="sub-cmp__card sub-cmp__card--lime"
-            initial={still ? false : { opacity: 0, y: 20 }}
-            animate={still ? { opacity: 1, y: 0 } : undefined}
-            whileInView={still ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 0.5, delay: 0.1, ease: EASE_OUT }}
-          >
+          <Reveal as="article" className="sub-cmp__card sub-cmp__card--lime" delay={0.1}>
             <span className="sub-eyebrow">{t('Нейрофотосессия')}</span>
             <h3 className="sub-cmp__title">{t('Сутки, десятки сцен')}</h3>
             <p className="sub-cmp__body">
@@ -249,7 +234,7 @@ export function AiPage() {
                 'Разные локации, свет и настроения из одного набора исходников товара. Вы выбираете из готового. Правки – не пересъёмка, а корректировка. Дешевле в разы при том же уровне контроля.'
               )}
             </p>
-          </motion.article>
+          </Reveal>
         </div>
 
         <div className="sub-tools">

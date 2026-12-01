@@ -123,7 +123,9 @@ function TodaySection() {
   const { cms, resolveUrl } = useCms();
   const { t } = useI18n();
   const { navigate } = useRouter();
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 1000
+  );
   const [openIdx, setOpenIdx] = useState(0);
 
   const gridRef = useRef(null);
@@ -135,10 +137,13 @@ function TodaySection() {
   const cards = cms.home.menuCards || [];
 
   useEffect(() => {
-    const sync = () => setIsMobile(window.innerWidth <= 1000);
+    // matchMedia вместо resize: событие приходит только при фактической смене
+    // раскладки, а не на каждый пиксель перетаскивания окна.
+    const mq = window.matchMedia('(max-width: 1000px)');
+    const sync = () => setIsMobile(mq.matches);
     sync();
-    window.addEventListener('resize', sync);
-    return () => window.removeEventListener('resize', sync);
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
   }, []);
 
   // Original mobile scroll-based card expand animation
@@ -262,14 +267,18 @@ function TodaySection() {
           };
 
           return (
-            <motion.article
+            <Reveal
+              as="article"
               key={`${card.id || card.title}-${isMobile}`}
               ref={(el) => {
                 cardRefs.current[i] = el;
               }}
-              data-reveal="1"
               className={`case${isShort ? ' case--short' : ''}`}
-              style={undefined}
+              style={{
+                // Высота идёт через переменную и CSS-переход (.case),
+                // а не через framer-motion height на каждом скролле.
+                '--case-h': isOpen ? `${CASE_OPEN_H}px` : `${CASE_SHORT_H}px`,
+              }}
               role={isMobile ? 'button' : 'link'}
               tabIndex={0}
               aria-expanded={isMobile ? isOpen : undefined}
@@ -280,16 +289,7 @@ function TodaySection() {
                   handleActivate();
                 }
               }}
-              initial={still ? false : { opacity: 0, y: 40 }}
-              animate={{ height: isOpen ? CASE_OPEN_H : CASE_SHORT_H }}
-              whileInView={still ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{
-                opacity: { duration: still ? 0 : 0.8, delay: still ? 0 : i * 0.12, ease: EASE_OUT },
-                y: { duration: still ? 0 : 0.8, delay: still ? 0 : i * 0.12, ease: EASE_OUT },
-                height: { duration: still ? 0 : 0.65, ease: EASE_OUT },
-              }}
-              whileHover={!still && !isMobile ? { y: -6 } : undefined}
+              delay={i * 0.12}
             >
               {imgSrc && (
                 <img src={imgSrc} alt={cardTitle} loading="lazy" decoding="async" />
@@ -304,7 +304,7 @@ function TodaySection() {
                   {cardTitle}
                 </Reveal>
               </div>
-            </motion.article>
+            </Reveal>
           );
         })}
       </div>
@@ -351,6 +351,19 @@ function BrandingLottie({ still }) {
     let cancelled = false;
     let io = null;
     let visibilityIo = null;
+    // Живут в области видимости эффекта: раньше они объявлялись внутри mount(),
+    // а в cleanup попадали ссылки на необъявленные имена — TypeError при любом
+    // уходе со страницы (навигация, смена языка), и вместо контента был чёрный экран.
+    let scrollTimer = null;
+    let syncPlayer = () => {};
+    const onScrollPause = () => {
+      playerRef.current?.pause();
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrollTimer = null;
+        syncPlayer();
+      }, 250);
+    };
 
     // The player (≈470 KB gz wasm) + the 1.7 MB .lottie file are fetched only
     // when the branding block is about to enter the viewport.
@@ -364,19 +377,19 @@ function BrandingLottie({ still }) {
     const mount = (DotLottie) => {
       if (cancelled) return;
       const canvas = document.createElement('canvas');
-    canvas.className = 'branding__lottie-canvas';
-    // Заглушка (первый кадр) остаётся видимой, пока player не отрисует кадр.
-    canvas.classList.add('is-loading');
-    host.appendChild(canvas);
+      canvas.className = 'branding__lottie-canvas';
+      // Заглушка (первый кадр) остаётся видимой, пока player не отрисует кадр.
+      canvas.classList.add('is-loading');
+      host.appendChild(canvas);
 
-    const player = new DotLottie({
-      canvas,
-      src: BRANDING_LOTTIE,
-      autoplay: false,
-      loop: true,
-      layout: { fit: 'contain', align: [0.5, 0.5] },
-      renderConfig: { autoResize: false, freezeOnOffscreen: true, devicePixelRatio: 1.5 },
-    });
+      const player = new DotLottie({
+        canvas,
+        src: BRANDING_LOTTIE,
+        autoplay: false,
+        loop: true,
+        layout: { fit: 'contain', align: [0.5, 0.5] },
+        renderConfig: { autoResize: false, freezeOnOffscreen: true, devicePixelRatio: 1.5 },
+      });
       playerRef.current = player;
 
       const firstFrame = () => {
@@ -397,6 +410,7 @@ function BrandingLottie({ still }) {
           player.play();
         }
       };
+      syncPlayer = sync;
 
       // Заглушка уходит только когда player реально отрисовал первый кадр
       // (событие frame), а не когда файл скачан и распарсен.
@@ -406,15 +420,7 @@ function BrandingLottie({ still }) {
 
       // Во время скролла отдаём кадр карточкам/hero: lottie ждёт, через 250 мс
       // после остановки — доигрывает. FreezeOnOffscreen остаётся как страховка.
-      let scrollTimer = null;
-      const onScrollPause = () => {
-        player.pause();
-        if (scrollTimer) window.clearTimeout(scrollTimer);
-        scrollTimer = window.setTimeout(() => {
-          scrollTimer = null;
-          sync();
-        }, 250);
-      };
+      // Обработчик объявлен выше (syncPlayer), чтобы его снял cleanup.
       window.addEventListener('scroll', onScrollPause, { passive: true });
 
       if ('IntersectionObserver' in window) {
@@ -555,7 +561,9 @@ function AiSection() {
   const still = useStillMode();
   const { cms, resolveUrl } = useCms();
   const { t } = useI18n();
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 1000
+  );
   const [step, setStep] = useState(0);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
@@ -572,10 +580,13 @@ function AiSection() {
   const safeStep = step % total;
 
   useEffect(() => {
-    const sync = () => setIsMobile(window.innerWidth <= 1000);
+    // matchMedia вместо resize: событие приходит только при фактической смене
+    // раскладки, а не на каждый пиксель перетаскивания окна.
+    const mq = window.matchMedia('(max-width: 1000px)');
+    const sync = () => setIsMobile(mq.matches);
     sync();
-    window.addEventListener('resize', sync);
-    return () => window.removeEventListener('resize', sync);
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
   }, []);
 
   useEffect(() => {
@@ -933,11 +944,10 @@ export function AboutSection() {
         <motion.aside
           className="about__side"
           data-reveal="1"
-          initial={still ? false : 'hidden'}
-          animate={still ? 'show' : undefined}
-          whileInView={still ? undefined : 'show'}
-          viewport={{ once: true, margin: '-60px' }}
           variants={SIDE_VARIANTS}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: '-60px' }}
         >
           <motion.div className="about__person" variants={ITEM_VARIANTS}>
             <motion.div className="about__avatar" variants={ITEM_VARIANTS}>

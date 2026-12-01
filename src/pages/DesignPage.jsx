@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
 import { useI18n } from '../i18n/I18nContext';
@@ -9,7 +8,7 @@ import { FlowCarousel } from '../components/FlowCarousel';
 import { InvitationShowcase } from '../components/InvitationShowcase';
 import { Lightbox } from '../components/Lightbox';
 import { RequestBuilder } from '../components/RequestBuilder';
-import { EASE_OUT, Reveal } from '../components/Reveal';
+import { Reveal } from '../components/Reveal';
 
 const DESIGN_CHIPS = [
   'айдентика',
@@ -168,7 +167,8 @@ export function DesignPage() {
           </Reveal>
         </div>
 
-        <motion.button
+        <Reveal
+          as="button"
           type="button"
           className="sub-bigcase"
           onClick={() =>
@@ -178,11 +178,6 @@ export function DesignPage() {
               caption: t('Company rebranding — BKA Vertical (полный разбор)'),
             })
           }
-          initial={still ? false : { opacity: 0, y: 20 }}
-          animate={still ? { opacity: 1, y: 0 } : undefined}
-          whileInView={still ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.6, ease: EASE_OUT }}
           aria-label={t('Открыть превью кейса BKA Vertical')}
         >
           <img
@@ -191,7 +186,7 @@ export function DesignPage() {
             loading="lazy"
           />
           <span className="sub-bigcase__hint">{t('Открыть кейс целиком ↗')}</span>
-        </motion.button>
+        </Reveal>
       </section>
 
       {/* 4. Behance Cases (CMS-editable embed codes, no redundant footer caption) */}
@@ -206,15 +201,7 @@ export function DesignPage() {
 
           <div className="sub-beh__grid">
             {behanceCases.map((item, i) => (
-              <motion.div
-                key={item.id}
-                className="sub-beh__card"
-                initial={still ? false : { opacity: 0, y: 20 }}
-                animate={still ? { opacity: 1, y: 0 } : undefined}
-                whileInView={still ? undefined : { opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-60px' }}
-                transition={{ duration: 0.5, delay: i * 0.08, ease: EASE_OUT }}
-              >
+              <Reveal as="div" key={item.id} className="sub-beh__card" delay={i * 0.08}>
                 <div className="sub-beh__frame">
                   <iframe
                     src={item.embedUrl}
@@ -226,7 +213,7 @@ export function DesignPage() {
                     title={item.title}
                   />
                 </div>
-              </motion.div>
+              </Reveal>
             ))}
           </div>
         </section>

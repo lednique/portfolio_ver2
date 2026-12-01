@@ -8,7 +8,8 @@
     "build": "vite build && node scripts/sync-build.mjs",
     "serve": "node scripts/serve-root.mjs",
     "admin": "node scripts/serve-root.mjs --open-admin",
-    "build:lang": "node scripts/build-lang-dicts.mjs"
+    "build:lang": "node scripts/build-lang-dicts.mjs",
+    "smoke": "node scripts/smoke-routes.mjs"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.45.0",
