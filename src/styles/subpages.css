@@ -183,9 +183,15 @@
   animation-delay: -6s;
 }
 
+/* --fx/--fy выставляет useFishFollow (DesignPage): рыбки тянутся за курсором,
+   покачивание идёт поверх через отдельный transform в keyframes. */
 @keyframes pfish-sway {
-  0%, 100% { translate: 0 0; rotate: -1.5deg; }
-  50% { translate: 0 -10px; rotate: 1.5deg; }
+  0%, 100% {
+    transform: translate3d(calc(var(--fx, 0px) + 0px), calc(var(--fy, 0px) - 0px), 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(var(--fx, 0px), calc(var(--fy, 0px) - 10px), 0) rotate(1.5deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

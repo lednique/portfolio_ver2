@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
 import { useI18n } from '../i18n/I18nContext';
@@ -32,6 +32,8 @@ export function DesignPage() {
   const { t } = useI18n();
   const [lightboxItem, setLightboxItem] = useState(null);
   const heroRef = useSubHeroMotion();
+  const fishLayerRef = useRef(null);
+  useFishFollow(fishLayerRef);
 
   const behanceCases = (cms.design?.behanceCases || [])
     .map((item, idx) => ({
@@ -70,9 +72,9 @@ export function DesignPage() {
                 участки макета остаются прозрачными — фон просвечивает. */}
             <ParticleArt className="sub-design-heroimg__pic" label={t('Графический дизайн')} />
           </div>
-          {/* Розовые рыбки — те самые group1-3.svg, статично вокруг картинки
-              (анимация только лёгкое покачивание на CSS). */}
-          <div className="sub-design-heroimg__fish-layer" aria-hidden="true">
+          {/* Розовые рыбки — group1-3.svg вокруг картинки. Смещаются от курсора
+              (см. useEffect ниже), плюс лёгкое покачивание на CSS. */}
+          <div className="sub-design-heroimg__fish-layer" ref={fishLayerRef} aria-hidden="true">
             <div className="pfish pfish--1">
               <img src="./assets/fish/group1.svg" alt="" loading="lazy" decoding="async" />
             </div>
@@ -301,4 +303,71 @@ export function DesignPage() {
       <Lightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
   );
+}
+
+/**
+ * Рыбки следуют за курсором: слой плавно уезжает вслед за указателем и
+ * возвращается в ноль, когда мышь уходит. Работает на transform, поэтому
+ * считается на композиторе и не дёргает layout. При reduced-motion выключено.
+ */
+function useFishFollow(layerRef) {
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!layer) return undefined;
+    if (typeof window === 'undefined') return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (reduced?.matches) return undefined;
+
+    const target = { x: 0, y: 0 };
+    const current = { x: 0, y: 0 };
+    let raf = 0;
+    let running = false;
+
+    const apply = () => {
+      current.x += (target.x - current.x) * 0.12;
+      current.y += (target.y - current.y) * 0.12;
+      const fishes = layer.children;
+      for (let i = 0; i < fishes.length; i += 1) {
+        // Разная глубина: дальние рыбки идут за курсором сильнее.
+        const depth = 0.6 + i * 0.35;
+        fishes[i].style.setProperty('--fx', `${(current.x * depth).toFixed(2)}px`);
+        fishes[i].style.setProperty('--fy', `${(current.y * depth).toFixed(2)}px`);
+      }
+      if (Math.abs(target.x - current.x) > 0.4 || Math.abs(target.y - current.y) > 0.4) {
+        raf = window.requestAnimationFrame(apply);
+      } else {
+        running = false;
+      }
+    };
+
+    const start = () => {
+      if (running) return;
+      running = true;
+      raf = window.requestAnimationFrame(apply);
+    };
+
+    const onMove = (event) => {
+      const rect = layer.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = (event.clientX - rect.left) / rect.width - 0.5;
+      const ny = (event.clientY - rect.top) / rect.height - 0.5;
+      // ±26 px по горизонтали, ±14 px по вертикали — «живая» стая.
+      target.x = Math.max(-1, Math.min(1, nx * 2)) * 26;
+      target.y = Math.max(-1, Math.min(1, ny * 2)) * 14;
+      start();
+    };
+    const onLeave = () => {
+      target.x = 0;
+      target.y = 0;
+      start();
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('blur', onLeave);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('blur', onLeave);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [layerRef]);
 }
