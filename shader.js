@@ -268,6 +268,8 @@ if(isMobileLayout()){
   // Retry on the first real gesture: browsers only allow the prompt there.
   addEventListener('pointerup',requestTilt,{passive:true});
 }
+// DPR не выше 2 (на слабых GPU — 1.5): объявлено ДО первого вызова resize().
+const MAX_DPR=(navigator.hardwareConcurrency||4)>4?2:1.5;
 function resize(){
   const rect=canvas.getBoundingClientRect();
   const d=Math.min(devicePixelRatio||1,MAX_DPR);
@@ -305,8 +307,6 @@ const canRun=()=>inView&&pageVisible&&canvas.isConnected;
 // GPU это заметно. Во время движения — по-прежнему полный 60 fps.
 const IDLE_FPS=8;
 const IDLE_FRAME_MS=1000/IDLE_FPS;
-// Держим #gl в компании hero: DPR не выше 2, а на слабых GPU — 1.5.
-const MAX_DPR=(navigator.hardwareConcurrency||4)>4?2:1.5;
 let kickQueued=false;
 function kick(){
   if(loopRunning||kickQueued||!canRun())return;

@@ -5,6 +5,7 @@ import './styles/hdr-and-upgrades.css';
 import './styles/subpages.css';
 import { App } from './App';
 import { preloadRoute } from './routePreload';
+import { initReveal } from './reveal';
 
 // Монтирование. Через import() (а не статический вызов), чтобы при сбое в
 // приложении сработал catch: вместо пустого экрана показываем понятное
@@ -18,6 +19,10 @@ import { preloadRoute } from './routePreload';
     const { createRoot } = await import('react-dom/client');
     rootEl.__root = createRoot(rootEl);
     rootEl.__root.render(<App />);
+    // Анимации появления: один наблюдатель на всю страницу.
+    // Внутри ставится html.reveal-js — без этого класса CSS ничего не скрывает,
+    // поэтому при любом сбое контент остаётся видимым.
+    initReveal();
   } catch (error) {
     console.error(error);
     rootEl.innerHTML =
