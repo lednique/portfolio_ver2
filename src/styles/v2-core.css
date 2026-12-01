@@ -551,9 +551,12 @@ html:not(.is-loaded) .feature--ai {
 .case {
   position:relative;
   /* Высота задаётся переменной --case-h (480px на десктопе, 141px у свёрнутой
-     мобильной карточки) и меняется CSS-переходом, без inline-анимации. */
+     мобильной карточки) и меняется CSS-переходом, без inline-анимации.
+     ВАЖНО: карточки НЕ помечаются data-reveal — иначе правило [data-reveal]
+     ниже по каскаду перебивало бы этот переход (opacity/translate вместо
+     height) и гармошка меняла высоту мгновенно. */
   height:var(--case-h,480px);
-  transition:height .65s var(--ease);
+  transition:height var(--case-dur,.65s) var(--ease);
   width:360px;
   border-radius:36px;
   overflow:hidden;
@@ -1923,7 +1926,7 @@ html:not(.is-loaded) .feature--ai {
        React при переключении: иначе жёсткий height:480px перебивал
        инлайн-переменную и «гармошка» на мобилке не анимировалась. */
     height:var(--case-h,480px);
-    transition:height .65s var(--ease)
+    transition:height var(--case-dur,.65s) var(--ease)
   }
   .case--short {
     height:141px
