@@ -118,11 +118,15 @@ void main(){
   // квадраты. Между ними остаётся зазор ~1 px, рисунок читается сеткой.
   float lum = dot(a_color, vec3(0.299, 0.587, 0.114));
   float bright = smoothstep(0.03, 0.80, lum);
+  // Чисто чёрные пиксели (#000000) — максимальный размер, как у белых:
+  // контур надписи должен читаться такими же квадратами, как заливка.
+  float black = 1.0 - smoothstep(0.012, 0.045, lum);
+  bright = max(bright, black);
   float sizeK = mix(0.45, 0.98, bright);
   sizeK *= mix(0.85, 1.0, clamp(a_alpha * 1.2, 0.0, 1.0));
 
-  // Зазор ~3.2 CSS px (было ~2): пиксели почти не касаются друг друга.
-  float gap = min(3.2, u_pitch * 0.46) * u_dpr;
+  // Зазор ~1.6 CSS px: вдвое меньше прежнего, пиксели почти смыкаются.
+  float gap = min(1.6, u_pitch * 0.30) * u_dpr;
   float cell = max(1.0, u_pitch * u_dpr - gap);
   float flierK = mix(1.0, 0.85 + 0.30 * fract(a_seed * 17.3), flier);
   gl_PointSize = max(1.0, cell * sizeK * flierK);
