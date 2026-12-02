@@ -30,12 +30,25 @@ const errorLines = (data?.errors || []).map(
   (e) => `- ${e.url.slice(0, 70)}… → ошибка: ${e.error} (HTTP ${e.status ?? '—'}, ${e.bytes ?? 0} байт)`
 );
 
+// Параллельно проверяем, доступна ли ветка с данными (её читает сайт).
+let dataBranch = '';
+try {
+  const res = await fetch(
+    'https://raw.githubusercontent.com/lednique/portfolio_ver2/gphotos-data/content/gphotos.json'
+  );
+  dataBranch = res.ok ? 'ветка gphotos-data доступна ✓' : `ветка gphotos-data: HTTP ${res.status}`;
+} catch (error) {
+  dataBranch = `ветка gphotos-data недоступна: ${error.message}`;
+}
+
 const body = [
   `Обновлено: ${new Date().toISOString()}`,
   data?.updatedAt ? `Снимок: ${data.updatedAt}` : 'Снимок: нет',
   '',
   lines.length ? lines.join('\n') : '_Альбомы не найдены в site-data.json или недоступны._',
   errorLines.length ? `\nОшибки:\n${errorLines.join('\n')}` : '',
+  '',
+  dataBranch,
 ].join('\n');
 
 const api = async (path, init = {}) => {
