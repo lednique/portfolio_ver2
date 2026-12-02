@@ -50,7 +50,7 @@ jobs:
       - name: Опубликовать данные в ветку gphotos-data
         continue-on-error: true
         run: |
-          set -e
+          echo "Ветка CI: $(git rev-parse --abbrev-ref HEAD)"
           if [ -z "$(git status --porcelain content/gphotos.json)" ]; then
             echo "Данные не изменились"
           else
@@ -61,4 +61,6 @@ jobs:
           fi
           # Ветка main защищена (ruleset), поэтому данные публикуем в отдельную
           # ветку: сайт читает их по raw-ссылке, у неё открыт CORS.
-          git push --force origin HEAD:gphotos-data
+          echo "Пуш в gphotos-data…"
+          git push --force origin HEAD:refs/heads/gphotos-data || echo "PUSH FAILED: $?"
+          git ls-remote origin | grep -i gphotos || echo "ветки gphotos-data нет"
