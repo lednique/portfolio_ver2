@@ -15,6 +15,39 @@ import { fetchAlbumPhotos, isGooglePhotosUrl } from '../data/googlePhotos';
  */
 const cache = new Map();
 
+// Резервный список, который GitHub Actions обновляет сам (content/gphotos.json).
+// Нужен, если браузер не смог открыть альбом напрямую: тогда сайт покажет
+// последний удачный снимок альбома — руками ничего обновлять не нужно.
+let backupPromise = null;
+function loadBackup() {
+  if (!backupPromise) {
+    backupPromise = fetch('./content/gphotos.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null);
+  }
+  return backupPromise;
+}
+
+function normalizeKey(url) {
+  return String(url || '').trim().replace(/\?.*$/, '');
+}
+
+async function backupPhotosFor(link, width) {
+  const backup = await loadBackup();
+  if (!backup?.albums) return [];
+  const wanted = normalizeKey(link);
+  for (const [url, entry] of Object.entries(backup.albums)) {
+    if (normalizeKey(url) !== wanted) continue;
+    const photos = Array.isArray(entry?.photos) ? entry.photos : [];
+    return photos.map((photo) => ({
+      id: photo.id || photo.src,
+      alt: photo.alt || '',
+      src: photo.src ? `${String(photo.src).split('=')[0]}=w${width}` : photo.src,
+    }));
+  }
+  return [];
+}
+
 export function useGooglePhotosAlbum(link, { width = 1600 } = {}) {
   const key = `${String(link || '').trim()}::${width}`;
   const [state, setState] = useState(() => {
@@ -51,8 +84,15 @@ export function useGooglePhotosAlbum(link, { width = 1600 } = {}) {
         cache.set(key, photos);
         setState({ photos, status: 'ready' });
       })
-      .catch(() => {
+      .catch(async () => {
+        // Прямой запрос не удался — берём снимок альбома, обновлённый в Actions.
+        const fallback = await backupPhotosFor(trimmed, width);
         if (cancelled) return;
+        if (fallback.length) {
+          cache.set(key, fallback);
+          setState({ photos: fallback, status: 'ready' });
+          return;
+        }
         setState((prev) =>
           prev.photos.length
             ? { photos: prev.photos, status: 'ready' }
