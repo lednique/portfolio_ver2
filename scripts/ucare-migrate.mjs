@@ -290,13 +290,21 @@ function rewriteReferences(manifest) {
       continue;
     }
     let hits = 0;
-    const next = text.replace(MEDIA_REF, (match, _dots, sub) => {
-      const key = `assets/${sub}`;
-      const entry = manifest[key];
-      if (!entry?.uuid) return match;
-      hits += 1;
-      return entry.url;
-    });
+    // Ссылка может стоять внутри абсолютного адреса
+    // (https://site.ru/assets/x.jpg) — тогда префикс домена нужно убрать,
+    // иначе получится https://site.ru/https://cdn/…
+    // Префикс — НЕзахватывающая группа: иначе сдвинутся номера групп
+    // внутри MEDIA_REF и замена молча перестанет срабатывать.
+    const next = text.replace(
+      new RegExp(`(?:https?://[^"'\\s)]+?/)?${MEDIA_REF.source}`, 'g'),
+      (match, _dots, sub) => {
+        const key = `assets/${sub}`;
+        const entry = manifest[key];
+        if (!entry?.uuid) return match;
+        hits += 1;
+        return entry.url;
+      }
+    );
     if (!hits) continue;
     if (next !== text) {
       fs.writeFileSync(full, next);
