@@ -878,9 +878,10 @@ function ToolRow({ items }) {
   return (
     <motion.div className="tools__row" variants={ROW_VARIANTS}>
       {items.map((tool) => {
-        const extra = tool.src.includes('dbbfc')
+        // Классы спец-иконок определяем по alt: CDN-ссылки не содержат имён файлов.
+        const extra = tool.alt === 'Photoshop' || tool.src.includes('dbbfc')
           ? ' tool--ps'
-          : tool.src.includes('5bcd8')
+          : tool.alt === 'Figma' || tool.src.includes('5bcd8')
             ? ' tool--figma'
             : '';
         return (
