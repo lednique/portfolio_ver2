@@ -10,8 +10,8 @@ import { ChatIcon, ChatSlashIcon } from '../components/Icons';
 import { RequestBuilder } from '../components/RequestBuilder';
 import { EASE_OUT, Reveal } from '../components/Reveal';
 
-const BRANDING_LOTTIE = './assets/figma/_dc/branding/45-seconds.lottie';
-const BRANDING_STILL = './assets/figma/_dc/branding/45-seconds.svg';
+const BRANDING_LOTTIE = 'https://ucarecdn.com/e32a7a48-72ae-49e3-8885-d7ed5b262777/-/inline/yes/';
+const BRANDING_STILL = 'https://ucarecdn.com/d67a2600-b69b-4708-a3ab-b97a9cf0c066/';
 const DOTLOTTIE_WASM = './js/dotlottie/dotlottie-player.wasm';
 
 const AI_COPY = [
@@ -73,22 +73,22 @@ const AR_COPY = [
 
 const TOOLS = {
   graphic: [
-    { src: './assets/figma/dbbfc.png', alt: 'Photoshop' },
-    { src: './assets/figma/b5e62.png', alt: 'Illustrator' },
-    { src: './assets/figma/5bcd8.png', alt: 'Figma' },
-    { src: './assets/figma/0e1e6.png', alt: 'Procreate' },
+    { src: 'https://ucarecdn.com/d9937c4a-807b-4483-930e-49d7614355f5/-/format/auto/', alt: 'Photoshop' },
+    { src: 'https://ucarecdn.com/78903556-1135-40f3-ba4d-7b21c13e34ad/-/format/auto/', alt: 'Illustrator' },
+    { src: 'https://ucarecdn.com/3c3b91b6-5cc4-4d51-8fb9-bb3172e85b92/-/format/auto/', alt: 'Figma' },
+    { src: 'https://ucarecdn.com/32b46eca-2bd7-4e0f-8c70-43b9b0f296bb/-/format/auto/', alt: 'Procreate' },
   ],
-  video: { src: './assets/figma/1af5c.png', alt: 'CapCut' },
+  video: { src: 'https://ucarecdn.com/f2b4fe73-4b78-4ece-a83e-24a09fbc7d72/-/format/auto/', alt: 'CapCut' },
   ar: [
-    { src: './assets/figma/122e2.png', alt: 'Snapchat' },
-    { src: './assets/figma/d72ac.png', alt: 'TikTok' },
+    { src: 'https://ucarecdn.com/32e6e075-bd1c-47e6-8953-f9b083dba235/-/format/auto/', alt: 'Snapchat' },
+    { src: 'https://ucarecdn.com/02a07b60-af58-4b06-8075-73e1cb0e7d18/-/format/auto/', alt: 'TikTok' },
   ],
-  three: { src: './assets/figma/3d395.png', alt: 'Blender' },
+  three: { src: 'https://ucarecdn.com/ea318038-6f75-49e5-9169-77fbed40cb97/-/format/auto/', alt: 'Blender' },
   neural: [
-    { src: './assets/figma/d0db1.png', alt: 'ChatGPT' },
-    { src: './assets/figma/d0930.png', alt: 'Midjourney' },
-    { src: './assets/figma/34cb2.png', alt: 'Seedream' },
-    { src: './assets/figma/353b1.png', alt: 'Neural' },
+    { src: 'https://ucarecdn.com/f6a606d6-7dfb-4d2e-a2ba-de11c2cecd95/-/format/auto/', alt: 'ChatGPT' },
+    { src: 'https://ucarecdn.com/9a36db2e-18d6-4016-9875-f8b3ff4bdd01/-/format/auto/', alt: 'Midjourney' },
+    { src: 'https://ucarecdn.com/2b5946a8-3a6c-4fb6-bc64-0d5124a158cd/-/format/auto/', alt: 'Seedream' },
+    { src: 'https://ucarecdn.com/f1798e40-aa76-43d2-856b-bdea5ca06104/-/format/auto/', alt: 'Neural' },
   ],
 };
 
@@ -584,7 +584,7 @@ function AiSection() {
     : [
         {
           id: 'fallback-ai',
-          src: './assets/figma/_dc/ai/4893af6008cd5d28b139b3d0f83596252c948806.webp',
+          src: 'https://ucarecdn.com/560ace37-03b3-42c6-9eed-82a982e9ad39/-/format/auto/',
           alt: 'AI-Продакшн',
         },
       ];
@@ -796,7 +796,7 @@ function ArSection() {
             <div className="ar__media-img">
               <div className="ar__media-card">
                 <img
-                  src="./assets/figma/_dc/41327d7c1c823061b4b971c492ca17241a880881.webp"
+                  src="https://ucarecdn.com/4b453dad-293b-45d7-931e-2b6c0473b68c/-/format/auto/"
                   alt={t('AR-эффект BearZero')}
                   loading="lazy"
                 />
@@ -805,7 +805,7 @@ function ArSection() {
             <div className="ar__qr">
               <img
                 className="ar__qr-img"
-                src="./assets/figma/46a83.svg"
+                src="https://ucarecdn.com/2a39a031-e182-4f32-b14a-d69d4eba42ca/"
                 alt={t('QR-код AR-эффекта')}
               loading="lazy" decoding="async" />
               <Reveal as="p" className="ar__qr-copy ar__qr-copy--desktop" stagger={0.03}>
@@ -970,7 +970,7 @@ export function AboutSection() {
         >
           <motion.div className="about__person" variants={ITEM_VARIANTS}>
             <motion.div className="about__avatar" variants={ITEM_VARIANTS}>
-              <img src="./assets/figma/06a14.png" alt={t('Виктор Власов')} loading="lazy" />
+              <img src="https://ucarecdn.com/2ee432ec-4a51-4c12-85a8-ab6d5db9b34d/-/format/auto/" alt={t('Виктор Власов')} loading="lazy" />
             </motion.div>
             <motion.div className="about__name" variants={ROW_VARIANTS}>
               <Reveal as="strong" stagger={0.06}>
