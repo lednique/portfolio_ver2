@@ -343,9 +343,14 @@ async function main() {
   const media = collectMedia();
   const refs = referencedPaths();
 
-  if (!media.length) {
+  // После --prune локальных копий нет, но проверять и откатывать всё равно
+  // нужно: для этих режимов источник правды — манифест, а не файлы на диске.
+  if (!media.length && !VERIFY && !RESET) {
     console.log(C.warn('Медиа в assets/ не найдено — нечего переносить.'));
     return;
+  }
+  if (!media.length) {
+    console.log(C.dim('Локальных копий нет (уже перенесены) — работаем по манифесту.'));
   }
 
   console.log(C.bold(`Медиа в репозитории: ${media.length} файлов`));
@@ -394,8 +399,10 @@ async function main() {
     }
     const manifest = JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8'));
     const { ok, bad } = await verifyAll(manifest);
-    console.log(`${C.ok('доступно')}: ${ok} из ${Object.keys(manifest).length}`);
-    bad.forEach((b) => console.log(`  ${C.err(b)}`));
+    const total = Object.keys(manifest).length;
+    console.log(`${C.ok('доступно')}: ${ok} из ${total}`);
+    bad.slice(0, 25).forEach((b) => console.log(`  ${C.err(b)}`));
+    if (bad.length > 25) console.log(C.dim(`  … и ещё ${bad.length - 25}`));
     process.exit(bad.length ? 1 : 0);
   }
 
