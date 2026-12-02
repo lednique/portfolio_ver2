@@ -455,7 +455,21 @@ async function main() {
   console.log(`Файлов изменено: ${changed.length}, ссылок заменено: ${totalHits}`);
 
   if (PRUNE) {
-    const removable = media.filter((rel) => manifest[rel]?.uuid && !failedCount);
+    // Не удаляем файлы, которые нужны самой сборке (app-*.js/css, иконки в
+    // index.html): они попали в манифест, но сайт их запрашивает локально.
+    const buildRefs = new Set();
+    for (const html of ['index.html', 'app.html']) {
+      const file = path.join(ROOT, html);
+      if (!fs.existsSync(file)) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      for (const m of text.matchAll(/assets\/[A-Za-z0-9_.-]+\.(?:js|css|png|svg|webp|woff2?)/g)) {
+        buildRefs.add(m[0]);
+      }
+    }
+    const removable = media.filter(
+      (rel) => manifest[rel]?.uuid && !failedCount && !buildRefs.has(rel)
+    );
+    const kept = media.length - removable.length;
     for (const rel of removable) {
       try {
         fs.unlinkSync(path.join(ROOT, rel));
@@ -464,6 +478,7 @@ async function main() {
       }
     }
     console.log(C.warn(`Удалено локальных копий: ${removable.length} (--prune)`));
+    if (kept > 0) console.log(C.dim(`Оставлено файлов сборки: ${kept}`));
   } else {
     console.log(
       C.dim(
