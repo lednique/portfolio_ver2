@@ -106,10 +106,15 @@ function collectTextFiles() {
   } catch {
     tracked = walk(ROOT).map((f) => path.relative(ROOT, f).split(path.sep).join('/'));
   }
+  // Обрабатываем только текстовые файлы сайта. Из assets/ нужны
+  // вспомогательные скрипты вроде assets/invitation/showcase.js — они тоже
+  // ссылаются на медиа; скомпилированные бандлы (app-*.js, chunk-*.js)
+  // сюда не попадают, потому что фильтр по расширению их уже отсёк.
+  const skipDir = /^(dist|backups|node_modules)\//;
   return tracked.filter((rel) => {
     if (!/\.(jsx?|mjs|json|css|html)$/.test(rel)) return false;
-    if (rel.startsWith('assets/') || rel.startsWith('dist')) return false;
-    if (rel === 'ucare-manifest.json' || rel.startsWith('backups/')) return false;
+    if (skipDir.test(rel)) return false;
+    if (rel === 'ucare-manifest.json' || rel === 'gphotos.json') return false;
     return true;
   });
 }
