@@ -121,9 +121,12 @@ jobs:
           gh label create "$LABEL" --color 5319E7 --description "Перенос медиа в Uploadcare" >/dev/null 2>&1 || true
           ISSUE=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
           if [ -z "$ISSUE" ]; then
-            ISSUE=$(gh issue create --title "Перенос медиа в Uploadcare: манифест" \
+            # gh issue create печатает URL, а не JSON — номер берём из него.
+            URL=$(gh issue create --title "Перенос медиа в Uploadcare: манифест" \
               --label "$LABEL" --body "Служебная задача. В комментариях — манифест «путь → CDN-адрес» после каждого запуска переноса." \
-              --json number --jq .number 2>/dev/null || echo "")
+              2>/dev/null || true)
+            ISSUE=$(printf '%s' "$URL" | grep -oE '[0-9]+$' || true)
+            echo "Создан issue: $URL"
           fi
           if [ -n "$ISSUE" ] && [ -f ucare-manifest.json ]; then
             {
