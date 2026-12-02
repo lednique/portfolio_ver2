@@ -50,17 +50,21 @@ jobs:
       - name: Опубликовать данные в ветку gphotos-data
         continue-on-error: true
         run: |
-          echo "Ветка CI: $(git rev-parse --abbrev-ref HEAD)"
+          # В main пушить нельзя (ruleset), а force-push запрещён на всех ветках,
+          # поэтому обновляем ветку данных fast-forward коммитом поверх неё самой.
+          cp content/gphotos.json /tmp/gphotos.json
+          if git fetch origin gphotos-data; then
+            git checkout -B gphotos-data origin/gphotos-data
+          else
+            git checkout -B gphotos-data
+          fi
+          cp /tmp/gphotos.json content/gphotos.json
           if [ -z "$(git status --porcelain content/gphotos.json)" ]; then
             echo "Данные не изменились"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add content/gphotos.json
-            git commit -m "chore(gphotos): обновлён список фото из альбомов Google Photos"
+            exit 0
           fi
-          # Ветка main защищена (ruleset), поэтому данные публикуем в отдельную
-          # ветку: сайт читает их по raw-ссылке, у неё открыт CORS.
-          echo "Пуш в gphotos-data…"
-          git push --force origin HEAD:refs/heads/gphotos-data || echo "PUSH FAILED: $?"
-          git ls-remote origin | grep -i gphotos || echo "ветки gphotos-data нет"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/gphotos.json
+          git commit -m "chore(gphotos): обновлён список фото из альбомов Google Photos"
+          git push origin gphotos-data || echo "PUSH FAILED: $?"
