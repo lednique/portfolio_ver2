@@ -3,7 +3,6 @@ import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
 import { AlbumGalleryManager } from '../components/AlbumGalleryManager';
 import {
-  isUcareUploadEnabled,
   MAX_MENU_CARDS,
   parseAiTranslationsInput,
   TARGET_TRANSLATION_LANGS,
@@ -109,7 +108,6 @@ function buildAiTranslationPrompt(strings) {
 /* ───────── Tab 1: Home Page Settings ───────── */
 function HomeTab({ onNotify }) {
   const { cms, updateCms, uploadMedia, resolveUrl, deleteMedia } = useCms();
-  const ucareOn = isUcareUploadEnabled();
   const [busyIdx, setBusyIdx] = useState(null);
   const aboutRef = useRef(null);
 
@@ -147,7 +145,7 @@ function HomeTab({ onNotify }) {
         tag: 'новый проект – 2026',
         title: 'Новая карточка',
         href: '#/design',
-        image: 'https://ucarecdn.com/bcdaf7a1-fd06-4002-8f17-1cc76289845d/-/format/auto/',
+        image: './assets/figma/e37af.png',
       },
     ]);
     onNotify('Карточка добавлена в «Сегодня в меню»');
@@ -173,7 +171,7 @@ function HomeTab({ onNotify }) {
           }).catch(() => {});
         } catch {}
       }
-      onNotify(ucareOn ? 'Обложка загружена в Uploadcare CDN' : 'Обложка сохранена в assets/uploads/');
+      onNotify('Обложка сохранена в assets/uploads/');
     } catch (err) {
       onNotify(err.message || 'Ошибка загрузки обложки', true);
     } finally {

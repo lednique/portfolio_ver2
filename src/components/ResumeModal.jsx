@@ -5,10 +5,10 @@ import { useStillMode } from '../hooks/useA11y';
 import { CloseIcon } from './Icons';
 import { EASE_OUT } from './Reveal';
 
-const RESUME_PDF_RU = 'https://ucarecdn.com/e3b01966-8e5c-4300-ac17-a405fb6631d7/';
-const RESUME_PDF_EN = 'https://ucarecdn.com/44ab7442-b19c-474c-beca-5de1d610ce20/';
-const RESUME_PREVIEW_RU = 'https://ucarecdn.com/6c97981e-ea95-4300-ba27-21c014ab60ac/-/format/auto/';
-const RESUME_PREVIEW_EN = 'https://ucarecdn.com/902e7dbd-2f3d-40e7-afc5-0ccf16c9694d/-/format/auto/';
+const RESUME_PDF_RU = './assets/resume/resume.pdf';
+const RESUME_PDF_EN = './assets/resume/resume-en.pdf';
+const RESUME_PREVIEW_RU = './assets/resume/resume-preview.webp';
+const RESUME_PREVIEW_EN = './assets/resume/resume-en-preview.webp';
 
 export function ResumeModal({ onClose, pdfUrl, filename }) {
   const still = useStillMode();
