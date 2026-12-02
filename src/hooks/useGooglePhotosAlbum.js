@@ -15,16 +15,15 @@ import { fetchAlbumPhotos, isGooglePhotosUrl } from '../data/googlePhotos';
  */
 const cache = new Map();
 
-// Резервный список, который GitHub Actions обновляет сам: ассет релиза
-// gphotos-data (ветки закрыты ruleset'ом, а downloads отдают CORS).
-// Нужен, если браузер не смог открыть альбом напрямую: тогда сайт покажет
-// последний удачный снимок альбома — руками ничего обновлять не нужно.
+// Снимки альбома, которые GitHub Actions обновляет сам (каждые 3 часа).
+// Порядок: сначала свежий ассет релиза gphotos-data, затем копия из сборки —
+// она лежит рядом с index.html и сработает даже без интернета к GitHub.
+// Браузер сам страницу Google Photos открыть не может, поэтому именно эти
+// файлы и показывают галерею; руками ничего обновлять не нужно.
 const BACKUP_URLS = [
-  // Копия из сборки: лежит рядом с index.html, читается без CORS и мгновенно.
+  'https://github.com/lednique/portfolio_ver2/releases/download/gphotos-data/gphotos.json',
   './gphotos.json',
   './content/gphotos.json',
-  'https://github.com/lednique/portfolio_ver2/releases/download/gphotos-data/gphotos.json',
-  'https://raw.githubusercontent.com/lednique/portfolio_ver2/gphotos-data/content/gphotos.json',
 ];
 
 let backupPromise = null;
@@ -97,27 +96,35 @@ export function useGooglePhotosAlbum(link, { width = 1600 } = {}) {
     }
 
     setState((prev) => ({ photos: attempt ? prev.photos : [], status: 'loading' }));
-    fetchAlbumPhotos(trimmed, { width })
-      .then((photos) => {
+
+    const showBackup = async () => {
+      const snapshot = await backupPhotosFor(trimmed, width);
+      if (cancelled || !snapshot.length) return false;
+      cache.set(key, snapshot);
+      setState({ photos: snapshot, status: 'ready' });
+      return true;
+    };
+
+    (async () => {
+      // 1. Снимок альбома из Actions — показывается сразу, без обращения
+      //    к Google (браузер всё равно не может открыть share-страницу).
+      if (await showBackup()) return;
+
+      // 2. Снимка нет — пробуем прочитать альбом напрямую (прокси/сервер).
+      try {
+        const photos = await fetchAlbumPhotos(trimmed, { width });
         if (cancelled) return;
         cache.set(key, photos);
         setState({ photos, status: 'ready' });
-      })
-      .catch(async () => {
-        // Прямой запрос не удался — берём снимок альбома, обновлённый в Actions.
-        const fallback = await backupPhotosFor(trimmed, width);
+      } catch {
         if (cancelled) return;
-        if (fallback.length) {
-          cache.set(key, fallback);
-          setState({ photos: fallback, status: 'ready' });
-          return;
-        }
         setState((prev) =>
           prev.photos.length
             ? { photos: prev.photos, status: 'ready' }
             : { photos: [], status: 'error' }
         );
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
