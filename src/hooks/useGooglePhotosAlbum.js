@@ -117,8 +117,14 @@ export function useGooglePhotosAlbum(link, { width = 1600 } = {}) {
       if (await showBackup()) return;
 
       // 2. Снимка нет — пробуем прочитать альбом напрямую (прокси/сервер).
+      //    Ограничиваем ожидание: иначе прокси-каскад может держать страницу
+      //    в «загрузке» очень долго.
       try {
-        const photos = await fetchAlbumPhotos(trimmed, { width });
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 8000);
+        const photos = await fetchAlbumPhotos(trimmed, { width, signal: controller.signal }).finally(
+          () => window.clearTimeout(timer)
+        );
         if (cancelled) return;
         cache.set(key, photos);
         setState({ photos, status: 'ready' });
