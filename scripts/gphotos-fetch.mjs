@@ -70,6 +70,107 @@ function extractPhotos(html, width = 1600) {
   }));
 }
 
+/* ── Второй способ (как на lednique.ru): batchexecute ──────────────────────
+   Share-страница отдаёт canonical-ссылку и ключ, а список медиа забирается
+   внутренним RPC snAcKc. Он возвращает и ссылки на фото, и описания. */
+
+function stripAntiHijack(raw) {
+  return String(raw).replace(/^\)\]\}'\s*/, '');
+}
+
+async function googleFetch(startUrl, { method = 'GET', body, contentType } = {}) {
+  const headers = {
+    'User-Agent': UA,
+    'Accept-Language': 'en-US,en;q=0.9,ru;q=0.8',
+    Accept: 'text/html,application/xhtml+xml,application/json,*/*;q=0.8',
+    Cookie:
+      'SOCS=CAISNQgQEitib3FfaWRlbnRpdHlmcm9udGVuZHVpc2VydmVyXzIwMjMwODI5LjA3X3AxGgJVUyACGgYIgLC_pwY',
+  };
+  if (contentType) headers['Content-Type'] = contentType;
+  const res = await fetch(startUrl, { method, headers, body, redirect: 'follow' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return { finalUrl: res.url || startUrl, text: await res.text() };
+}
+
+async function batchexecute(rpcId, entries, baseUrl) {
+  const queryData = entries.map((payload) => [rpcId, JSON.stringify(payload), null, 'generic']);
+  const body = new URLSearchParams();
+  body.append('f.req', JSON.stringify([queryData]));
+  const url = new URL('/_/PhotosUi/data/batchexecute', baseUrl).toString();
+  const { text } = await googleFetch(url, {
+    method: 'POST',
+    body: body.toString(),
+    contentType: 'application/x-www-form-urlencoded;charset=UTF-8',
+  });
+  try {
+    return JSON.parse(stripAntiHijack(text));
+  } catch {
+    return [];
+  }
+}
+
+function normalizeImageUrl(raw) {
+  const str = String(raw || '');
+  if (!/^https:\/\/lh\d+\.googleusercontent\.com\//i.test(str)) return '';
+  return str.split('=')[0];
+}
+
+/** Список фото через внутренний API Google Photos (даёт ещё и описания). */
+async function fetchAlbumViaRpc(url, diagnostic = {}) {
+  const { finalUrl, text } = await googleFetch(url);
+  const canonical =
+    /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(text)?.[1] || finalUrl;
+  diagnostic.canonical = canonical.slice(0, 80);
+
+  let albumId = '';
+  try {
+    const parts = new URL(canonical, finalUrl).pathname.split('/').filter(Boolean);
+    albumId = parts[parts.length - 1] || '';
+  } catch {
+    albumId = '';
+  }
+  let key = '';
+  try {
+    key = new URL(canonical, finalUrl).searchParams.get('key') || '';
+  } catch {
+    key = '';
+  }
+  if (!key) key = /[?&]key=([^"'&<>\s]+)/.exec(text)?.[1] || '';
+  diagnostic.albumId = albumId ? `${albumId.slice(0, 12)}…` : '';
+  diagnostic.hasKey = Boolean(key);
+  if (!albumId || !key) throw new Error('не нашёл id альбома или ключ доступа');
+
+  const photos = [];
+  let token = null;
+  let pages = 0;
+  do {
+    if (pages++ > 30) break;
+    const resp = await batchexecute('snAcKc', [[albumId, token, null, key]], canonical);
+    const envelope = (Array.isArray(resp) ? resp : []).find(
+      (item) => Array.isArray(item) && item[1] === 'snAcKc'
+    );
+    const inner = envelope && typeof envelope[2] === 'string' ? envelope[2] : '';
+    if (!inner) break;
+    let parsed;
+    try {
+      parsed = JSON.parse(inner);
+    } catch {
+      break;
+    }
+    const rows = Array.isArray(parsed?.[1]) ? parsed[1] : [];
+    for (const row of rows) {
+      const id = Array.isArray(row) && typeof row[0] === 'string' ? row[0] : '';
+      const src = Array.isArray(row?.[1]) ? normalizeImageUrl(row[1][0]) : '';
+      if (id && src) photos.push({ id, src, alt: '' });
+    }
+    token = parsed?.[2] ?? null;
+  } while (token);
+
+  diagnostic.rpcPhotos = photos.length;
+  if (!photos.length) throw new Error('RPC вернул пустой список');
+  return photos;
+}
+
 async function fetchAlbum(url, diagnostic = {}) {
   const res = await fetch(url, {
     redirect: 'follow',
@@ -115,7 +216,13 @@ async function main() {
   for (const url of urls) {
     const diagnostic = {};
     try {
-      const photos = await fetchAlbum(url, diagnostic);
+      let photos = [];
+      try {
+        photos = await fetchAlbumViaRpc(url, diagnostic);
+      } catch (rpcError) {
+        diagnostic.rpcError = String(rpcError.message || rpcError);
+        photos = await fetchAlbum(url, diagnostic);
+      }
       albums[url] = { updatedAt: new Date().toISOString(), photos };
       console.log(`✓ ${photos.length} фото — ${url.slice(0, 60)}…`, diagnostic);
     } catch (error) {
@@ -125,10 +232,9 @@ async function main() {
     }
   }
 
-  fs.writeFileSync(
-    OUT_FILE,
-    `${JSON.stringify({ updatedAt: new Date().toISOString(), albums, errors }, null, 2)}\n`
-  );
+  const payload = `${JSON.stringify({ updatedAt: new Date().toISOString(), albums, errors }, null, 2)}\n`;
+  fs.writeFileSync(OUT_FILE, payload);
+
   console.log('Записано content/gphotos.json');
 }
 
