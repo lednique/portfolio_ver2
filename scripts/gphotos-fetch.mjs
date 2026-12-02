@@ -19,6 +19,26 @@ const OUT_FILE = path.join(ROOT, 'content', 'gphotos.json');
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36';
 
+// Ссылки, заданные в панели, могут быть короткими (photos.app.goo.gl/…):
+// Google скрывает за ними канонический адрес альбома. Раскрываем их сами,
+// иначе снимок сохранится под короткой ссылкой, а сайт будет искать её же —
+// и не найдёт: ключи сравниваются без учёта параметров запроса.
+async function expandShortLink(link, diagnostic = {}) {
+  if (!/^https?:\/\/(www\.)?photos\.app\.goo\.gl\//i.test(link)) return link;
+  try {
+    const { finalUrl, text } = await googleFetch(link);
+    const canonical =
+      /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(text)?.[1] || finalUrl;
+    diagnostic.expanded = canonical.slice(0, 80);
+    return /^https?:\/\/(www\.)?photos\.(google\.[a-z.]+|app\.goo\.gl)\//i.test(canonical)
+      ? canonical
+      : link;
+  } catch (error) {
+    diagnostic.expandError = String(error.message || error);
+    return link;
+  }
+}
+
 function collectAlbumUrls(data) {
   const urls = new Set();
   const add = (value) => {
@@ -257,8 +277,11 @@ async function main() {
   const albums = { ...(previous.albums || {}) };
   const errors = [];
 
-  for (const url of urls) {
+  for (const shortUrl of urls) {
     const diagnostic = {};
+    // Короткую ссылку раскрываем до канонической: под ней же сайт найдёт снимок.
+    const url = await expandShortLink(shortUrl, diagnostic);
+    if (url !== shortUrl) albums[url] = albums[shortUrl] || { photos: [] };
     try {
       let photos = [];
       try {
@@ -267,7 +290,11 @@ async function main() {
         diagnostic.rpcError = String(rpcError.message || rpcError);
         photos = await fetchAlbum(url, diagnostic);
       }
-      albums[url] = { updatedAt: new Date().toISOString(), photos };
+      const entry = { updatedAt: new Date().toISOString(), photos };
+      albums[url] = entry;
+      // Один и тот же снимок кладём и под короткой ссылкой: в данных сайта
+      // может остаться именно она, и тогда галерея всё равно найдёт фото.
+      if (shortUrl !== url) albums[shortUrl] = entry;
       console.log(`✓ ${photos.length} фото — ${url.slice(0, 60)}…`, diagnostic);
     } catch (error) {
       // Не затираем прошлый удачный снимок: пусть сайт покажет его.
