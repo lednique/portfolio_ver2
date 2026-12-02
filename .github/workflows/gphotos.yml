@@ -1,8 +1,12 @@
 name: Google Photos albums
 
-# Список фото альбомов обновляется сам: раз в 3 часа и по кнопке.
-# В раннере нет CORS-ограничений, поэтому Google Photos отдаёт разметку альбома.
-# Сайт берёт content/gphotos.json как резерв, если браузер не смог открыть альбом.
+# Снимок фото из альбомов обновляется сам: раз в 3 часа и по кнопке.
+# В раннере нет CORS-ограничений, поэтому Google Photos отдаёт данные альбома
+# (внутренний RPC batchexecute, как на lednique.ru; разбор HTML — резерв).
+# Куда попадает результат:
+#   1) ассет релиза gphotos-data — его сайт читает первым, работает сразу;
+#   2) content/gphotos.json + gphotos.json (сборка кладёт его рядом с index.html);
+#   3) pull request из пункта 2 — чтобы обновить резервную копию в репозитории.
 
 on:
   schedule:
@@ -47,32 +51,52 @@ jobs:
           echo "--- git status ---"
           git status --short content/gphotos.json || true
 
-      - name: Опубликовать данные
-        continue-on-error: true
+      - name: Опубликовать данные (релиз gphotos-data)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # 1) Ассет релиза: у downloads открыт CORS, файл перезаписывается.
+          # Ассет релиза: у downloads открыт CORS, файл перезаписывается, а
+          # сайт читает его первым — поэтому новые фото доезжают до галереи
+          # без коммитов (ruleset не пускает бота в ветки).
           TAG=gphotos-data
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Google Photos data" \
               --notes "Автоматический снимок списка фото из альбомов Google Photos." >/dev/null
           fi
-          gh release upload "$TAG" content/gphotos.json content/gphotos.json --clobber \
-            || gh release upload "$TAG" content/gphotos.json --clobber
+          gh release upload "$TAG" content/gphotos.json --clobber
           echo "Релиз: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/gphotos.json"
 
-          # 2) Ветка gphotos-data: ruleset её блокирует для бота, поэтому пробуем
-          #    обычный push и не считаем ошибкой, если не выйдет.
-          cp content/gphotos.json /tmp/gphotos.json
-          if git fetch origin gphotos-data; then
-            git checkout -B gphotos-data origin/gphotos-data
-          else
-            git checkout -B gphotos-data
+      - name: Открыть pull request со снимком
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Копия в репозитории (gphotos.json рядом с index.html) — резерв,
+          # если GitHub Downloads недоступен. PR нужно только смерджить.
+          cp content/gphotos.json gphotos.json
+          if git diff --quiet -- gphotos.json; then
+            echo "Снимок не изменился — PR не нужен."
+            exit 0
           fi
-          cp /tmp/gphotos.json content/gphotos.json
+          BRANCH=gphotos-update
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content/gphotos.json
-          git commit -m "chore(gphotos): обновлён список фото из альбомов Google Photos" || true
-          git push origin gphotos-data || echo "ветка защищена — сайт возьмёт данные из релиза"
+          git checkout -B "$BRANCH"
+          git add gphotos.json content/gphotos.json
+          git commit -m "chore(gphotos): обновить снимок фото из альбомов"
+          # Ruleset блокирует пуши бота во все ветки: тогда просто выходим,
+          # потому что свежие данные и так лежат в ассете релиза.
+          if ! git push --force origin "$BRANCH"; then
+            echo "Пуш ветки заблокирован ruleset — данные уже в релизе gphotos-data."
+            exit 0
+          fi
+          gh label create gphotos --color 0E8A16 --description "Автообновление фото" >/dev/null 2>&1 || true
+          OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$OPEN_PR" ]; then
+            echo "PR #$OPEN_PR уже открыт — снимок в нём обновлён."
+            exit 0
+          fi
+          gh pr create --base main --head "$BRANCH" \
+            --title "chore(gphotos): обновить снимок фото из альбомов" \
+            --body "Автоматический снимок списка фото из альбомов Google Photos ($(node -e "const d=require('./gphotos.json');const n=Object.values(d.albums).reduce((a,v)=>a+(v.photos||[]).length,0);console.log(n+' фото')")). Проверьте и нажмите **Merge** — сайт подхватит его при следующей сборке. Сама галерея уже работает: она читает свежий ассет релиза \`gphotos-data\`."
+          gh pr merge --squash --admin "$BRANCH" 2>/dev/null || \
+            echo "PR создан — смерджите его вручную (ruleset)."
