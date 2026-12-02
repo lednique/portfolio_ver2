@@ -46,21 +46,15 @@
         "src": "./assets/uploads/main_100-2lgagqv-ultra-hdr-ultrahdr-mwwt4s5k-56b489.webp",
         "alt": "AI-продакшн — LED Faces 2"
       }
-    ]
+    ],
+    "aiAlbumUrl": ""
   },
   "design": {
     "identityTitle": "Айдентика",
     "identityDescription": "Работа над айдентикой бренда – это превращение абстрактных ценностей компании в мгновенно считываемый визуальный язык.",
     "infographicTitle": "Инфографика",
     "infographicDescription": "Карточки товаров и маркетплейс-инфографика: коммерчески выигрышная подача товара.",
-    "galleries": [
-      {
-        "id": "gal-mx3xb36d-1ch1",
-        "title": "Новая галерея",
-        "description": "Короткое описание галереи",
-        "items": []
-      }
-    ],
+    "galleries": [],
     "latestCase": {
       "banner": "./assets/gfx/bka-banner.jpg",
       "preview": "./assets/gfx/roll.jpg",
@@ -120,8 +114,8 @@
         "alt": "School"
       }
     ],
-    "infographicGallery": [],
-    "infographicAlbumUrl": "https://photos.google.com/share/AF1QipPcxLj1Afde2_vXK4xoMBgav7SEGpAEHR5lonvr-jX8V_F1z1rg78o7DlNHvr-wKg?key=REhJaXR1N0RLcUFlV3FqV3ZwWXEyS0FSaW41Wm9B"
+    "infographicAlbumUrl": "https://photos.google.com/share/AF1QipPcxLj1Afde2_vXK4xoMBgav7SEGpAEHR5lonvr-jX8V_F1z1rg78o7DlNHvr-wKg?key=REhJaXR1N0RLcUFlV3FqV3ZwWXEyS0FSaW41Wm9B",
+    "infographicGallery": []
   },
   "ar": {
     "videos": [
@@ -311,6 +305,9 @@
         "src": "./assets/ai/ph-07.jpg",
         "alt": "AI-модель 08"
       }
-    ]
+    ],
+    "heroAlbumUrl": "",
+    "productAlbumUrl": "",
+    "modelAlbumUrl": ""
   }
 }
