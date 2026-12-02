@@ -80,10 +80,14 @@ export function AlbumGalleryManager({
   const [preview, setPreview] = useState([]);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
+  const [savedHint, setSavedHint] = useState('');
+  const [storedUrl, setStoredUrl] = useState(albumUrl || '');
+  const autoSavedRef = useRef('');
   const dragIdxRef = useRef(null);
 
   useEffect(() => {
     setDraft(albumUrl || '');
+    setStoredUrl(albumUrl || '');
   }, [albumUrl]);
 
   // В режиме «Google Фото» фото берутся только из превью проверки: в данных
@@ -211,18 +215,44 @@ export function AlbumGalleryManager({
     [onNotify]
   );
 
-  // Как только в поле появляется корректная ссылка — сразу показываем, что в
-  // альбоме (и это же состояние переживает сохранение).
+  // Ссылка сохраняется сама: как только в поле оказался корректный адрес,
+  // через полсекунды он уже в данных сайта — кнопку жать не обязательно.
   useEffect(() => {
-    if (!valueIsAlbum) return;
+    if (mode !== 'album') return;
+    const url = (draft || '').trim();
+    if (!url || !isGooglePhotosUrl(url)) return;
+    if (url === storedUrl) return;
+    const timer = window.setTimeout(() => {
+      onAlbumChange?.(url);
+      setStoredUrl(url);
+      autoSavedRef.current = url;
+      setSavedHint('Ссылка сохранена — фото подтягиваются автоматически');
+    }, 500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, mode, storedUrl]);
+
+  // И сразу показываем, что сейчас лежит в альбоме (количество — живьём).
+  useEffect(() => {
+    if (mode !== 'album') return;
     const url = (draft || '').trim();
     if (!url || !isGooglePhotosUrl(url)) return;
     const timer = window.setTimeout(() => {
       checkAlbum(url);
-    }, 400);
+    }, 900);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, valueIsAlbum]);
+  }, [draft, mode]);
+
+  // Очистка поля: ссылка уходит из данных сразу.
+  const handleClearAlbum = () => {
+    setDraft('');
+    setPreview([]);
+    setError('');
+    setSavedHint('');
+    setStoredUrl('');
+    onAlbumChange?.('');
+  };
 
   const handleSaveAlbum = async (e) => {
     e.preventDefault();
@@ -233,6 +263,8 @@ export function AlbumGalleryManager({
     }
     // Сохраняем только ссылку — фото сайт читает из альбома при каждом открытии.
     onAlbumChange?.(url);
+    setStoredUrl(url);
+    setSavedHint(url ? 'Ссылка сохранена — фото подтягиваются автоматически' : '');
     if (!url) {
       setPreview([]);
       return;
@@ -251,7 +283,11 @@ export function AlbumGalleryManager({
           {description && <p className="admin__panel-desc">{description}</p>}
         </div>
         <span className="admin__count-badge">
-          {mode === 'album' ? (albumUrl ? 'Google Фото' : 'ссылка не задана') : `${items.length} фото`}
+          {mode === 'album'
+            ? storedUrl
+              ? `Google Фото · ${preview.length || '…'} фото`
+              : 'ссылка не задана'
+            : `${items.length} фото`}
         </span>
       </div>
 
@@ -322,19 +358,10 @@ export function AlbumGalleryManager({
             }}
           />
           <button type="submit" className="v2-pill-btn v2-pill-btn--lime" disabled={busy || checking}>
-            {busy || checking ? 'Проверяем…' : 'Сохранить ссылку'}
+            {busy || checking ? 'Проверяем…' : 'Сохранить и проверить'}
           </button>
-          {albumUrl && (
-            <button
-              type="button"
-              className="v2-pill-btn"
-              onClick={() => {
-                setDraft('');
-                setPreview([]);
-                setError('');
-                onAlbumChange?.('');
-              }}
-            >
+          {storedUrl && (
+            <button type="button" className="v2-pill-btn" onClick={handleClearAlbum}>
               Убрать ссылку
             </button>
           )}
@@ -364,7 +391,20 @@ export function AlbumGalleryManager({
         </div>
       )}
 
-      {error && <div className="admin__empty admin__empty--error">{error}</div>}
+      {savedHint && !error && (
+        <p className="admin__saved-hint" role="status">
+          ✓ {savedHint}
+          {preview.length ? ` · фото в альбоме сейчас: ${preview.length}` : ''}
+        </p>
+      )}
+
+      {error && (
+        <div className="admin__empty admin__empty--error">
+          {error}
+          <br />
+          Ссылка сохранена — сайт попробует прочитать альбом при открытии страницы.
+        </div>
+      )}
 
       {/* Превью того, что сейчас в альбоме: alt тянется из описаний фото. */}
       {mode === 'album' && shown.length > 0 && (
@@ -383,10 +423,11 @@ export function AlbumGalleryManager({
         </div>
       )}
 
-      {mode === 'album' && albumUrl && !shown.length && !checking && !error && (
+      {mode === 'album' && storedUrl && !shown.length && !checking && !error && (
         <div className="admin__empty">
-          Нажмите «Сохранить ссылку», чтобы проверить альбом. Фото не копируются в сайт — они читаются
-          из альбома при каждом открытии страницы, поэтому новые снимки появляются сами.
+          Ссылка сохранена. Фото не копируются в сайт — они читаются из альбома при каждом открытии
+          страницы, поэтому новые снимки появляются сами. Если здесь пусто, значит браузер не смог
+          открыть альбом: сайт попробует ещё раз при загрузке страницы.
         </div>
       )}
 

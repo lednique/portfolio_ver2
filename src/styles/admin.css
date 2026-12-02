@@ -1246,3 +1246,15 @@
   font-size: 12px;
   color: var(--ink-muted);
 }
+
+/* Подсказка об автосохранении ссылки на альбом Google Фото */
+.admin__saved-hint {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(200, 255, 0, 0.08);
+  border: 1px solid rgba(200, 255, 0, 0.28);
+  color: var(--lime);
+  font-size: 12.5px;
+  line-height: 1.45;
+}

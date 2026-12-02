@@ -1,0 +1,44 @@
+name: Google Photos albums
+
+# Список фото альбомов обновляется сам: раз в 3 часа и по кнопке.
+# В раннере нет CORS-ограничений, поэтому Google Photos отдаёт разметку альбома.
+# Сайт берёт content/gphotos.json как резерв, если браузер не смог открыть альбом.
+
+on:
+  schedule:
+    - cron: '15 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gphotos
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Обновить список фото из альбомов
+        run: node scripts/gphotos-fetch.mjs
+
+      - name: Закоммитить изменения
+        run: |
+          if [ -z "$(git status --porcelain content/gphotos.json)" ]; then
+            echo "Изменений нет"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/gphotos.json
+          git commit -m "chore(gphotos): обновлён список фото из альбомов Google Photos"
+          git push
