@@ -53,6 +53,30 @@ jobs:
       - name: Зависимости
         run: npm ci --no-audit --no-fund >/dev/null 2>&1 || npm install --no-audit --no-fund
 
+      # Диагностика: проверяем сам ключ и хранилище напрямую (Uploadcare не
+      # требует секрета для /base/), чтобы отличить «ключ не тот» от
+      # «файлы залились, но не сохранились».
+      - name: Диагностика Uploadcare
+        if: inputs.mode != 'verify'
+        env:
+          UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
+        run: |
+          echo "Ключ: ${UPLOADCARE_PUBLIC_KEY:0:8}… (длина ${#UPLOADCARE_PUBLIC_KEY})"
+          echo "--- инфо о файле из первого запуска (d7f48d30…) ---"
+          curl -sS --max-time 20 "https://upload.uploadcare.com/info/?pub_key=${UPLOADCARE_PUBLIC_KEY}&file_id=d7f48d30-8883-4dc7-b5bd-c465af1358ea" | head -c 600
+          echo
+          echo "--- CDN HEAD по тому же файлу ---"
+          curl -sS -o /dev/null -D - --max-time 20 "https://ucarecdn.com/d7f48d30-8883-4dc7-b5bd-c465af1358ea/" | head -8
+          echo "--- тестовая заливка 1 файла ---"
+          echo "test" > /tmp/probe.txt
+          curl -sS --max-time 30 -F "UPLOADCARE_PUB_KEY=${UPLOADCARE_PUBLIC_KEY}" \
+               -F "UPLOADCARE_STORE=1" -F "file=@/tmp/probe.txt" \
+               "https://upload.uploadcare.com/base/" | head -c 300
+          echo | tee /tmp/probe.json
+          { echo "Диагностика Uploadcare (${GITHUB_RUN_ID})"; echo '```'; head -40 /tmp/probe.json; echo '```'; } > /tmp/diag.md
+          ISSUE=$(gh issue list --label ucare --state open --json number --jq '.[0].number // empty')
+          [ -n "$ISSUE" ] && gh issue comment "$ISSUE" --body-file /tmp/diag.md || true
+
       - name: План (dry-run)
         if: inputs.mode == 'dry-run'
         env:
