@@ -28,7 +28,15 @@ async function expandShortLink(link, diagnostic = {}) {
   const isAlbum = (value) =>
     /^https?:\/\/(www\.)?photos\.google\.[a-z.]+\/share\/[A-Za-z0-9_-]+/i.test(value);
   try {
-    const { finalUrl, text } = await googleFetch(link);
+    const { finalUrl, text: raw } = await googleFetch(link);
+    // Страница короткой ссылки отдаёт адрес альбома внутри JS: он бывает
+    // экранирован (\/), закодирован (%2F) или как \u002F — раскодируем заранее.
+    const text = raw
+      .replace(/\\\//g, '/')
+      .replace(/\\u002[fF]/g, '/')
+      .replace(/\\u003[aA]/g, ':')
+      .replace(/%3A/gi, ':')
+      .replace(/%2F/gi, '/');
     const candidates = [
       // 1. Каноническая ссылка страницы альбома.
       /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(text)?.[1],
