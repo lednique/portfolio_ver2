@@ -15,12 +15,13 @@ import { fetchAlbumPhotos, isGooglePhotosUrl } from '../data/googlePhotos';
  */
 const cache = new Map();
 
-// Резервный список, который GitHub Actions обновляет сам. Лежит в отдельной
-// ветке gphotos-data (main защищён ruleset'ом), raw-ссылка отдаётся с CORS.
+// Резервный список, который GitHub Actions обновляет сам: ассет релиза
+// gphotos-data (ветки закрыты ruleset'ом, а downloads отдают CORS).
 // Нужен, если браузер не смог открыть альбом напрямую: тогда сайт покажет
 // последний удачный снимок альбома — руками ничего обновлять не нужно.
 const BACKUP_URLS = [
   './content/gphotos.json',
+  'https://github.com/lednique/portfolio_ver2/releases/download/gphotos-data/gphotos.json',
   'https://raw.githubusercontent.com/lednique/portfolio_ver2/gphotos-data/content/gphotos.json',
 ];
 
