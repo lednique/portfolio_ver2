@@ -64,13 +64,40 @@ export async function clearSavedDirectoryHandle() {
   }
 }
 
-// Ссылка на альбом Google Photos для карусели (hero/product/model/…).
-// Список фотографий нигде не хранится: сайт читает альбом на лету.
-function albumFields(raw, prefix, base = {}) {
-  const urlKey = `${prefix}AlbumUrl`;
+// Карусель: ссылка на альбом Google Photos + локальные файлы.
+//
+// Если ссылка задана, фото берутся только из альбома — локальные карточки в
+// данных не держим (иначе «фото сайта» остаются в site-data и на диске, хотя
+// на сайте уже показывается альбом). Всё это идемпотентно: normalizeCms
+// вызывается на каждое изменение в панели.
+function albumGallery(raw, { urlKey, galleryKeys, fallback }) {
+  const url = String(raw?.[urlKey] ?? '').trim();
+  const fromData = galleryKeys
+    .map((key) => (Array.isArray(raw?.[key]) ? raw[key] : null))
+    .find(Boolean);
+  const gallery = fromData || (Array.isArray(fallback) ? fallback : []);
   return {
-    [urlKey]: String(raw?.[urlKey] ?? base?.[urlKey] ?? '').trim(),
+    [urlKey]: url,
+    [galleryKeys[0]]: url ? [] : gallery.filter((item) => item && item.src),
   };
+}
+
+// Кастомные галереи из панели: у каждой свой заголовок, описание и источник.
+function normalizeGalleries(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item) => item && typeof item === 'object')
+    .map((item, index) => {
+      const albumUrl = String(item.albumUrl ?? '').trim();
+      return {
+        ...item,
+        id: item.id || `gal-${index + 1}`,
+        title: typeof item.title === 'string' ? item.title : '',
+        description: typeof item.description === 'string' ? item.description : '',
+        albumUrl,
+        items: albumUrl ? [] : Array.isArray(item.items) ? item.items.filter((it) => it && it.src) : [],
+      };
+    });
 }
 
 export function normalizeCms(raw) {
@@ -83,11 +110,13 @@ export function normalizeCms(raw) {
       menuCards: Array.isArray(raw.home?.menuCards)
         ? raw.home.menuCards.slice(0, MAX_MENU_CARDS)
         : base.home.menuCards,
-      aiGallery: Array.isArray(raw.home?.aiGallery)
-        ? raw.home.aiGallery
-        : base.home.aiGallery,
-      // Ссылка на альбом Google Photos: фотографии читаются из неё на лету.
-      aiAlbumUrl: typeof raw.home?.aiAlbumUrl === 'string' ? raw.home.aiAlbumUrl.trim() : '',
+      // Ссылка на альбом Google Photos: фотографии читаются из неё на лету,
+      // локальные файлы карусели при этом убираем.
+      ...albumGallery(raw.home, {
+        urlKey: 'aiAlbumUrl',
+        galleryKeys: ['aiGallery'],
+        fallback: base.home.aiGallery,
+      }),
     },
     design: {
       identityTitle: raw.design?.identityTitle || 'Айдентика',
@@ -98,33 +127,23 @@ export function normalizeCms(raw) {
       infographicDescription:
         raw.design?.infographicDescription ||
         'Карточки товаров и маркетплейс-инфографика: коммерчески выигрышная подача товара.',
-      galleries: Array.isArray(raw.design?.galleries) ? raw.design.galleries : [],
+      galleries: normalizeGalleries(raw.design?.galleries),
       latestCase: raw.design?.latestCase || base.design.latestCase,
       behanceCases: Array.isArray(raw.design?.behanceCases)
         ? raw.design.behanceCases
         : base.design.behanceCases,
-      identityGallery: Array.isArray(raw.design?.identityGallery)
-        ? raw.design.identityGallery
-        : Array.isArray(raw.design?.identity)
-          ? raw.design.identity
-          : base.design.identityGallery,
       // Ссылка на альбом Google Photos: если она задана, галерея живёт только
-      // на ней — демо-карточки из сборки не подставляем никогда.
-      infographicAlbumUrl:
-        typeof raw.design?.infographicAlbumUrl === 'string'
-          ? raw.design.infographicAlbumUrl.trim()
-          : '',
-      infographicGallery:
-        typeof raw.design?.infographicAlbumUrl === 'string' &&
-        raw.design.infographicAlbumUrl.trim()
-          ? Array.isArray(raw.design?.infographicGallery)
-            ? raw.design.infographicGallery.filter((it) => it && it.src && !it.fromAlbum)
-            : []
-          : Array.isArray(raw.design?.infographicGallery)
-            ? raw.design.infographicGallery
-            : Array.isArray(raw.design?.infographics)
-              ? raw.design.infographics
-              : base.design.infographicGallery,
+      // на ней — локальные карточки не сохраняем и не показываем.
+      ...albumGallery(raw.design, {
+        urlKey: 'identityAlbumUrl',
+        galleryKeys: ['identityGallery', 'identity'],
+        fallback: base.design.identityGallery,
+      }),
+      ...albumGallery(raw.design, {
+        urlKey: 'infographicAlbumUrl',
+        galleryKeys: ['infographicGallery', 'infographics'],
+        fallback: base.design.infographicGallery,
+      }),
     },
     ar: {
       videos: Array.isArray(raw.ar?.videos)
@@ -140,24 +159,22 @@ export function normalizeCms(raw) {
       productDescription: raw.ai?.productDescription || '',
       modelTitle: raw.ai?.modelTitle || 'Нейрофотосессии модели',
       modelDescription: raw.ai?.modelDescription || '',
-      heroGallery: Array.isArray(raw.ai?.heroGallery)
-        ? raw.ai.heroGallery
-        : Array.isArray(raw.ai?.hero)
-          ? raw.ai.hero
-          : base.ai.heroGallery,
-      productGallery: Array.isArray(raw.ai?.productGallery)
-        ? raw.ai.productGallery
-        : Array.isArray(raw.ai?.products)
-          ? raw.ai.products
-          : base.ai.productGallery,
-      modelGallery: Array.isArray(raw.ai?.modelGallery)
-        ? raw.ai.modelGallery
-        : Array.isArray(raw.ai?.models)
-          ? raw.ai.models
-          : base.ai.modelGallery,
-      ...albumFields(raw.ai, 'hero', base.ai),
-      ...albumFields(raw.ai, 'product', base.ai),
-      ...albumFields(raw.ai, 'model', base.ai),
+      // Карусели AI: ссылка на альбом имеет приоритет над локальными файлами.
+      ...albumGallery(raw.ai, {
+        urlKey: 'heroAlbumUrl',
+        galleryKeys: ['heroGallery', 'hero'],
+        fallback: base.ai.heroGallery,
+      }),
+      ...albumGallery(raw.ai, {
+        urlKey: 'productAlbumUrl',
+        galleryKeys: ['productGallery', 'products'],
+        fallback: base.ai.productGallery,
+      }),
+      ...albumGallery(raw.ai, {
+        urlKey: 'modelAlbumUrl',
+        galleryKeys: ['modelGallery', 'models'],
+        fallback: base.ai.modelGallery,
+      }),
     },
   };
 }
