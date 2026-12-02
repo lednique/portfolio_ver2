@@ -657,11 +657,11 @@
   }
 
   if (glReady) {
-    loadTexture('assets/invitation/image-01f1d595ce8c.webp', function (t) {
+    loadTexture('https://ucarecdn.com/17930578-5d53-4240-9fe5-50b1111ee4bd/-/format/auto/', function (t) {
       texFront = t;
       if (!t) useFallback(); else draw();
     });
-    loadTexture('assets/invitation/image-829c1d479c8f.webp', function (t) {
+    loadTexture('https://ucarecdn.com/c9e4834f-00c1-4a7a-aeef-afcb95280d8e/-/format/auto/', function (t) {
       texBack = t;
       if (!t) useFallback(); else draw();
     });
