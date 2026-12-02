@@ -64,20 +64,12 @@ export async function clearSavedDirectoryHandle() {
   }
 }
 
-// Ссылки на альбомы Google Photos и сохранённые списки фото для каруселей:
-// ключом служит поле карусели (hero/product/model/…), префикс — сама карусель.
+// Ссылка на альбом Google Photos для карусели (hero/product/model/…).
+// Список фотографий нигде не хранится: сайт читает альбом на лету.
 function albumFields(raw, prefix, base = {}) {
   const urlKey = `${prefix}AlbumUrl`;
-  const photosKey = `${prefix}AlbumPhotos`;
   return {
-    [urlKey]: typeof base?.[urlKey] === 'string' || typeof raw?.[urlKey] === 'string'
-      ? String(raw?.[urlKey] ?? base?.[urlKey] ?? '').trim()
-      : '',
-    [photosKey]: Array.isArray(raw?.[photosKey])
-      ? raw[photosKey].filter((p) => p && p.src)
-      : Array.isArray(base?.[photosKey])
-        ? base[photosKey]
-        : [],
+    [urlKey]: String(raw?.[urlKey] ?? base?.[urlKey] ?? '').trim(),
   };
 }
 
@@ -94,11 +86,8 @@ export function normalizeCms(raw) {
       aiGallery: Array.isArray(raw.home?.aiGallery)
         ? raw.home.aiGallery
         : base.home.aiGallery,
-      // Ссылка на альбом Google Photos + сохранённый список фото (см. дизайн).
+      // Ссылка на альбом Google Photos: фотографии читаются из неё на лету.
       aiAlbumUrl: typeof raw.home?.aiAlbumUrl === 'string' ? raw.home.aiAlbumUrl.trim() : '',
-      aiAlbumPhotos: Array.isArray(raw.home?.aiAlbumPhotos)
-        ? raw.home.aiAlbumPhotos.filter((p) => p && p.src)
-        : [],
     },
     design: {
       identityTitle: raw.design?.identityTitle || 'Айдентика',
@@ -125,11 +114,6 @@ export function normalizeCms(raw) {
         typeof raw.design?.infographicAlbumUrl === 'string'
           ? raw.design.infographicAlbumUrl.trim()
           : '',
-      // Список фото альбома, сохранённый панелью: на GitHub Pages он отдаётся
-      // сразу, без сетевых запросов к Google.
-      infographicAlbumPhotos: Array.isArray(raw.design?.infographicAlbumPhotos)
-        ? raw.design.infographicAlbumPhotos.filter((p) => p && p.src)
-        : [],
       infographicGallery:
         typeof raw.design?.infographicAlbumUrl === 'string' &&
         raw.design.infographicAlbumUrl.trim()

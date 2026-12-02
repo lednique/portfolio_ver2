@@ -1,34 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchAlbumPhotos, isGooglePhotosUrl } from '../data/googlePhotos';
 
-// Кэш на время жизни вкладки: при переходах между страницами не дёргаем Google
-// повторно, а при «обновить страницу» кэш пересоздаётся.
-const cache = new Map();
-
 /**
- * Фотографии из публичного альбома Google Photos.
+ * Живой список фотографий из публичного альбома Google Photos.
+ *
+ * Ничего не сохраняется в данных сайта: при каждом открытии страницы хук
+ * заново читает альбом, поэтому новые фото появляются сами, а их количество
+ * всегда соответствует альбому. Кэш — только в памяти на время жизни вкладки,
+ * чтобы при переходах по сайту не дёргать прокси повторно.
  *
  * @param {string} link — ссылка на альбом из панели управления.
- * @param {{width?: number, cachedPhotos?: Array}} options
- *   cachedPhotos — список, сохранённый панелью в site-data.json: показываем его
- *   сразу, а сеть дёргаем только если кэша нет или ссылка изменилась.
+ * @param {{width?: number}} options
  * @returns {{photos: Array, status: 'idle'|'loading'|'ready'|'error', reload: Function}}
  */
-export function useGooglePhotosAlbum(link, { width = 1600, cachedPhotos = [] } = {}) {
-  const key = `${String(link || '').trim()}::${width}`;
-  const fallback = Array.isArray(cachedPhotos) ? cachedPhotos : [];
-  const cached = key ? cache.get(key) : null;
+const cache = new Map();
 
+export function useGooglePhotosAlbum(link, { width = 1600 } = {}) {
+  const key = `${String(link || '').trim()}::${width}`;
   const [state, setState] = useState(() => {
-    if (cached) return { photos: cached, status: 'ready' };
-    if (fallback.length) return { photos: fallback, status: 'ready' };
+    const hit = key ? cache.get(key) : null;
+    if (hit) return { photos: hit, status: 'ready' };
     return { photos: [], status: link ? 'loading' : 'idle' };
   });
+  const [attempt, setAttempt] = useState(0);
 
   const reload = useCallback(() => {
     if (key) cache.delete(key);
-    setState((prev) => ({ photos: prev.photos, status: link ? 'loading' : 'idle' }));
-  }, [key, link]);
+    setAttempt((n) => n + 1);
+  }, [key]);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,15 +39,12 @@ export function useGooglePhotosAlbum(link, { width = 1600, cachedPhotos = [] } =
     }
 
     const hit = cache.get(key);
-    if (hit) {
+    if (hit && attempt === 0) {
       setState({ photos: hit, status: 'ready' });
       return undefined;
     }
 
-    // Есть сохранённый панелью список — показываем его, но всё равно пробуем
-    // обновить в фоне: если Google ответит, карточки заменятся на свежие.
-    setState({ photos: fallback, status: fallback.length ? 'ready' : 'loading' });
-
+    setState((prev) => ({ photos: attempt ? prev.photos : [], status: 'loading' }));
     fetchAlbumPhotos(trimmed, { width })
       .then((photos) => {
         if (cancelled) return;
@@ -58,17 +54,16 @@ export function useGooglePhotosAlbum(link, { width = 1600, cachedPhotos = [] } =
       .catch(() => {
         if (cancelled) return;
         setState((prev) =>
-          prev.photos.length ? { photos: prev.photos, status: 'ready' } : { photos: [], status: 'error' }
+          prev.photos.length
+            ? { photos: prev.photos, status: 'ready' }
+            : { photos: [], status: 'error' }
         );
       });
 
     return () => {
       cancelled = true;
     };
-    // fallback намеренно не в зависимостях: он нужен только как стартовое
-    // значение, иначе каждый ре-рендер родителей перезапускал бы загрузку.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, link, width]);
+  }, [key, link, width, attempt]);
 
   return { ...state, reload };
 }

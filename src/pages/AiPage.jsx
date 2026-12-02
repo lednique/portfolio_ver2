@@ -66,18 +66,9 @@ export function AiPage() {
 
   // Карусели могут жить в публичном альбоме Google Photos (ссылка из панели):
   // тогда фото берутся оттуда, иначе — из файлов сайта.
-  const heroAlbum = useGooglePhotosAlbum(cms.ai?.heroAlbumUrl || '', {
-    width: 1600,
-    cachedPhotos: cms.ai?.heroAlbumPhotos,
-  });
-  const productAlbum = useGooglePhotosAlbum(cms.ai?.productAlbumUrl || '', {
-    width: 1600,
-    cachedPhotos: cms.ai?.productAlbumPhotos,
-  });
-  const modelAlbum = useGooglePhotosAlbum(cms.ai?.modelAlbumUrl || '', {
-    width: 1600,
-    cachedPhotos: cms.ai?.modelAlbumPhotos,
-  });
+  const heroAlbum = useGooglePhotosAlbum(cms.ai?.heroAlbumUrl || '', { width: 1600 });
+  const productAlbum = useGooglePhotosAlbum(cms.ai?.productAlbumUrl || '', { width: 1600 });
+  const modelAlbum = useGooglePhotosAlbum(cms.ai?.modelAlbumUrl || '', { width: 1600 });
 
   const albumState = (url, album, files) => ({
     items: url ? album.photos : files || [],
