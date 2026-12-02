@@ -409,7 +409,7 @@ export function FlowCarousel({
             <span className="v2-flow-sketch__card" key={i} />
           ))}
         </div>
-        <span className="v2-flow-sketch__label">{t('Загружаем фотографии из Google Photos…')}</span>
+
       </div>
     );
   }
