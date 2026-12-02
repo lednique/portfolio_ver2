@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchAlbumPhotos, isGooglePhotosUrl } from '../data/googlePhotos';
 
 /**
@@ -25,6 +25,11 @@ const BACKUP_URLS = [
   './gphotos.json',
   './content/gphotos.json',
 ];
+
+// Сколько раз и с каким шагом ждать снимок, которого ещё нет в данных
+// (только что добавленная ссылка на альбом).
+const RETRY_LIMIT = 4;
+const RETRY_DELAY_MS = 7000;
 
 let backupPromise = null;
 function loadBackup() {
@@ -74,6 +79,7 @@ export function useGooglePhotosAlbum(link, { width = 1600 } = {}) {
     return { photos: [], status: link ? 'loading' : 'idle' };
   });
   const [attempt, setAttempt] = useState(0);
+  const retryRef = useRef(null);
 
   const reload = useCallback(() => {
     if (key) cache.delete(key);
@@ -116,18 +122,34 @@ export function useGooglePhotosAlbum(link, { width = 1600 } = {}) {
         if (cancelled) return;
         cache.set(key, photos);
         setState({ photos, status: 'ready' });
+        return;
       } catch {
-        if (cancelled) return;
-        setState((prev) =>
-          prev.photos.length
-            ? { photos: prev.photos, status: 'ready' }
-            : { photos: [], status: 'error' }
-        );
+        // Ниже решаем, показать «не загрузились» или подождать.
       }
+      if (cancelled) return;
+
+      // 3. Ссылка только что добавлена: снимок пересобирается в Actions сразу
+      //    после сохранения данных сайта. Даём ему время (до ~30 секунд),
+      //    не показывая преждевременную ошибку.
+      if (attempt < RETRY_LIMIT) {
+        // Снимок мог пересобраться — читаем файлы заново, без старого кэша.
+        backupPromise = null;
+        retryRef.current = window.setTimeout(() => {
+          if (!cancelled) setAttempt((n) => n + 1);
+        }, RETRY_DELAY_MS);
+        setState((prev) =>
+          prev.photos.length ? { photos: prev.photos, status: 'ready' } : { photos: [], status: 'loading' }
+        );
+        return;
+      }
+      setState((prev) =>
+        prev.photos.length ? { photos: prev.photos, status: 'ready' } : { photos: [], status: 'error' }
+      );
     })();
 
     return () => {
       cancelled = true;
+      if (retryRef.current) window.clearTimeout(retryRef.current);
     };
   }, [key, link, width, attempt]);
 

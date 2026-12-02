@@ -66,6 +66,14 @@ export function DesignPage() {
   const [lightboxItem, setLightboxItem] = useState(null);
   const heroRef = useSubHeroMotion();
 
+  // «Айдентика» тоже может жить в альбоме Google Photos (ссылка из панели).
+  // Если ссылка задана, локальные файлы не показываем — только альбом.
+  const identityAlbumUrl = cms.design?.identityAlbumUrl || '';
+  const identityAlbum = useGooglePhotosAlbum(identityAlbumUrl, { width: 1600 });
+  const identityItems = identityAlbumUrl
+    ? identityAlbum.photos
+    : cms.design.identityGallery || [];
+
   // Галерея «Инфографика» живёт в публичном альбоме Google Photos: ссылка
   // задаётся в панели управления, фотографии и подписи берутся из альбома.
   const albumUrl = cms.design?.infographicAlbumUrl || '';
@@ -281,9 +289,12 @@ export function DesignPage() {
         </div>
 
         <FlowCarousel
-          items={cms.design.identityGallery}
+          items={identityItems}
           variant="card"
           ariaLabel="Галерея айдентики"
+          loading={Boolean(identityAlbumUrl) && identityAlbum.status === 'loading'}
+          failed={Boolean(identityAlbumUrl) && identityAlbum.status === 'error'}
+          errorHint={albumError}
         />
       </section>
 

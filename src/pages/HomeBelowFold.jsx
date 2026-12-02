@@ -575,8 +575,10 @@ function AiSection() {
   const aiAlbum = useGooglePhotosAlbum(cms.home?.aiAlbumUrl || '', { width: 1400 });
   const albumSlides = cms.home?.aiAlbumUrl ? aiAlbum.photos : null;
 
-  const slides = albumSlides?.length
-    ? albumSlides
+  // Если выбрана ссылка на альбом, локальные файлы не подставляем: пока альбом
+  // не загрузился, карусель просто пустая (скелетон), без старых карточек.
+  const slides = cms.home?.aiAlbumUrl
+    ? albumSlides || []
     : cms.home.aiGallery?.length
     ? cms.home.aiGallery
     : [
@@ -587,7 +589,8 @@ function AiSection() {
         },
       ];
   const total = slides.length;
-  const safeStep = step % total;
+  const safeStep = total ? step % total : 0;
+  const albumLoading = Boolean(cms.home?.aiAlbumUrl) && !total && aiAlbum.status === 'loading';
 
   useEffect(() => {
     // matchMedia вместо resize: событие приходит только при фактической смене
@@ -650,6 +653,7 @@ function AiSection() {
           data-step={safeStep}
           aria-hidden="true"
         >
+          {albumLoading && <span className="ai__slide-skeleton" />}
           {slides.map((item, idx) => {
             const src = resolveUrl(item.src);
             const isCurrent = idx === safeStep;

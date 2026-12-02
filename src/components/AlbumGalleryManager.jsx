@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { uid } from '../data/cmsStore';
 import {
-  deleteLegacyCards,
   fetchAlbumPhotos,
   isGooglePhotosUrl,
   isShortGooglePhotosUrl,
@@ -103,6 +102,37 @@ export function AlbumGalleryManager({
       onChange?.(next);
     },
     [mode, onChange]
+  );
+
+  // Переход на «Ссылка на Google Фото»: файлы сайта из этой карусели больше не
+  // нужны — убираем их из данных и удаляем сами файлы из assets/uploads.
+  // Ссылка при этом сохраняется в данных сразу, чтобы ничего не потерялось.
+  const switchToAlbum = useCallback(
+    async (url) => {
+      const trimmed = String(url || '').trim();
+      if (trimmed) onAlbumChange?.(trimmed);
+      if (!items.length) return;
+      const leftover = items.filter((item) => item?.src);
+      onChange?.([]);
+      let removed = 0;
+      for (const item of leftover) {
+        if (!item.src.startsWith('./assets/uploads/')) continue;
+        try {
+          await deleteMedia?.(item.src);
+          removed += 1;
+        } catch {
+          // файла может уже не быть — это не ошибка
+        }
+      }
+      if (leftover.length) {
+        onNotify?.(
+          removed
+            ? `Файлы сайта убраны: ${removed} файл(ов) удалено из assets/uploads`
+            : 'Файлы сайта убраны из этой карусели'
+        );
+      }
+    },
+    [items, onAlbumChange, onChange, deleteMedia, onNotify]
   );
 
   const handleDrop = (targetIdx) => {
@@ -218,31 +248,31 @@ export function AlbumGalleryManager({
   // Ссылка сохраняется сама: как только в поле оказался корректный адрес,
   // через полсекунды он уже в данных сайта — кнопку жать не обязательно.
   useEffect(() => {
-    if (mode !== 'album') return;
     const url = (draft || '').trim();
     if (!url || !isGooglePhotosUrl(url)) return;
     if (url === storedUrl) return;
     const timer = window.setTimeout(() => {
-      onAlbumChange?.(url);
+      // Ссылку можно вставить в любое поле — режим переключится сам,
+      // а файлы сайта этой карусели перестанут использоваться и удалятся.
+      setMode('album');
+      switchToAlbum(url);
       setStoredUrl(url);
       autoSavedRef.current = url;
       setSavedHint('Ссылка сохранена — фото подтягиваются автоматически');
-    }, 500);
+    }, 600);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, mode, storedUrl]);
+  }, [draft, storedUrl]);
 
-  // И сразу показываем, что сейчас лежит в альбоме (количество — живьём).
+  // В режиме альбома количество фото всегда читаем заново — состав альбома
+  // мог измениться с прошлого открытия панели.
   useEffect(() => {
     if (mode !== 'album') return;
-    const url = (draft || '').trim();
+    const url = (storedUrl || '').trim();
     if (!url || !isGooglePhotosUrl(url)) return;
-    const timer = window.setTimeout(() => {
-      checkAlbum(url);
-    }, 900);
-    return () => window.clearTimeout(timer);
+    checkAlbum(url);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, mode]);
+  }, [mode, storedUrl]);
 
   // Очистка поля: ссылка уходит из данных сразу.
   const handleClearAlbum = () => {
@@ -262,7 +292,9 @@ export function AlbumGalleryManager({
       return;
     }
     // Сохраняем только ссылку — фото сайт читает из альбома при каждом открытии.
-    onAlbumChange?.(url);
+    // Файлы сайта из этой карусели убираем: источник теперь один — альбом.
+    if (url) await switchToAlbum(url);
+    else onAlbumChange?.('');
     setStoredUrl(url);
     setSavedHint(url ? 'Ссылка сохранена — фото подтягиваются автоматически' : '');
     if (!url) {
@@ -338,7 +370,12 @@ export function AlbumGalleryManager({
           onClick={() => {
             setMode('album');
             const url = (draft || '').trim();
-            if (url && isGooglePhotosUrl(url)) checkAlbum(url);
+            const saved = storedUrl || (isGooglePhotosUrl(url) ? url : '');
+            if (saved) {
+              // Фото сайта из этой карусели больше не используются.
+              switchToAlbum(saved);
+              if (isGooglePhotosUrl(url)) checkAlbum(url);
+            }
           }}
         >
           Ссылка на Google Фото
@@ -426,8 +463,11 @@ export function AlbumGalleryManager({
       {mode === 'album' && storedUrl && !shown.length && !checking && !error && (
         <div className="admin__empty">
           Ссылка сохранена. Фото не копируются в сайт — они читаются из альбома при каждом открытии
-          страницы, поэтому новые снимки появляются сами. Если здесь пусто, значит браузер не смог
-          открыть альбом: сайт попробует ещё раз при загрузке страницы.
+          страницы, поэтому новые снимки появляются сами. {items.length > 0 && (
+            <button type="button" className="v2-pill-btn" onClick={() => switchToAlbum(storedUrl)}>
+              Удалить файлы сайта ({items.length})
+            </button>
+          )}
         </div>
       )}
 

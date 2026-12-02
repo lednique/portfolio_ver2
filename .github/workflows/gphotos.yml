@@ -12,6 +12,12 @@ on:
   schedule:
     - cron: '15 */3 * * *'
   workflow_dispatch:
+  # Новая ссылка на альбом появляется в данных сайта — собираем снимок сразу,
+  # чтобы фотографии не ждали трёхчасового расписания.
+  push:
+    branches: [main]
+    paths:
+      - content/site-data.json
 
 permissions:
   contents: write
