@@ -138,7 +138,9 @@ export function useGooglePhotosAlbum(link, { width = 1600 } = {}) {
           if (!cancelled) setAttempt((n) => n + 1);
         }, RETRY_DELAY_MS);
         setState((prev) =>
-          prev.photos.length ? { photos: prev.photos, status: 'ready' } : { photos: [], status: 'loading' }
+          prev.photos.length
+            ? { photos: prev.photos, status: 'ready' }
+            : { photos: [], status: 'loading' }
         );
         return;
       }
