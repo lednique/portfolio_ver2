@@ -36,6 +36,15 @@ if (fs.existsSync(distAssetsDir)) {
   }
 }
 
+// Данные Google Photos кладём рядом с index.html: страница читает их локально,
+// без CORS и прокси. Файл обновляется workflow'ом (content/gphotos.json).
+{
+  const gphotos = path.join(root, 'content', 'gphotos.json');
+  if (fs.existsSync(gphotos)) {
+    fs.copyFileSync(gphotos, path.join(root, 'gphotos.json'));
+  }
+}
+
 // Copy built app.html -> root index.html
 fs.copyFileSync(path.join(distDir, 'app.html'), path.join(root, 'index.html'));
 

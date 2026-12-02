@@ -47,19 +47,32 @@ jobs:
           echo "--- git status ---"
           git status --short content/gphotos.json || true
 
-      - name: Опубликовать данные (release gphotos-data)
+      - name: Опубликовать данные
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Ветки защищены ruleset'ом (запрещены push и force-push), поэтому
-          # данные публикуем как ассет релиза: у downloads CORS открыт, а файл
-          # можно пересоздавать сколько угодно.
+          # 1) Ассет релиза: у downloads открыт CORS, файл перезаписывается.
           TAG=gphotos-data
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Google Photos data" \
               --notes "Автоматический снимок списка фото из альбомов Google Photos." >/dev/null
           fi
-          gh release delete-asset "$TAG" gphotos.json -y >/dev/null 2>&1 || true
-          gh release upload "$TAG" content/gphotos.json --clobber
-          echo "Опубликовано: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/gphotos.json"
+          gh release upload "$TAG" content/gphotos.json content/gphotos.json --clobber \
+            || gh release upload "$TAG" content/gphotos.json --clobber
+          echo "Релиз: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/gphotos.json"
+
+          # 2) Ветка gphotos-data: ruleset её блокирует для бота, поэтому пробуем
+          #    обычный push и не считаем ошибкой, если не выйдет.
+          cp content/gphotos.json /tmp/gphotos.json
+          if git fetch origin gphotos-data; then
+            git checkout -B gphotos-data origin/gphotos-data
+          else
+            git checkout -B gphotos-data
+          fi
+          cp /tmp/gphotos.json content/gphotos.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/gphotos.json
+          git commit -m "chore(gphotos): обновлён список фото из альбомов Google Photos" || true
+          git push origin gphotos-data || echo "ветка защищена — сайт возьмёт данные из релиза"
