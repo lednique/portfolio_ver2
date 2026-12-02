@@ -45,8 +45,93 @@ if (fs.existsSync(distAssetsDir)) {
   }
 }
 
-// Copy built app.html -> root index.html
-fs.copyFileSync(path.join(distDir, 'app.html'), path.join(root, 'index.html'));
+// --- Preserve: пользовательские правки в корневом index.html -----------------
+// Раньше index.html перезаписывался сборкой целиком, и ручные правки владельца
+// (метатеги, скрипт темы/языка) терялись. Теперь содержимое <head> из текущего
+// index.html переносится в свежую сборку, а ссылки на бандлы берутся из dist:
+// их хеши меняются на каждой сборке.
+const CONFLICT_RE = /^(<{7}|={7}|>{7})(\s|$)/m;
+
+// Разбираем <head> на узлы верхнего уровня: так многострочные инлайн-скрипты
+// переносятся целиком и не дублируются.
+const HEAD_NODE_RE =
+  /<(script|style|link|meta|title)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>|>)/gi;
+
+function headNodes(head) {
+  const nodes = [];
+  for (const match of head.matchAll(HEAD_NODE_RE)) {
+    const raw = match[0];
+    const tag = match[1].toLowerCase();
+    const body = raw.replace(/^<[^>]*>/, '').replace(/<\/[a-z]+>$/, '').trim();
+    const attr = (name) => new RegExp(`\\b${name}=["']([^"']*)["']`, 'i').exec(raw)?.[1] || '';
+    let key;
+    if (tag === 'title') key = 'title';
+    else if (tag === 'script') key = attr('src') ? `script:${attr('src')}` : `script:${body}`;
+    else if (tag === 'style') key = `style:${body}`;
+    else if (tag === 'link') key = `link:${attr('rel')}:${attr('href')}`;
+    else key = `meta:${attr('name') || attr('property') || attr('http-equiv') || body}`;
+    nodes.push({ raw: raw.trim(), tag, key });
+  }
+  return nodes;
+}
+
+// Строки самой сборки (скрипт входа, preload/modulepreload, стили бандла).
+function isBuildNode(node, html) {
+  if (node.tag === 'script' && /\bsrc=["'][^"']*assets\//.test(node.raw)) return true;
+  if (node.tag === 'link' && /\bhref=["'][^"']*assets\//.test(node.raw)) return true;
+  // Инлайн-скрипт из шаблона Vite (в dist/app.html его нет) — не дублируем.
+  return false;
+}
+
+function readExistingIndex() {
+  const file = path.join(root, 'index.html');
+  if (!fs.existsSync(file)) return '';
+  const html = fs.readFileSync(file, 'utf8');
+  if (CONFLICT_RE.test(html)) {
+    // Файл с маркерами конфликта сборку не подменит, а сайт сломал бы.
+    console.warn('index.html содержит маркеры конфликта git — берём версию из сборки.');
+    return '';
+  }
+  return html;
+}
+
+function transferHead(existing, built) {
+  if (!existing) return built;
+  const headRe = /<head>([\s\S]*?)<\/head>/i;
+  const oldHead = headRe.exec(existing)?.[1];
+  const newHead = headRe.exec(built)?.[1];
+  if (!oldHead || !newHead) return built;
+
+  const builtKeys = new Set(headNodes(newHead).map((node) => node.key));
+  const kept = headNodes(oldHead)
+    // Ссылки на бандлы всегда берём из свежей сборки.
+    .filter((node) => !isBuildNode(node, existing))
+    // Дубли не переносим: свежая версия из dist важнее.
+    .filter((node) => !builtKeys.has(node.key))
+    // Страховка от неразрешённых конфликтов, попавших внутрь узла.
+    .filter((node) => !CONFLICT_RE.test(node.raw))
+    .map((node) => {
+      const raw = /\n/.test(node.raw) ? node.raw : node.raw.replace(/\s+/g, ' ').trim();
+      return raw
+        .split('\n')
+        .map((line, i) => (i === 0 ? `    ${line}` : line))
+        .join('\n');
+    })
+    .join('\n');
+
+  // Многострочные инлайн-скрипты сохраняем как есть, остальные узлы — одной
+  // строкой, чтобы вёрстка <head> оставалась читаемой.
+  return built.replace(headRe, `<head>\n${kept}\n${newHead.trim()}\n  </head>`);
+}
+
+// Copy built app.html -> root index.html (с сохранением правок в <head>)
+const existingIndex = readExistingIndex();
+const builtHtml = fs.readFileSync(path.join(distDir, 'app.html'), 'utf8');
+const finalHtml = transferHead(existingIndex, builtHtml);
+if (CONFLICT_RE.test(finalHtml)) {
+  throw new Error('Сборка index.html содержит маркеры конфликта git — релиз остановлен.');
+}
+fs.writeFileSync(path.join(root, 'index.html'), finalHtml);
 
 // --- Prune: в корне должна остаться только актуальная сборка ----------------
 {

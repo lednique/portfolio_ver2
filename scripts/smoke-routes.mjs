@@ -7,10 +7,48 @@
  *
  * Run: npm run smoke
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { build } from 'vite';
 
 const ROUTES = ['/', '/design', '/ai', '/ar', '/resume', '/admin'];
+
+/**
+ * Проверяет собранный index.html: скрипт входа и все preload-ассеты должны
+ * существовать, а маркеров конфликта git в нём быть не должно. Именно из-за
+ * такого файла сайт однажды показал «The object can not be found here.».
+ */
+function checkBuiltIndex() {
+  const root = process.cwd();
+  const file = path.join(root, 'index.html');
+  if (!fs.existsSync(file)) return ['index.html не найден — нечего публиковать'];
+
+  const html = fs.readFileSync(file, 'utf8');
+  const problems = [];
+
+  if (/^(<{7}|={7}|>{7})(\s|$)/m.test(html)) {
+    problems.push('index.html содержит маркеры конфликта git');
+  }
+
+  const refs = [...html.matchAll(/(?:src|href)="\.?\/?(assets\/[A-Za-z0-9._-]+)"/g)].map((m) => m[1]);
+  for (const ref of new Set(refs)) {
+    if (!fs.existsSync(path.join(root, ref))) problems.push(`нет файла сборки: ${ref}`);
+  }
+
+  const entry = /\.\/assets\/(app-[A-Za-z0-9_-]+\.js)/.exec(html)?.[1];
+  if (!entry) problems.push('в index.html нет скрипта входа приложения');
+
+  if (fs.existsSync(path.join(root, 'dist', 'app.html'))) {
+    const built = fs.readFileSync(path.join(root, 'dist', 'app.html'), 'utf8');
+    const builtEntry = /\.\/assets\/(app-[A-Za-z0-9_-]+\.js)/.exec(built)?.[1];
+    if (entry && builtEntry && entry !== builtEntry) {
+      problems.push(`index.html ссылается на ${entry}, а сборка собрала ${builtEntry}`);
+    }
+  }
+
+  return problems;
+}
 
 async function bundle() {
   await build({
@@ -160,6 +198,12 @@ async function main() {
         : [`hash corrupted: ${hashBefore} -> ${hashAfter}`]
       : ['anchor link not found'],
   });
+
+  // Корневой index.html важнее самих роутов: если он битый, сайт не откроется.
+  const indexProblems = checkBuiltIndex();
+  out('\n=== index.html ===');
+  out(indexProblems.length ? indexProblems.map((p) => `FAIL  ${p}`).join('\n') : ' ok   index.html ссылается на актуальную сборку');
+  for (const p of indexProblems) errors.push(p);
 
   out('\n=== route smoke ===');
   for (const row of report) {
