@@ -15,11 +15,12 @@ import { fetchAlbumPhotos, isGooglePhotosUrl } from '../data/googlePhotos';
  */
 const cache = new Map();
 
-// Снимки альбома, которые GitHub Actions обновляет сам (каждые 3 часа).
-// Порядок: сначала свежий ассет релиза gphotos-data, затем копия из сборки —
-// она лежит рядом с index.html и сработает даже без интернета к GitHub.
-// Браузер сам страницу Google Photos открыть не может, поэтому именно эти
-// файлы и показывают галерею; руками ничего обновлять не нужно.
+// Снимки альбомов, которые GitHub Actions обновляет сам: ассет релиза
+// gphotos-data и копия в сборке (лежит рядом с index.html). Браузер не может
+// открыть саму страницу Google Photos, поэтому фотографии берутся из этих
+// файлов. Читаем ВСЕ источники параллельно и берём самый свежий: раньше
+// порядок был «первый ответивший», и устаревшая копия из репозитория
+// перекрывала свежий релиз.
 const BACKUP_URLS = [
   'https://github.com/lednique/portfolio_ver2/releases/download/gphotos-data/gphotos.json',
   './gphotos.json',
@@ -32,21 +33,39 @@ const RETRY_LIMIT = 4;
 const RETRY_DELAY_MS = 7000;
 
 let backupPromise = null;
+
+/** Один источник снимка: JSON или null. */
+async function readSnapshot(url) {
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && typeof data === 'object' && data.albums ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Снимок, в котором есть нужный альбом, с самым свежим updatedAt. */
 function loadBackup() {
   if (!backupPromise) {
-    backupPromise = (async () => {
-      for (const url of BACKUP_URLS) {
-        try {
-          const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) continue;
-          const data = await res.json();
-          if (data && typeof data === 'object') return data;
-        } catch {
-          // Пробуем следующий источник
+    backupPromise = Promise.all(BACKUP_URLS.map(readSnapshot)).then((list) => {
+      const usable = list.filter(Boolean);
+      usable.sort(
+        (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
+      );
+      // Несколько файлов склеиваем: в старом может быть альбом, которого нет
+      // в свежем (например, ссылку только что добавили).
+      const albums = {};
+      for (const snapshot of usable) {
+        for (const [url, entry] of Object.entries(snapshot.albums || {})) {
+          const known = albums[url];
+          const fresh = !known || new Date(entry?.updatedAt || 0) > new Date(known?.updatedAt || 0);
+          if (fresh) albums[url] = entry;
         }
       }
-      return null;
-    })();
+      return { updatedAt: usable[0]?.updatedAt || '', albums };
+    });
   }
   return backupPromise;
 }

@@ -25,7 +25,6 @@
         "image": "./assets/figma/4b11d.png"
       }
     ],
-    "aiAlbumUrl": "",
     "aiGallery": [
       {
         "id": "home-ai-1",
@@ -47,7 +46,8 @@
         "src": "./assets/uploads/main_100-2lgagqv-ultra-hdr-ultrahdr-mwwt4s5k-56b489.webp",
         "alt": "AI-продакшн — LED Faces 2"
       }
-    ]
+    ],
+    "aiAlbumUrl": ""
   },
   "design": {
     "identityTitle": "Айдентика",
@@ -77,10 +77,10 @@
         "embedCode": "<iframe src=\"https://www.behance.net/embed/project/256638775?ilo0=1\" height=\"316\" width=\"404\" allowfullscreen lazyload frameborder=\"0\" allow=\"clipboard-write\" refererPolicy=\"strict-origin-when-cross-origin\"></iframe>"
       }
     ],
-    "identityAlbumUrl": "https://photos.google.com/share/AF1QipOWpH6de5ky2JxU1dPDXtMNDQxoJCln_mEvqblZ32mlUvFkVgenQbSMJguqMa7zZw?key=UFRpbWxrRXp6UzZvT1lBX3lUS01VMnpaWklSNUtB",
     "identityGallery": [],
     "infographicAlbumUrl": "https://photos.google.com/share/AF1QipPcxLj1Afde2_vXK4xoMBgav7SEGpAEHR5lonvr-jX8V_F1z1rg78o7DlNHvr-wKg?key=REhJaXR1N0RLcUFlV3FqV3ZwWXEyS0FSaW41Wm9B",
-    "infographicGallery": []
+    "infographicGallery": [],
+    "identityAlbumUrl": "https://photos.google.com/share/AF1QipOWpH6de5ky2JxU1dPDXtMNDQxoJCln_mEvqblZ32mlUvFkVgenQbSMJguqMa7zZw?key=UFRpbWxrRXp6UzZvT1lBX3lUS01VMnpaWklSNUtB"
   },
   "ar": {
     "videos": [
@@ -165,7 +165,6 @@
     "productDescription": "",
     "modelTitle": "Нейрофотосессии модели",
     "modelDescription": "",
-    "heroAlbumUrl": "",
     "heroGallery": [
       {
         "id": "ai-h-1",
@@ -198,7 +197,6 @@
         "alt": "Мех"
       }
     ],
-    "productAlbumUrl": "",
     "productGallery": [
       {
         "id": "ai-p-1",
@@ -231,7 +229,6 @@
         "alt": "Wakuku"
       }
     ],
-    "modelAlbumUrl": "",
     "modelGallery": [
       {
         "id": "ai-m-1",
@@ -273,6 +270,9 @@
         "src": "./assets/ai/ph-07.jpg",
         "alt": "AI-модель 08"
       }
-    ]
+    ],
+    "heroAlbumUrl": "",
+    "productAlbumUrl": "",
+    "modelAlbumUrl": ""
   }
 }
