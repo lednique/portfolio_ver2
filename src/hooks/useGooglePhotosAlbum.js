@@ -21,12 +21,6 @@ const cache = new Map();
 // Браузер сам страницу Google Photos открыть не может, поэтому именно эти
 // файлы и показывают галерею; руками ничего обновлять не нужно.
 const BACKUP_URLS = [
-<<<<<<< HEAD
-=======
-  // Копия из сборки: лежит рядом с index.html, читается без CORS и мгновенно.
-  './gphotos.json',
-  './content/gphotos.json',
->>>>>>> origin/main
   'https://github.com/lednique/portfolio_ver2/releases/download/gphotos-data/gphotos.json',
   './gphotos.json',
   './content/gphotos.json',
