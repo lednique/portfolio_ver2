@@ -47,24 +47,19 @@ jobs:
           echo "--- git status ---"
           git status --short content/gphotos.json || true
 
-      - name: Опубликовать данные в ветку gphotos-data
+      - name: Опубликовать данные (release gphotos-data)
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # В main пушить нельзя (ruleset), а force-push запрещён на всех ветках,
-          # поэтому обновляем ветку данных fast-forward коммитом поверх неё самой.
-          cp content/gphotos.json /tmp/gphotos.json
-          if git fetch origin gphotos-data; then
-            git checkout -B gphotos-data origin/gphotos-data
-          else
-            git checkout -B gphotos-data
+          # Ветки защищены ruleset'ом (запрещены push и force-push), поэтому
+          # данные публикуем как ассет релиза: у downloads CORS открыт, а файл
+          # можно пересоздавать сколько угодно.
+          TAG=gphotos-data
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Google Photos data" \
+              --notes "Автоматический снимок списка фото из альбомов Google Photos." >/dev/null
           fi
-          cp /tmp/gphotos.json content/gphotos.json
-          if [ -z "$(git status --porcelain content/gphotos.json)" ]; then
-            echo "Данные не изменились"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content/gphotos.json
-          git commit -m "chore(gphotos): обновлён список фото из альбомов Google Photos"
-          git push origin gphotos-data || echo "PUSH FAILED: $?"
+          gh release delete-asset "$TAG" gphotos.json -y >/dev/null 2>&1 || true
+          gh release upload "$TAG" content/gphotos.json --clobber
+          echo "Опубликовано: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/gphotos.json"
