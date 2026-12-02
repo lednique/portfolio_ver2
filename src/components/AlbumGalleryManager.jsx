@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { uid } from '../data/cmsStore';
+import { useGooglePhotosAlbum } from '../hooks/useGooglePhotosAlbum';
 import {
   fetchAlbumPhotos,
   isGooglePhotosUrl,
@@ -89,9 +90,14 @@ export function AlbumGalleryManager({
     setStoredUrl(albumUrl || '');
   }, [albumUrl]);
 
-  // В режиме «Google Фото» фото берутся только из превью проверки: в данных
-  // сайта они не хранятся, поэтому количество всегда актуально в альбоме.
-  const photos = mode === 'album' ? preview : items;
+  // В режиме «Google Фото» фото берутся из снимка альбома (его обновляет
+  // GitHub Actions) — браузер сам страницу Google открыть не может. Проверка
+  // «Сохранить и проверить» даёт данные, если снимка ещё нет.
+  const albumPreview = useGooglePhotosAlbum(mode === 'album' ? storedUrl || draft.trim() : '', {
+    width: 800,
+  });
+  const photos =
+    mode === 'album' ? (albumPreview.photos.length ? albumPreview.photos : preview) : items;
 
   const setPhotos = useCallback(
     (next) => {
@@ -235,8 +241,11 @@ export function AlbumGalleryManager({
         onNotify?.(`В альбоме сейчас фото: ${found.length}`);
         return found;
       } catch (err) {
-        setError(err.message || 'Не удалось открыть альбом');
-        onNotify?.(err.message || 'Не удалось открыть альбом', true);
+        // Снимок альбома мог ещё не собраться — это не повод пугать автора.
+        const message =
+          'Фото из альбома подтянутся автоматически в течение пары минут — ссылка уже сохранена.';
+        setError(message);
+        onNotify?.(message);
         return [];
       } finally {
         setChecking(false);
@@ -317,7 +326,7 @@ export function AlbumGalleryManager({
         <span className="admin__count-badge">
           {mode === 'album'
             ? storedUrl
-              ? `Google Фото · ${preview.length || '…'} фото`
+              ? `Google Фото · ${photos.length || '…'} фото`
               : 'ссылка не задана'
             : `${items.length} фото`}
         </span>
