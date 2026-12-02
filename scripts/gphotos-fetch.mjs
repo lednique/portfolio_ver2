@@ -46,49 +46,28 @@ function decodeEntities(text) {
     .trim();
 }
 
-/** Та же логика, что в src/data/googlePhotos.js — плитки «id + CDN + alt». */
+/** Та же логика, что в src/data/googlePhotos.js: все CDN-ссылки + alt по порядку. */
 function extractPhotos(html, width = 1600) {
-  const tags = [
-    ...html.matchAll(/\/photo\/(AF1Qip[A-Za-z0-9_-]{10,})/g),
-    ...html.matchAll(/data-photo-id="(AF1Qip[A-Za-z0-9_-]{10,})"/g),
-    ...html.matchAll(/(https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]{20,})/g),
-    ...html.matchAll(/alt="([^"]{2,300})"/g),
-  ].map((match) => ({
-    at: match.index,
-    value: match[1],
-    kind: match[0].startsWith('https://')
-      ? 'cdn'
-      : match[0].startsWith('alt=')
-        ? 'alt'
-        : 'id',
+  const cdnBases = [];
+  const seenBase = new Set();
+  for (const m of html.matchAll(/https:\/\/lh3\.googleusercontent\.com\/pw\/([A-Za-z0-9_-]{20,})/g)) {
+    const base = m[0];
+    if (seenBase.has(base)) continue;
+    seenBase.add(base);
+    cdnBases.push(base);
+  }
+
+  const alts = [];
+  for (const m of html.matchAll(/alt="([^"]{2,300})"/g)) {
+    const value = decodeEntities(m[1]);
+    if (value && !/^(фото|photo|image|изображение)$/i.test(value)) alts.push(value);
+  }
+
+  return cdnBases.map((base, index) => ({
+    id: base,
+    src: `${base}=w${Math.round(width)}`,
+    alt: alts[index] || '',
   }));
-
-  tags.sort((a, b) => a.at - b.at);
-
-  const groups = [];
-  let current = null;
-  for (const tag of tags) {
-    if (tag.kind === 'id') {
-      if (current && (current.id || current.src)) groups.push(current);
-      current = { id: tag.value, src: '', alt: '' };
-      continue;
-    }
-    if (!current) current = { id: '', src: '', alt: '' };
-    if (tag.kind === 'cdn' && !current.src) current.src = tag.value;
-    else if (tag.kind === 'alt' && !current.alt) current.alt = decodeEntities(tag.value);
-  }
-  if (current && (current.id || current.src)) groups.push(current);
-
-  const photos = [];
-  const seen = new Set();
-  for (const group of groups) {
-    if (!group.src) continue;
-    const src = `${String(group.src).split('=')[0]}=w${width}`;
-    if (seen.has(src)) continue;
-    seen.add(src);
-    photos.push({ id: group.id || src, src, alt: group.alt || '' });
-  }
-  return photos;
 }
 
 async function fetchAlbum(url, diagnostic = {}) {
@@ -109,6 +88,8 @@ async function fetchAlbum(url, diagnostic = {}) {
   diagnostic.bytes = html.length;
   diagnostic.hasPhotoId = /AF1Qip/.test(html);
   diagnostic.hasCdn = /lh3\.googleusercontent/.test(html);
+  diagnostic.cdnHits = (html.match(/https:\/\/lh3\.googleusercontent\.com\/pw\//g) || []).length;
+  diagnostic.photoIdHits = (html.match(/AF1Qip/g) || []).length;
   const photos = extractPhotos(html);
   if (!photos.length) throw new Error('фото в разметке не найдено');
   return photos;

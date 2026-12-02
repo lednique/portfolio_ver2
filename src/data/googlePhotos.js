@@ -68,52 +68,43 @@ function decodeEntities(text) {
  */
 export function extractPhotos(raw, width = 1600) {
   const text = String(raw || '');
-  const tokens = [];
 
-  for (const m of text.matchAll(/\/photo\/(AF1Qip[A-Za-z0-9_-]{10,})/g)) {
-    tokens.push({ at: m.index, kind: 'id', value: m[1] });
+  // 1) Все ссылки CDN в порядке документа (дедуп по «базе» до =w…).
+  const cdnBases = [];
+  const seenBase = new Set();
+  for (const m of text.matchAll(/https:\/\/lh3\.googleusercontent\.com\/pw\/([A-Za-z0-9_-]{20,})/g)) {
+    const base = m[0];
+    if (seenBase.has(base)) continue;
+    seenBase.add(base);
+    cdnBases.push(base);
   }
-  for (const m of text.matchAll(/data-photo-id="(AF1Qip[A-Za-z0-9_-]{10,})"/g)) {
-    tokens.push({ at: m.index, kind: 'id', value: m[1] });
-  }
-  for (const m of text.matchAll(/(https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]{20,})/g)) {
-    tokens.push({ at: m.index, kind: 'cdn', value: m[1] });
-  }
+
+  // 2) Подписи из alt — в том же порядке, что и плитки.
+  const alts = [];
   for (const m of text.matchAll(/alt="([^"]{2,300})"/g)) {
-    tokens.push({ at: m.index, kind: 'alt', value: decodeEntities(m[1]) });
+    const value = decodeEntities(m[1]);
+    // Служебные подписи Google («Фото», «Photo») не используем.
+    if (value && !/^(фото|photo|image|изображение)$/i.test(value)) alts.push(value);
   }
-  tokens.sort((a, b) => a.at - b.at);
 
-  // Собираем «плитки»: id фотографии + её CDN-ссылка + подпись, идущие подряд.
-  const groups = [];
-  let current = null;
-  for (const token of tokens) {
-    if (token.kind === 'id') {
-      if (current && (current.id || current.src)) groups.push(current);
-      current = { id: token.value, src: '', alt: '' };
-      continue;
-    }
-    if (!current) current = { id: '', src: '', alt: '' };
-    if (token.kind === 'cdn' && !current.src) {
-      current.src = token.value;
-    } else if (token.kind === 'alt' && !current.alt) {
-      current.alt = token.value;
-    }
+  if (cdnBases.length) {
+    return cdnBases.map((base, index) => ({
+      id: base,
+      src: `${base}=w${Math.round(width)}`,
+      alt: alts[index] || '',
+    }));
   }
-  if (current && (current.id || current.src)) groups.push(current);
 
+  // 3) Запасной путь: текстовые подсказки прокси — id фотографий /photo/AF1Qip…
+  //    (CDN-ссылка из одного id у Google не строится, поэтому такие пропускаем).
   const photos = [];
-  const seen = new Set();
-  for (const group of groups) {
-    // Без реальной CDN-ссылки картинку не показать: id фотографии и id файла на
-    // CDN у Google разные, поэтому такие плитки пропускаем, а не ломаем вёрстку.
-    if (!group.src) continue;
-    const src = normalizeCdnUrl(group.src, width);
-    if (seen.has(src)) continue;
-    seen.add(src);
-    photos.push({ id: group.id || src, src, alt: group.alt || '' });
+  const seenId = new Set();
+  for (const m of text.matchAll(/\/photo\/(AF1Qip[A-Za-z0-9_-]{10,})/g)) {
+    if (seenId.has(m[1])) continue;
+    seenId.add(m[1]);
+    photos.push({ id: m[1], src: '', alt: '' });
   }
-  return photos;
+  return photos.filter((photo) => photo.src);
 }
 
 async function readText(response) {
