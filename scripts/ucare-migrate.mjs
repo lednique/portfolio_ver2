@@ -6,6 +6,7 @@
  *   node scripts/ucare-migrate.mjs --dry-run  # только показать план, без сети
  *   node scripts/ucare-migrate.mjs --verify   # проверить, что CDN-ссылки живые
  *   node scripts/ucare-migrate.mjs --prune    # удалить локальные копии залитого
+ *   node scripts/ucare-migrate.mjs --reset    # вернуть ссылки на локальные файлы
  *
  * Нужен только ПУБЛИЧНЫЙ ключ проекта — он и так попадает в браузер:
  *   UPLOADCARE_PUBLIC_KEY=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
@@ -41,6 +42,7 @@ const opt = (name, fallback = '') => {
 const DRY_RUN = flag('dry-run');
 const VERIFY = flag('verify');
 const PRUNE = flag('prune');
+const RESET = flag('reset');
 const NO_FORMAT_AUTO = flag('no-format-auto');
 const ONLY = opt('only')
   .split(',')
@@ -242,6 +244,41 @@ function cdnUrlFor(rel, uuid) {
   return base;
 }
 
+/**
+ * Обратная операция: возвращает в коде ссылки на локальные файлы.
+ * Нужна, чтобы откатить миграцию, не трогая остальные правки в файлах.
+ */
+function resetReferences(manifest) {
+  const byUrl = new Map();
+  for (const [rel, entry] of Object.entries(manifest)) {
+    if (entry?.url) byUrl.set(entry.url, rel);
+  }
+  const changed = [];
+  for (const rel of collectTextFiles()) {
+    const full = path.join(ROOT, rel);
+    let text = '';
+    try {
+      text = fs.readFileSync(full, 'utf8');
+    } catch {
+      continue;
+    }
+    let hits = 0;
+    let next = text;
+    for (const [url, local] of byUrl) {
+      if (!next.includes(url)) continue;
+      const depth = rel.split('/').length - 1;
+      const prefix = depth ? '../'.repeat(depth) : './';
+      next = next.split(url).join(`${prefix}${local}`);
+      hits += 1;
+    }
+    if (hits && next !== text) {
+      fs.writeFileSync(full, next);
+      changed.push({ file: rel, hits });
+    }
+  }
+  return changed;
+}
+
 function rewriteReferences(manifest) {
   const changed = [];
   for (const rel of collectTextFiles()) {
@@ -317,6 +354,23 @@ async function main() {
           'Запустите без --dry-run, чтобы залить файлы и переписать ссылки.'
       )
     );
+    return;
+  }
+
+  if (RESET) {
+    if (!fs.existsSync(MANIFEST_FILE)) {
+      console.error(C.err('ucare-manifest.json не найден — нечего откатывать.'));
+      process.exit(1);
+    }
+    const manifest = JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8'));
+    const changed = resetReferences(manifest);
+    let total = 0;
+    for (const { file, hits } of changed) {
+      total += hits;
+      console.log(`  ${file} ${C.dim(`— ${hits}`)}`);
+    }
+    console.log(C.ok(`Ссылки возвращены на локальные файлы: ${total} в ${changed.length} файлах.`));
+    console.log(C.dim('Проверьте: npm run build && npm run smoke, затем git diff.'));
     return;
   }
 
