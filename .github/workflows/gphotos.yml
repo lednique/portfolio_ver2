@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: gphotos
@@ -30,6 +31,11 @@ jobs:
 
       - name: Обновить список фото из альбомов
         run: node scripts/gphotos-fetch.mjs
+
+      - name: Уведомить о результате (без падения)
+        continue-on-error: true
+        run: |
+          node scripts/gphotos-notify.mjs
 
       - name: Показать результат
         run: |
