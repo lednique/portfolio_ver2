@@ -26,11 +26,16 @@ const lines = Object.entries(albums).map(([url, entry]) => {
   return `- ${url.slice(0, 70)}… → **${count}** фото (обновлено ${entry?.updatedAt || '—'})`;
 });
 
+const errorLines = (data?.errors || []).map(
+  (e) => `- ${e.url.slice(0, 70)}… → ошибка: ${e.error} (HTTP ${e.status ?? '—'}, ${e.bytes ?? 0} байт)`
+);
+
 const body = [
   `Обновлено: ${new Date().toISOString()}`,
   data?.updatedAt ? `Снимок: ${data.updatedAt}` : 'Снимок: нет',
   '',
   lines.length ? lines.join('\n') : '_Альбомы не найдены в site-data.json или недоступны._',
+  errorLines.length ? `\nОшибки:\n${errorLines.join('\n')}` : '',
 ].join('\n');
 
 const api = async (path, init = {}) => {

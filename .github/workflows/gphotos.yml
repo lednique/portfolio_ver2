@@ -34,6 +34,8 @@ jobs:
 
       - name: Уведомить о результате (без падения)
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node scripts/gphotos-notify.mjs
 
