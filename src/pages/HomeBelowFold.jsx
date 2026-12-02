@@ -572,10 +572,7 @@ function AiSection() {
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
   // Галерея секции может быть из публичного альбома Google Photos.
-  const aiAlbum = useGooglePhotosAlbum(cms.home?.aiAlbumUrl || '', {
-    width: 1400,
-    cachedPhotos: cms.home?.aiAlbumPhotos,
-  });
+  const aiAlbum = useGooglePhotosAlbum(cms.home?.aiAlbumUrl || '', { width: 1400 });
   const albumSlides = cms.home?.aiAlbumUrl ? aiAlbum.photos : null;
 
   const slides = albumSlides?.length

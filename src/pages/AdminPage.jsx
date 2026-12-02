@@ -373,16 +373,8 @@ function HomeTab({ onNotify }) {
           updateCms((prev) => ({ ...prev, home: { ...prev.home, aiGallery: next } }))
         }
         albumUrl={cms.home.aiAlbumUrl || ''}
-        albumPhotos={cms.home.aiAlbumPhotos || []}
-        onAlbumChange={(url, photos) =>
-          updateCms((prev) => ({
-            ...prev,
-            home: {
-              ...prev.home,
-              aiAlbumUrl: url,
-              aiAlbumPhotos: photos === null ? prev.home.aiAlbumPhotos || [] : photos || [],
-            },
-          }))
+        onAlbumChange={(url) =>
+          updateCms((prev) => ({ ...prev, home: { ...prev.home, aiAlbumUrl: url } }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}
@@ -411,7 +403,6 @@ function DesignTab({ onNotify }) {
         description: 'Короткое описание карусели',
         items: [],
         albumUrl: '',
-        albumPhotos: [],
       },
     ]);
     onNotify('Галерея добавлена — задайте название и описание');
@@ -579,17 +570,8 @@ function DesignTab({ onNotify }) {
           updateCms((prev) => ({ ...prev, design: { ...prev.design, identityGallery: next } }))
         }
         albumUrl={cms.design.identityAlbumUrl || ''}
-        albumPhotos={cms.design.identityAlbumPhotos || []}
-        onAlbumChange={(url, photos) =>
-          updateCms((prev) => ({
-            ...prev,
-            design: {
-              ...prev.design,
-              identityAlbumUrl: url,
-              identityAlbumPhotos:
-                photos === null ? prev.design.identityAlbumPhotos || [] : photos || [],
-            },
-          }))
+        onAlbumChange={(url) =>
+          updateCms((prev) => ({ ...prev, design: { ...prev.design, identityAlbumUrl: url } }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}
@@ -613,19 +595,8 @@ function DesignTab({ onNotify }) {
           updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicGallery: next } }))
         }
         albumUrl={cms.design.infographicAlbumUrl || ''}
-        albumPhotos={cms.design.infographicAlbumPhotos || []}
-        onAlbumChange={(url, photos) =>
-          updateCms((prev) => ({
-            ...prev,
-            design: {
-              ...prev.design,
-              infographicAlbumUrl: url,
-              // Список фото кладём в данные сайта: GitHub Pages отдаёт его сразу,
-              // без похода в Google (у браузера нет доступа к странице альбома).
-              infographicAlbumPhotos:
-                photos === null ? prev.design.infographicAlbumPhotos || [] : photos || [],
-            },
-          }))
+        onAlbumChange={(url) =>
+          updateCms((prev) => ({ ...prev, design: { ...prev.design, infographicAlbumUrl: url } }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}
@@ -660,13 +631,7 @@ function DesignTab({ onNotify }) {
             items={g.items || []}
             onChange={(next) => handleUpdateGallery(g.id, { items: next })}
             albumUrl={g.albumUrl || ''}
-            albumPhotos={g.albumPhotos || []}
-            onAlbumChange={(url, photos) =>
-              handleUpdateGallery(g.id, {
-                albumUrl: url,
-                albumPhotos: photos === null ? g.albumPhotos || [] : photos || [],
-              })
-            }
+            onAlbumChange={(url) => handleUpdateGallery(g.id, { albumUrl: url })}
             onNotify={onNotify}
             uploadMedia={uploadMedia}
             resolveUrl={resolveUrl}
@@ -949,16 +914,8 @@ function AiTab({ onNotify }) {
         items={cms.ai.heroGallery || []}
         onChange={(next) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroGallery: next } }))}
         albumUrl={cms.ai.heroAlbumUrl || ''}
-        albumPhotos={cms.ai.heroAlbumPhotos || []}
-        onAlbumChange={(url, photos) =>
-          updateCms((prev) => ({
-            ...prev,
-            ai: {
-              ...prev.ai,
-              heroAlbumUrl: url,
-              heroAlbumPhotos: photos === null ? prev.ai.heroAlbumPhotos || [] : photos || [],
-            },
-          }))
+        onAlbumChange={(url) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, heroAlbumUrl: url } }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}
@@ -980,16 +937,8 @@ function AiTab({ onNotify }) {
         items={cms.ai.productGallery || []}
         onChange={(next) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productGallery: next } }))}
         albumUrl={cms.ai.productAlbumUrl || ''}
-        albumPhotos={cms.ai.productAlbumPhotos || []}
-        onAlbumChange={(url, photos) =>
-          updateCms((prev) => ({
-            ...prev,
-            ai: {
-              ...prev.ai,
-              productAlbumUrl: url,
-              productAlbumPhotos: photos === null ? prev.ai.productAlbumPhotos || [] : photos || [],
-            },
-          }))
+        onAlbumChange={(url) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, productAlbumUrl: url } }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}
@@ -1011,16 +960,8 @@ function AiTab({ onNotify }) {
         items={cms.ai.modelGallery || []}
         onChange={(next) => updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelGallery: next } }))}
         albumUrl={cms.ai.modelAlbumUrl || ''}
-        albumPhotos={cms.ai.modelAlbumPhotos || []}
-        onAlbumChange={(url, photos) =>
-          updateCms((prev) => ({
-            ...prev,
-            ai: {
-              ...prev.ai,
-              modelAlbumUrl: url,
-              modelAlbumPhotos: photos === null ? prev.ai.modelAlbumPhotos || [] : photos || [],
-            },
-          }))
+        onAlbumChange={(url) =>
+          updateCms((prev) => ({ ...prev, ai: { ...prev.ai, modelAlbumUrl: url } }))
         }
         onNotify={onNotify}
         uploadMedia={uploadMedia}

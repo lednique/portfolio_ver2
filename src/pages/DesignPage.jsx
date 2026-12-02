@@ -30,10 +30,7 @@ const DESIGN_CHIPS = [
 /* Кастомная галерея из панели: своя карусель, заголовок и описание.
    Фото берутся из файлов сайта или из публичного альбома Google Photos. */
 function CustomGallerySection({ gallery, errorHint }) {
-  const album = useGooglePhotosAlbum(gallery.albumUrl || '', {
-    width: 1600,
-    cachedPhotos: gallery.albumPhotos,
-  });
+  const album = useGooglePhotosAlbum(gallery.albumUrl || '', { width: 1600 });
   const items = gallery.albumUrl ? album.photos : gallery.items || [];
 
   return (
@@ -72,10 +69,7 @@ export function DesignPage() {
   // Галерея «Инфографика» живёт в публичном альбоме Google Photos: ссылка
   // задаётся в панели управления, фотографии и подписи берутся из альбома.
   const albumUrl = cms.design?.infographicAlbumUrl || '';
-  const album = useGooglePhotosAlbum(albumUrl, {
-    width: 1600,
-    cachedPhotos: cms.design?.infographicAlbumPhotos,
-  });
+  const album = useGooglePhotosAlbum(albumUrl, { width: 1600 });
   const infographicItems = albumUrl ? album.photos : cms.design.infographicGallery || [];
   const albumFailed = Boolean(albumUrl) && album.status === 'error';
   const albumLoading = Boolean(albumUrl) && album.status === 'loading';

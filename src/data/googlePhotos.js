@@ -1,14 +1,12 @@
-/* Загрузка фотографий из публичного альбома Google Photos.
+/* Живая загрузка фотографий из публичного альбома Google Photos.
  *
- * Google Photos не отдаёт открытый API для чужих сайтов и не разрешает CORS на
- * страницу альбома, поэтому список фотографий добывается каскадом:
- *   1) /api/gphotos — локальный сервер панели (Node, без CORS);
- *   2) прямой запрос к photos.google.com (сработает, если Google разрешит CORS);
- *   3) публичные прокси (allorigins / r.jina.ai) — последняя попытка.
+ * Google не отдаёт API для чужих сайтов и не разрешает CORS на страницу
+ * альбома, поэтому список фото добывается каскадом через публичный прокси,
+ * который умеет отдавать сырой HTML: тогда из разметки берутся id фотографий
+ * (AF1Qip…) и ссылки CDN lh3.googleusercontent.com, включая подписи.
  *
- * Если ничего не сработало, вызывающий код обязан показать сообщение об ошибке,
- * а не «пустую» галерею. Список фото также кэшируется в site-data.json панелью,
- * чтобы на GitHub Pages галерея работала вообще без сетевых запросов к Google.
+ * ВАЖНО: ничего не кэшируем в данных сайта — сколько фото в альбоме сейчас,
+ * столько и показываем. Кэш живёт только на время одной загрузки страницы.
  */
 
 const SHARE_HOST_RE = /^(https?:\/\/)?(www\.)?photos\.(google\.[a-z.]+|app\.goo\.gl)\//i;
@@ -30,8 +28,7 @@ export function isShortGooglePhotosUrl(value) {
 export function parseAlbumLink(value) {
   const str = String(value || '').trim();
   if (!isGooglePhotosUrl(str)) return null;
-  // Короткая ссылка photos.app.goo.gl/… раскрывается запросом (см. ниже).
-  if (SHORT_HOST_RE.test(str)) return { shortUrl: str, albumId: '', key: '' };
+  if (isShortGooglePhotosUrl(str)) return { shortUrl: str, albumId: '', key: '' };
   const album = /\/share\/([A-Za-z0-9_-]+)/.exec(str);
   if (!album) return null;
   const keyMatch = /[?&]key=([A-Za-z0-9_-]+)/.exec(str);
@@ -43,9 +40,10 @@ export function photoImageUrl(photoId, width = 1600) {
   return `https://lh3.googleusercontent.com/pw/${photoId}=w${Math.round(width)}`;
 }
 
-/** Приводим любую ссылку CDN к нужной ширине: =w1920-h443-s-no-gm → =w1600 */
+/** Приводим ссылку CDN к нужной ширине: =w1920-h443-s-no-gm → =w1600 */
 function normalizeCdnUrl(url, width) {
-  return String(url).replace(/=w\d+(-[^"'\s]*)?$/, `=w${Math.round(width)}`);
+  const base = String(url).split('=')[0];
+  return `${base}=w${Math.round(width)}`;
 }
 
 function decodeEntities(text) {
@@ -59,43 +57,62 @@ function decodeEntities(text) {
     .trim();
 }
 
-/** html (или markdown от r.jina.ai) → [{id, src, alt}] */
+/**
+ * Разбирает разметку альбома в список фото.
+ *
+ * Плитка сетки Google выглядит как
+ *   <a href="…/photo/AF1Qip…"><div style="background-image:url(https://lh3…/pw/AP1Gcz…=w1920)"><img alt="Подпись">
+ * поэтому идём по разметке в порядке документа: id фото и его CDN-ссылка
+ * встречаются рядом. Угаданные из одного id ссылки не используем — только те,
+ * что реально есть в разметке (иначе получились бы битые картинки).
+ */
 export function extractPhotos(raw, width = 1600) {
   const text = String(raw || '');
+  const tokens = [];
+
+  for (const m of text.matchAll(/\/photo\/(AF1Qip[A-Za-z0-9_-]{10,})/g)) {
+    tokens.push({ at: m.index, kind: 'id', value: m[1] });
+  }
+  for (const m of text.matchAll(/data-photo-id="(AF1Qip[A-Za-z0-9_-]{10,})"/g)) {
+    tokens.push({ at: m.index, kind: 'id', value: m[1] });
+  }
+  for (const m of text.matchAll(/(https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]{20,})/g)) {
+    tokens.push({ at: m.index, kind: 'cdn', value: m[1] });
+  }
+  for (const m of text.matchAll(/alt="([^"]{2,300})"/g)) {
+    tokens.push({ at: m.index, kind: 'alt', value: decodeEntities(m[1]) });
+  }
+  tokens.sort((a, b) => a.at - b.at);
+
+  // Собираем «плитки»: id фотографии + её CDN-ссылка + подпись, идущие подряд.
+  const groups = [];
+  let current = null;
+  for (const token of tokens) {
+    if (token.kind === 'id') {
+      if (current && (current.id || current.src)) groups.push(current);
+      current = { id: token.value, src: '', alt: '' };
+      continue;
+    }
+    if (!current) current = { id: '', src: '', alt: '' };
+    if (token.kind === 'cdn' && !current.src) {
+      current.src = token.value;
+    } else if (token.kind === 'alt' && !current.alt) {
+      current.alt = token.value;
+    }
+  }
+  if (current && (current.id || current.src)) groups.push(current);
+
   const photos = [];
   const seen = new Set();
-
-  const push = (id, src, alt) => {
-    const key = id || src;
-    if (!key || seen.has(key)) return;
-    seen.add(key);
-    photos.push({ id: key, src, alt: decodeEntities(alt || ''), fromAlbum: true });
-  };
-
-  // 1) Полные ссылки CDN (markdown-прокси и HTML с preload-ссылками).
-  for (const m of text.matchAll(
-    /(https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]{20,})[^"'\s)\]]*/g
-  )) {
-    const base = m[1];
-    const idMatch = /\/pw\/([A-Za-z0-9_-]{20,})/.exec(base);
-    push(idMatch ? idMatch[1] : base, normalizeCdnUrl(`${base}=w${width}`, width), '');
+  for (const group of groups) {
+    // Без реальной CDN-ссылки картинку не показать: id фотографии и id файла на
+    // CDN у Google разные, поэтому такие плитки пропускаем, а не ломаем вёрстку.
+    if (!group.src) continue;
+    const src = normalizeCdnUrl(group.src, width);
+    if (seen.has(src)) continue;
+    seen.add(src);
+    photos.push({ id: group.id || src, src, alt: group.alt || '' });
   }
-
-  // 2) Ссылки на конкретные фотографии: /photo/AF1Qip… — id без картинки.
-  for (const m of text.matchAll(/\/photo\/(AF1Qip[A-Za-z0-9_-]{10,})/g)) {
-    push(m[1], photoImageUrl(m[1], width), '');
-  }
-
-  // 3) Подписи (alt/описания), если Google их отдал.
-  const alts = [];
-  for (const m of text.matchAll(/alt="([^"]{2,300})"/g)) {
-    const value = decodeEntities(m[1]);
-    if (value) alts.push(value);
-  }
-  photos.forEach((photo, index) => {
-    if (!photo.alt && alts[index]) photo.alt = alts[index];
-  });
-
   return photos;
 }
 
@@ -105,8 +122,9 @@ async function readText(response) {
 }
 
 /**
- * Пробует получить разметку альбома всеми доступными способами.
- * @returns {Promise<string>} HTML / markdown страницы альбома
+ * Получает разметку альбома. Каскад: локальный сервер панели (если сайт открыт
+ * через npm run serve / open-settings) → публичные CORS-прокси, которые отдают
+ * сырой HTML, → markdown-прокси как последняя попытка.
  */
 async function fetchAlbumMarkup(shareUrl, { signal } = {}) {
   const shareId = /\/share\/([A-Za-z0-9_-]+)/.exec(shareUrl)?.[1] || '';
@@ -114,18 +132,17 @@ async function fetchAlbumMarkup(shareUrl, { signal } = {}) {
   const localQuery = shareId
     ? `album=${encodeURIComponent(shareId)}&key=${encodeURIComponent(key)}`
     : `url=${encodeURIComponent(shareUrl)}`;
+  const encoded = encodeURIComponent(shareUrl);
+
   const attempts = [
-    // 1. Локальный сервер панели: Node тянет альбом без CORS-ограничений
-    //    (в том числе раскрывает короткую ссылку photos.app.goo.gl).
-    () => fetch(`./api/gphotos?${localQuery}`, { signal }).then(readText),
-    // 2. Прямой запрос (на случай, если Google откроет CORS).
-    () =>
-      fetch(shareUrl, { credentials: 'omit', mode: 'cors', signal }).then(readText),
-    // 3. Публичные прокси.
-    () =>
-      fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(shareUrl)}`, {
-        signal,
-      }).then(readText),
+    // 1. Локальный сервер панели — тянет альбом без CORS.
+    () => fetch(`./api/gphotos?${localQuery}`, { signal }).then((r) => r.text()),
+    // 2. Прокси, отдающие сырой HTML страницы.
+    () => fetch(`https://api.allorigins.win/raw?url=${encoded}`, { signal }).then(readText),
+    () => fetch(`https://corsproxy.io/?url=${encoded}`, { signal }).then(readText),
+    () => fetch(`https://api.codetabs.com/v1/proxy?quest=${encoded}`, { signal }).then(readText),
+    () => fetch(`https://cors.isomorphic-git.org/${shareUrl}`, { signal }).then(readText),
+    // 3. Последняя попытка: прокси-ридер (отдаёт текст страницы).
     () => fetch(`https://r.jina.ai/${shareUrl}`, { signal }).then(readText),
   ];
 
@@ -142,7 +159,7 @@ async function fetchAlbumMarkup(shareUrl, { signal } = {}) {
 }
 
 /**
- * Загружает список фото альбома.
+ * Загружает актуальный список фото альбома (без кэша в данных сайта).
  * @returns {Promise<Array<{id: string, src: string, alt: string}>>}
  */
 export async function fetchAlbumPhotos(link, { width = 1600, signal } = {}) {
@@ -157,37 +174,4 @@ export async function fetchAlbumPhotos(link, { width = 1600, signal } = {}) {
   const photos = extractPhotos(markup, width);
   if (!photos.length) throw new Error('В альбоме не нашлось фотографий');
   return photos;
-}
-
-/** Старые карточки инфографики, которые лежали в папке сайта. */
-const LEGACY_CARD_FILES = [
-  './assets/gfx/card-perfume.jpg',
-  './assets/gfx/card-longsleeve.jpg',
-  './assets/gfx/card-rashguard.jpg',
-  './assets/gfx/card-cream.jpg',
-  './assets/gfx/card-shopper.jpg',
-  './assets/gfx/card-smartphone.jpg',
-];
-
-/**
- * Удаляет прежние файлы раздела «Инфографика» из папки сайта.
- * Работает в локальной панели (POST /api/delete); на GitHub Pages файлов уже
- * нет, поэтому запрос просто завершится ошибкой — её игнорируем.
- */
-export async function deleteLegacyCards(onNotify) {
-  if (typeof fetch !== 'function') return;
-  let removed = 0;
-  for (const src of LEGACY_CARD_FILES) {
-    try {
-      const res = await fetch('./api/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: src }),
-      });
-      if (res.ok) removed += 1;
-    } catch {
-      return;
-    }
-  }
-  if (removed) onNotify?.(`Удалено старых карточек: ${removed}`);
 }
