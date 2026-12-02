@@ -16,8 +16,6 @@ import {
   saveDirectoryHandle,
   saveSiteDataToLocalServer,
   uploadFileToLocalServer,
-  isUcareUploadEnabled,
-  uploadFileToUcare,
   writeSiteDataToFolder,
   writeUploadToFolder,
 } from './cmsStore';
@@ -214,12 +212,6 @@ export function CmsProvider({ children }) {
     const srv = serverInfoRef.current;
     const handle = folderHandleRef.current;
 
-    // Основной путь: файл уходит в Uploadcare, ссылка на CDN сохраняется
-    // в данных сайта. Репозиторий не растёт, а браузер получает WebP/AVIF.
-    if (isUcareUploadEnabled()) {
-      return uploadFileToUcare(file, kind);
-    }
-
     if (srv) {
       const savedPath = await uploadFileToLocalServer(file, kind);
       return savedPath;
@@ -271,9 +263,6 @@ export function CmsProvider({ children }) {
 
 
   const deleteMedia = useCallback(async (src) => {
-    // Файлы на CDN Uploadcare удаляются в Dashboard (там же видно, что
-    // используется): из браузера это требует секретного ключа.
-    if (src && /ucarecdn\.net/.test(String(src))) return;
     if (!src || !src.startsWith('./assets/uploads/')) return;
     const handle = folderHandleRef.current;
     if (handle) {

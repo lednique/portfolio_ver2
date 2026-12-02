@@ -4,9 +4,9 @@ import { useI18n } from '../i18n/I18nContext';
 import { useStillMode } from '../hooks/useA11y';
 import { EASE_OUT } from '../components/Reveal';
 
-const LETS_COOK_DESKTOP = 'https://ucarecdn.com/c66fb0f3-f578-470d-909b-04212d86418a/';
-const LETS_COOK_MOBILE = 'https://ucarecdn.com/fd19a696-1557-4132-b679-dbae4179eb54/';
-const STICKERS_PHOTO = 'https://ucarecdn.com/f1edeee7-f6d0-4834-bd12-06eac68ccfea/-/format/auto/';
+const LETS_COOK_DESKTOP = './assets/figma/_dc/lets_cook/lets-cook-figma.svg';
+const LETS_COOK_MOBILE = './assets/figma/_dc/lets_cook/lets-cook-figma-spaced.svg';
+const STICKERS_PHOTO = './assets/figma/_dc/stickers_full/profile_pic_made_with_love_trim.png';
 
 function ShaderCanvas() {
   const canvasRef = useRef(null);
@@ -84,7 +84,7 @@ function HeroSection() {
       <div className="hero__bg" aria-hidden="true">
         <img
           className="hero__bg-fallback"
-          src="https://ucarecdn.com/8dfed148-9635-4b83-accb-a8161b1a760a/-/format/auto/"
+          src="./assets/figma/_dc/hero/6b2c4945dd833d20a742b69906ddc84fe182b8cb.webp"
           alt=""
           width={1024}
           height={884}
@@ -95,7 +95,7 @@ function HeroSection() {
       </div>
 
       <div className="badge-design">
-        <img className="badge__mark" src="https://ucarecdn.com/46cac285-a351-4d55-9eca-94cc3af558d5/" alt="Design küchen" />
+        <img className="badge__mark" src="./assets/figma/b4030.svg" alt="Design küchen" />
         <span className="badge-since">since 2014</span>
       </div>
 
