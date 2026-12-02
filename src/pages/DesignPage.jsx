@@ -106,12 +106,12 @@ export function DesignPage() {
           className="sub-hero__bg"
           data-bg
           aria-hidden="true"
-          style={{ backgroundImage: 'url(./assets/bg/bg_design.svg)' }}
+          style={{ backgroundImage: 'url(https://ucarecdn.com/45e004e8-5827-433e-8a71-bcfdad77f3e9/)' }}
         />
         {/* Сине-серая рыбка на фоне — за интерактивной картинкой.
             Непрозрачность 1: раньше слой был полупрозрачным (0.5 в SVG). */}
         <div className="sub-hero__fishes-bg" data-fishes="bg" aria-hidden="true">
-          <img src="./assets/bg/design_fishes.svg" alt="" loading="lazy" decoding="async" />
+          <img src="https://ucarecdn.com/e851f2bd-290c-421a-a0e3-bced3ee27a78/" alt="" loading="lazy" decoding="async" />
         </div>
 
         <div className="content sub-hero__head-wrap">
@@ -132,13 +132,13 @@ export function DesignPage() {
               скролла и курсора живёт в useSubHeroMotion (инерция, покачивание). */}
           <div className="sub-design-heroimg__fish-layer" aria-hidden="true">
             <div className="pfish pfish--1" data-depth="1.6">
-              <img src="./assets/fish/group1.svg" alt="" />
+              <img src="https://ucarecdn.com/36f9e22b-40e2-48bd-acb8-549cff2290aa/" alt="" />
             </div>
             <div className="pfish pfish--2" data-depth="1.0">
-              <img src="./assets/fish/group2.svg" alt="" />
+              <img src="https://ucarecdn.com/c25b5c63-ad32-4ee8-b1b3-1a40883941c0/" alt="" />
             </div>
             <div className="pfish pfish--3" data-depth="2.0">
-              <img src="./assets/fish/group3.svg" alt="" />
+              <img src="https://ucarecdn.com/259abf55-444d-4e84-90d0-77693644087d/" alt="" />
             </div>
           </div>
         </div>
@@ -186,7 +186,7 @@ export function DesignPage() {
       <section className="sub-section content sub-fishblock">
         <img
           className="sub-fishblock__fish"
-          src="./assets/fish/group4.svg"
+          src="https://ucarecdn.com/ad3b4fe6-707d-4eae-a23b-ab18f6ae877c/"
           alt=""
           aria-hidden="true"
         loading="lazy" decoding="async" />
@@ -227,7 +227,7 @@ export function DesignPage() {
           className="sub-bigcase"
           onClick={() =>
             setLightboxItem({
-              src: './assets/gfx/roll.jpg',
+              src: 'https://ucarecdn.com/98b645a2-dfc3-44f4-8c22-a2a73a7505ef/-/format/auto/',
               alt: t('Кейс BKA Vertical – превью'),
               caption: t('Company rebranding — BKA Vertical (полный разбор)'),
             })
@@ -235,7 +235,7 @@ export function DesignPage() {
           aria-label={t('Открыть превью кейса BKA Vertical')}
         >
           <img
-            src="./assets/gfx/bka-banner.jpg"
+            src="https://ucarecdn.com/1bdee070-1996-4007-91c7-7133d2ec12b2/-/format/auto/"
             alt="Company rebranding – BKA Vertical"
             loading="lazy"
           />

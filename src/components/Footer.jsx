@@ -9,7 +9,7 @@ const SOCIAL_PUCKS = [
   {
     name: 'Telegram',
     className: 'puck--tg',
-    img: './assets/figma/f37b3.png',
+    img: 'https://ucarecdn.com/dee42ae3-f047-483f-aff1-3bdaf267cc0c/-/format/auto/',
     href: 'https://t.me/lednique',
     natW: 445,
     natH: 251,
@@ -24,7 +24,7 @@ const SOCIAL_PUCKS = [
   {
     name: 'Boosty',
     className: 'puck--boosty',
-    img: './assets/figma/7f0d3.png',
+    img: 'https://ucarecdn.com/81c98ce1-0b67-45ac-9a15-dc36a7d60ade/-/format/auto/',
     href: 'https://boosty.to/lednique',
     natW: 502,
     natH: 499,
@@ -38,7 +38,7 @@ const SOCIAL_PUCKS = [
   {
     name: 'Behance',
     className: 'puck--be',
-    img: './assets/figma/3fb4e.png',
+    img: 'https://ucarecdn.com/f6b4ba7d-ccf6-4242-9bae-0dc712ee9ccb/-/format/auto/',
     href: 'https://behance.net/lednique',
     natW: 352,
     natH: 308,
@@ -52,7 +52,7 @@ const SOCIAL_PUCKS = [
   {
     name: 'Instagram',
     className: 'puck--ig',
-    img: './assets/figma/028e5.png',
+    img: 'https://ucarecdn.com/b7d5dcb9-5faa-4b97-a68a-84b573803b29/-/format/auto/',
     href: 'https://instagram.com/lednique',
     natW: 324,
     natH: 334,
@@ -66,7 +66,7 @@ const SOCIAL_PUCKS = [
   {
     name: 'Threads',
     className: 'puck--thr',
-    img: './assets/figma/133c0.png',
+    img: 'https://ucarecdn.com/9c145404-72f9-4132-ba92-c24e6daa2130/-/format/auto/',
     href: 'https://www.threads.com/@lednique',
     natW: 368,
     natH: 389,
@@ -80,7 +80,7 @@ const SOCIAL_PUCKS = [
   {
     name: 'Kwork',
     className: 'puck--kwork',
-    img: './assets/figma/6cb70.png',
+    img: 'https://ucarecdn.com/be853f6a-8ced-43a3-9ca2-43065f3118f2/-/format/auto/',
     href: 'https://kwork.ru/user/lednique',
     natW: 238,
     natH: 612,

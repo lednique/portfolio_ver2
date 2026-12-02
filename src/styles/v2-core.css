@@ -369,8 +369,8 @@ html:not(.is-loaded) .feature--ai {
   border-radius:0 0 36px 36px;
   overflow:hidden;
   z-index:0;
-  -webkit-mask-image:url(../../assets/figma/_dc/hero/hero-mask.svg);
-  mask-image:url(../../assets/figma/_dc/hero/hero-mask.svg);
+  -webkit-mask-image:url(https://ucarecdn.com/711dbc27-ce9f-441c-ab2a-61b70da14467/);
+  mask-image:url(https://ucarecdn.com/711dbc27-ce9f-441c-ab2a-61b70da14467/);
   -webkit-mask-repeat:no-repeat;
   mask-repeat:no-repeat;
   -webkit-mask-size:100% 100%;
@@ -1788,8 +1788,8 @@ html:not(.is-loaded) .feature--ai {
     height:calc(570px + env(safe-area-inset-top,0px));
     aspect-ratio:auto;
     border-radius:0;
-    -webkit-mask-image:url(../../assets/figma/_dc/hero/hero-mask.svg);
-    mask-image:url(../../assets/figma/_dc/hero/hero-mask.svg);
+    -webkit-mask-image:url(https://ucarecdn.com/711dbc27-ce9f-441c-ab2a-61b70da14467/);
+    mask-image:url(https://ucarecdn.com/711dbc27-ce9f-441c-ab2a-61b70da14467/);
     -webkit-mask-repeat:no-repeat;
     mask-repeat:no-repeat;
     -webkit-mask-size:100% 100%;

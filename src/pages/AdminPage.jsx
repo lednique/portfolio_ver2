@@ -147,7 +147,7 @@ function HomeTab({ onNotify }) {
         tag: 'новый проект – 2026',
         title: 'Новая карточка',
         href: '#/design',
-        image: './assets/figma/e37af.png',
+        image: 'https://ucarecdn.com/bcdaf7a1-fd06-4002-8f17-1cc76289845d/-/format/auto/',
       },
     ]);
     onNotify('Карточка добавлена в «Сегодня в меню»');
