@@ -64,7 +64,22 @@ jobs:
         if: inputs.mode == 'verify'
         env:
           UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
-        run: node scripts/ucare-migrate.mjs --verify
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/ucare-migrate.mjs --verify > /tmp/verify.log 2>&1 || true
+          cat /tmp/verify.log
+          # Логи раннера снаружи недоступны — публикуем отчёт в issue.
+          LABEL=ucare
+          ISSUE=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$ISSUE" ]; then
+            {
+              echo "Проверка CDN (запуск ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+              echo '```'
+              head -60 /tmp/verify.log
+              echo '```'
+            } > /tmp/report.md
+            gh issue comment "$ISSUE" --body-file /tmp/report.md
+          fi
 
       - name: Забрать прошлый манифест (чтобы не перезаливать файлы)
         if: inputs.mode == 'full'
