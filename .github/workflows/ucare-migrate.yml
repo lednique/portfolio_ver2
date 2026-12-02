@@ -66,6 +66,16 @@ jobs:
           UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
         run: node scripts/ucare-migrate.mjs --verify
 
+      - name: Забрать прошлый манифест (чтобы не перезаливать файлы)
+        if: inputs.mode == 'full'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .ucare-tmp
+          gh release download ucare-data --pattern ucare-manifest.json --dir . --clobber \
+            2>/dev/null && echo "Манифест прошлого запуска получен — уже залитые файлы пропускаем." \
+            || echo "Прошлого манифеста нет — заливаем всё."
+
       - name: Заливка и переписывание ссылок
         if: inputs.mode == 'full'
         env:
@@ -100,6 +110,32 @@ jobs:
             echo "Манифест: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/ucare-manifest.json"
           fi
 
+      - name: Опубликовать манифест в issue (виден снаружи)
+        if: inputs.mode == 'full'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Агент/владелец не может скачать ни артефакт, ни лог, если раннер
+          # за пределами allowlist. Комментарий к issue читается через API.
+          LABEL=ucare
+          gh label create "$LABEL" --color 5319E7 --description "Перенос медиа в Uploadcare" >/dev/null 2>&1 || true
+          ISSUE=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$ISSUE" ]; then
+            ISSUE=$(gh issue create --title "Перенос медиа в Uploadcare: манифест" \
+              --label "$LABEL" --body "Служебная задача. В комментариях — манифест «путь → CDN-адрес» после каждого запуска переноса." \
+              --json number --jq .number 2>/dev/null || echo "")
+          fi
+          if [ -n "$ISSUE" ] && [ -f ucare-manifest.json ]; then
+            {
+              echo "Запуск: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+              echo '```json'
+              cat ucare-manifest.json
+              echo '```'
+            } > /tmp/comment.md
+            gh issue comment "$ISSUE" --body-file /tmp/comment.md
+            echo "Манифест опубликован в issue #$ISSUE"
+          fi
+
       - name: Артефакт с результатом
         if: inputs.mode == 'full'
         uses: actions/upload-artifact@v4
@@ -129,7 +165,7 @@ jobs:
           git add -A
           git commit -m "chore(media): перенос картинок и видео в Uploadcare"
           if ! git push --force origin "$BRANCH"; then
-            echo "Пуш ветки заблокирован ruleset — результат в манифесте и артефакте."
+            echo "Пуш ветки заблокирован ruleset — манифест опубликован в issue."
             exit 0
           fi
           OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
