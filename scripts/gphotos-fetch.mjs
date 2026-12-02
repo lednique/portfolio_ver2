@@ -91,17 +91,24 @@ function extractPhotos(html, width = 1600) {
   return photos;
 }
 
-async function fetchAlbum(url) {
+async function fetchAlbum(url, diagnostic = {}) {
   const res = await fetch(url, {
     redirect: 'follow',
     headers: {
       'User-Agent': UA,
       'Accept-Language': 'ru-RU,ru;q=0.9,en;q=0.8',
       Accept: 'text/html,application/xhtml+xml',
+      // Обходим страницу согласия Google, иначе вместо альбома придёт заглушка.
+      Cookie: 'SOCS=CAISNQgQEitib3FfaWRlbnRpdHlmcm9udGVuZHVpc2VydmVyXzIwMjMwODI5LjA3X3AxGgJVUyACGgYIgLC_pwY',
     },
   });
+  diagnostic.status = res.status;
+  diagnostic.finalUrl = res.url;
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const html = await res.text();
+  diagnostic.bytes = html.length;
+  diagnostic.hasPhotoId = /AF1Qip/.test(html);
+  diagnostic.hasCdn = /lh3\.googleusercontent/.test(html);
   const photos = extractPhotos(html);
   if (!photos.length) throw new Error('фото в разметке не найдено');
   return photos;
@@ -122,19 +129,25 @@ async function main() {
 
   const previous = fs.existsSync(OUT_FILE) ? JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')) : { albums: {} };
   const albums = { ...(previous.albums || {}) };
+  const errors = [];
 
   for (const url of urls) {
+    const diagnostic = {};
     try {
-      const photos = await fetchAlbum(url);
+      const photos = await fetchAlbum(url, diagnostic);
       albums[url] = { updatedAt: new Date().toISOString(), photos };
-      console.log(`✓ ${photos.length} фото — ${url.slice(0, 60)}…`);
+      console.log(`✓ ${photos.length} фото — ${url.slice(0, 60)}…`, diagnostic);
     } catch (error) {
       // Не затираем прошлый удачный снимок: пусть сайт покажет его.
-      console.warn(`✗ ${url.slice(0, 60)}… — ${error.message}`);
+      console.warn(`✗ ${url.slice(0, 60)}… — ${error.message}`, diagnostic);
+      errors.push({ url, error: String(error.message || error), ...diagnostic });
     }
   }
 
-  fs.writeFileSync(OUT_FILE, `${JSON.stringify({ updatedAt: new Date().toISOString(), albums }, null, 2)}\n`);
+  fs.writeFileSync(
+    OUT_FILE,
+    `${JSON.stringify({ updatedAt: new Date().toISOString(), albums, errors }, null, 2)}\n`
+  );
   console.log('Записано content/gphotos.json');
 }
 
