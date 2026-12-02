@@ -25,14 +25,38 @@ const UA =
 // и не найдёт: ключи сравниваются без учёта параметров запроса.
 async function expandShortLink(link, diagnostic = {}) {
   if (!/^https?:\/\/(www\.)?photos\.app\.goo\.gl\//i.test(link)) return link;
+  const isAlbum = (value) =>
+    /^https?:\/\/(www\.)?photos\.google\.[a-z.]+\/share\/[A-Za-z0-9_-]+/i.test(value);
   try {
     const { finalUrl, text } = await googleFetch(link);
-    const canonical =
-      /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(text)?.[1] || finalUrl;
-    diagnostic.expanded = canonical.slice(0, 80);
-    return /^https?:\/\/(www\.)?photos\.(google\.[a-z.]+|app\.goo\.gl)\//i.test(canonical)
-      ? canonical
-      : link;
+    const candidates = [
+      // 1. Каноническая ссылка страницы альбома.
+      /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(text)?.[1],
+      // 2. Мобильная/десктопная версия: редирект на photos.google.com/share/…
+      /https:\/\/photos\.google\.[a-z.]+\/share\/[A-Za-z0-9_-]+\?key=[A-Za-z0-9_-]+/i.exec(text)?.[0],
+      // 3. Ссылка на отдельное фото: из неё собираем адрес альбома.
+      /https:\/\/photos\.google\.[a-z.]+\/share\/[A-Za-z0-9_-]+\/photo\/[A-Za-z0-9_-]+\?key=[A-Za-z0-9_-]+/i.exec(
+        text
+      )?.[0],
+      finalUrl,
+    ].filter(Boolean);
+
+    for (const candidate of candidates) {
+      if (isAlbum(candidate)) {
+        diagnostic.expanded = candidate.slice(0, 90);
+        return candidate;
+      }
+      const photo = /\/share\/([A-Za-z0-9_-]+)\/photo\/[A-Za-z0-9_-]+\?key=([A-Za-z0-9_-]+)/i.exec(
+        candidate
+      );
+      if (photo) {
+        const album = `https://photos.google.com/share/${photo[1]}?key=${photo[2]}`;
+        diagnostic.expanded = album.slice(0, 90);
+        return album;
+      }
+    }
+    diagnostic.expandMiss = `не нашёл адрес альбома (${text.length} байт)`;
+    return link;
   } catch (error) {
     diagnostic.expandError = String(error.message || error);
     return link;
