@@ -77,43 +77,7 @@
         "embedCode": "<iframe src=\"https://www.behance.net/embed/project/256638775?ilo0=1\" height=\"316\" width=\"404\" allowfullscreen lazyload frameborder=\"0\" allow=\"clipboard-write\" refererPolicy=\"strict-origin-when-cross-origin\"></iframe>"
       }
     ],
-    "identityGallery": [
-      {
-        "id": "id-1",
-        "src": "./assets/gfx/ident-lopale.jpg",
-        "alt": "Lopale"
-      },
-      {
-        "id": "id-2",
-        "src": "./assets/gfx/ident-teamup.jpg",
-        "alt": "TeamUp"
-      },
-      {
-        "id": "id-3",
-        "src": "./assets/gfx/ident-shaped.jpg",
-        "alt": "Shaped"
-      },
-      {
-        "id": "id-4",
-        "src": "./assets/gfx/ident-aurora.jpg",
-        "alt": "Aurora Brew"
-      },
-      {
-        "id": "id-5",
-        "src": "./assets/gfx/ident-bka.jpg",
-        "alt": "BKA Vertical"
-      },
-      {
-        "id": "id-6",
-        "src": "./assets/gfx/ident-mycode.jpg",
-        "alt": "MyCode"
-      },
-      {
-        "id": "id-7",
-        "src": "./assets/gfx/ident-school.jpg",
-        "alt": "School"
-      }
-    ],
+    "identityGallery": [],
     "infographicAlbumUrl": "https://photos.google.com/share/AF1QipPcxLj1Afde2_vXK4xoMBgav7SEGpAEHR5lonvr-jX8V_F1z1rg78o7DlNHvr-wKg?key=REhJaXR1N0RLcUFlV3FqV3ZwWXEyS0FSaW41Wm9B",
     "infographicGallery": []
   },
