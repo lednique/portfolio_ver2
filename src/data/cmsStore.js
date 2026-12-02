@@ -248,6 +248,53 @@ export async function saveSiteDataToLocalServer(data) {
   return json;
 }
 
+/* ------------------------------------------------------- Uploadcare CDN --- */
+
+// Загрузка медиа в Uploadcare прямо из панели: файлы не попадают в сборку,
+// репозиторий не растёт, а CDN сам отдаёт WebP/AVIF и кеширует по краю.
+// Ключ — публичный, его можно держать во фронтенде (секретный не нужен).
+const UPLOADCARE_PUBLIC_KEY = (
+  import.meta.env?.VITE_UPLOADCARE_PUBLIC_KEY ||
+  (typeof window !== 'undefined' && window.__UCARE_PUBLIC_KEY) ||
+  ''
+).trim();
+
+const UPLOADCARE_CDN = (
+  import.meta.env?.VITE_UPLOADCARE_CDN || 'https://ucarecdn.com'
+).replace(/\/+$/, '');
+
+const UCARE_IMAGE_EXT = /^(\.jpe?g|\.png|\.webp|\.avif|\.gif|\.svg)$/i;
+
+export function isUcareUploadEnabled() {
+  return Boolean(UPLOADCARE_PUBLIC_KEY);
+}
+
+/**
+ * Заливает файл в Uploadcare и возвращает адрес на CDN.
+ * Для растровых картинок добавляется `-/format/auto/`: браузер получает
+ * AVIF/WebP, если умеет, и исходный формат в остальных случаях.
+ */
+export async function uploadFileToUcare(file, kind = 'image') {
+  if (!UPLOADCARE_PUBLIC_KEY) throw new Error('Uploadcare: не задан публичный ключ');
+  const isImage = UCARE_IMAGE_EXT.test(`.${String(file.name || '').split('.').pop() || ''}`) ||
+    String(file.type || '').startsWith('image/');
+
+  const form = new FormData();
+  form.append('UPLOADCARE_PUB_KEY', UPLOADCARE_PUBLIC_KEY);
+  form.append('UPLOADCARE_STORE', '1');
+  if (file.name) form.append('UPLOADCARE_FILENAME', file.name);
+  form.append('file', file);
+
+  const res = await fetch('https://upload.uploadcare.com/base/', { method: 'POST', body: form });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.file) {
+    throw new Error(json?.error || json?.detail || `Uploadcare: HTTP ${res.status}`);
+  }
+  const base = `${UPLOADCARE_CDN}/${json.file}/`;
+  // Видео и PDF отдаём как есть, картинкам — автоматический формат.
+  return kind === 'video' || !isImage ? base : `${base}-/format/auto/`;
+}
+
 export async function uploadFileToLocalServer(file, kind = 'image') {
   const fileName = file.name || (kind === 'video' ? 'video.mp4' : 'image.jpg');
   const res = await fetch('./api/upload', {

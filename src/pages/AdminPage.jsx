@@ -3,6 +3,7 @@ import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
 import { AlbumGalleryManager } from '../components/AlbumGalleryManager';
 import {
+  isUcareUploadEnabled,
   MAX_MENU_CARDS,
   parseAiTranslationsInput,
   TARGET_TRANSLATION_LANGS,
@@ -108,6 +109,7 @@ function buildAiTranslationPrompt(strings) {
 /* ───────── Tab 1: Home Page Settings ───────── */
 function HomeTab({ onNotify }) {
   const { cms, updateCms, uploadMedia, resolveUrl, deleteMedia } = useCms();
+  const ucareOn = isUcareUploadEnabled();
   const [busyIdx, setBusyIdx] = useState(null);
   const aboutRef = useRef(null);
 
@@ -171,7 +173,7 @@ function HomeTab({ onNotify }) {
           }).catch(() => {});
         } catch {}
       }
-      onNotify('Обложка сохранена в assets/uploads/');
+      onNotify(ucareOn ? 'Обложка загружена в Uploadcare CDN' : 'Обложка сохранена в assets/uploads/');
     } catch (err) {
       onNotify(err.message || 'Ошибка загрузки обложки', true);
     } finally {
