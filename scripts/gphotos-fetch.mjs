@@ -168,7 +168,51 @@ async function fetchAlbumViaRpc(url, diagnostic = {}) {
 
   diagnostic.rpcPhotos = photos.length;
   if (!photos.length) throw new Error('RPC вернул пустой список');
+
+  // Описания фото (alt) забираем отдельным RPC fDcn4b — пачками, как на
+  // lednique.ru: это подписи автора, а не «IMG_1234».
+  const described = await Promise.all(
+    chunk(photos, 400).map(async (part) => {
+      try {
+        const resp = await batchexecute(
+          'fDcn4b',
+          part.map((photo) => [photo.id, null, key]),
+          canonical
+        );
+        const found = new Map();
+        for (const envelope of Array.isArray(resp) ? resp : []) {
+          if (!Array.isArray(envelope) || envelope[1] !== 'fDcn4b') continue;
+          let parsed = [];
+          try {
+            parsed = JSON.parse(envelope[2] || '[]');
+          } catch {
+            continue;
+          }
+          for (const entry of Array.isArray(parsed) ? parsed : []) {
+            const id = Array.isArray(entry) && typeof entry[0] === 'string' ? entry[0] : '';
+            const description = Array.isArray(entry) && typeof entry[1] === 'string' ? entry[1].trim() : '';
+            if (id && description) found.set(id, description);
+          }
+        }
+        return found;
+      } catch {
+        return new Map();
+      }
+    })
+  );
+  const descriptions = new Map(described.flatMap((map) => [...map]));
+  for (const photo of photos) {
+    if (descriptions.has(photo.id)) photo.alt = descriptions.get(photo.id);
+  }
+  diagnostic.rpcDescribed = descriptions.size;
+
   return photos;
+}
+
+function chunk(list, size) {
+  const parts = [];
+  for (let i = 0; i < list.length; i += size) parts.push(list.slice(i, i + size));
+  return parts;
 }
 
 async function fetchAlbum(url, diagnostic = {}) {
