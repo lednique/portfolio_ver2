@@ -27,6 +27,14 @@ const BACKUP_URLS = [
   './content/gphotos.json',
 ];
 
+// GitHub Pages отдаёт файлы через долгий кеш (браузерный и CDN-край): запрос
+// без параметра возвращал старый снимок, хотя новый уже задеплоен. Версия —
+// 10-минутные бакеты: свежесть сохраняется, лишних запросов нет.
+function withCacheBust(url) {
+  if (!url.startsWith('./')) return url;
+  return `${url}?v=${Math.floor(Date.now() / 600000)}`;
+}
+
 // Сколько раз и с каким шагом ждать снимок, которого ещё нет в данных
 // (только что добавленная ссылка на альбом).
 const RETRY_LIMIT = 4;
@@ -49,7 +57,7 @@ async function readSnapshot(url) {
 /** Снимок, в котором есть нужный альбом, с самым свежим updatedAt. */
 function loadBackup() {
   if (!backupPromise) {
-    backupPromise = Promise.all(BACKUP_URLS.map(readSnapshot)).then((list) => {
+    backupPromise = Promise.all(BACKUP_URLS.map((url) => readSnapshot(withCacheBust(url)))).then((list) => {
       const usable = list.filter(Boolean);
       usable.sort(
         (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
