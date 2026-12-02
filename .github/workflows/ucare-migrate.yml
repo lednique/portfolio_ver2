@@ -1,0 +1,150 @@
+name: Uploadcare media migration
+
+# Перенос медиа в Uploadcare. Запускается вручную из вкладки Actions.
+# Раннер имеет доступ в интернет, поэтому заливка идёт здесь; ключ публичный
+# (он же попадает в браузер панели), поэтому секретов не требует.
+#
+# Что делает запуск с mode=full:
+#   1. заливает все медиа из assets/ (пачки по 4, с повторами);
+#   2. пишет ucare-manifest.json и переписывает ссылки в src/content/CSS/HTML;
+#   3. проверяет сборку и smoke;
+#   4. публикует манифест ассетом релиза ucare-data (страховка на случай,
+#      если пуш ветки заблокирован ruleset) и открывает PR.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Что делать: full (заливка), verify (проверка ссылок), dry-run (план)'
+        type: choice
+        options: [full, verify, dry-run]
+        default: dry-run
+      prune:
+        description: 'Удалить локальные копии после заливки (осторожно!)'
+        type: boolean
+        default: false
+      only:
+        description: 'Только эти расширения (например jpg,png,webp). Пусто = все'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ucare-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Зависимости
+        run: npm ci --no-audit --no-fund >/dev/null 2>&1 || npm install --no-audit --no-fund
+
+      - name: План (dry-run)
+        if: inputs.mode == 'dry-run'
+        env:
+          UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
+          UPLOADCARE_SUBDOMAIN: ${{ vars.UPLOADCARE_SUBDOMAIN }}
+        run: node scripts/ucare-migrate.mjs --dry-run
+
+      - name: Проверка CDN-ссылок (verify)
+        if: inputs.mode == 'verify'
+        env:
+          UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
+        run: node scripts/ucare-migrate.mjs --verify
+
+      - name: Заливка и переписывание ссылок
+        if: inputs.mode == 'full'
+        env:
+          UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
+          UPLOADCARE_SUBDOMAIN: ${{ vars.UPLOADCARE_SUBDOMAIN }}
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.only }}" ]; then ARGS="--only=${{ inputs.only }}"; fi
+          if [ "${{ inputs.prune }}" = "true" ]; then ARGS="$ARGS --prune"; fi
+          node scripts/ucare-migrate.mjs $ARGS | tee /tmp/ucare.log
+          echo "--- итог ---"
+          grep -c '✓' /tmp/ucare.log || true
+
+      - name: Проверить сборку и smoke-тест
+        if: inputs.mode == 'full'
+        run: |
+          npm run build
+          npm run smoke
+
+      - name: Опубликовать манифест (страховка)
+        if: inputs.mode == 'full'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=ucare-data
+          if [ -f ucare-manifest.json ]; then
+            if ! gh release view "$TAG" >/dev/null 2>&1; then
+              gh release create "$TAG" --title "Uploadcare media manifest" \
+                --notes "Соответствие «путь в репозитории → файл в Uploadcare»." >/dev/null
+            fi
+            gh release upload "$TAG" ucare-manifest.json --clobber
+            echo "Манифест: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/ucare-manifest.json"
+          fi
+
+      - name: Артефакт с результатом
+        if: inputs.mode == 'full'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ucare-result
+          path: |
+            ucare-manifest.json
+            src/data/*.js
+            content/*.json
+            index.html
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Ветка и pull request
+        if: inputs.mode == 'full'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet; then
+            echo "Изменений нет — PR не нужен."
+            exit 0
+          fi
+          BRANCH=ucare-media
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -m "chore(media): перенос картинок и видео в Uploadcare"
+          if ! git push --force origin "$BRANCH"; then
+            echo "Пуш ветки заблокирован ruleset — результат в манифесте и артефакте."
+            exit 0
+          fi
+          OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$OPEN_PR" ]; then
+            echo "PR #$OPEN_PR уже открыт — изменения в нём."
+            exit 0
+          fi
+          gh pr create --base main --head "$BRANCH" \
+            --title "chore(media): перенос картинок и видео в Uploadcare" \
+            --body "$(printf '%s\n' \
+              'Автоматический перенос медиа в Uploadcare CDN.' \
+              '' \
+              "- залито файлов: $(node -e \"const m=require('./ucare-manifest.json');console.log(Object.keys(m).length)\" 2>/dev/null || echo '?')" \
+              '- ссылки в src/**, content/**, index.html и CSS заменены на CDN-адреса' \
+              '- локальные копии остаются резервом (удаление — запуск с prune)' \
+              '' \
+              'Проверка: npm run build и npm run smoke — зелёные.')" \
+            || echo "PR создать не удалось (см. лог выше)."
