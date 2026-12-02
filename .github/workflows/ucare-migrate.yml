@@ -72,6 +72,9 @@ jobs:
             echo
             echo "--- CDN HEAD ---"
             curl -sS -o /dev/null -w "HTTP %{http_code}\n" --max-time 20 "https://ucarecdn.com/d7f48d30-8883-4dc7-b5bd-c465af1358ea/" || echo "cdn: ошибка запроса"
+            echo "--- группа из залитого файла (даёт настоящий CDN-домен) ---"
+            curl -sS --max-time 30 -F "pub_key=${KEY}" -F "files[0]=d7f48d30-8883-4dc7-b5bd-c465af1358ea" "https://upload.uploadcare.com/group/" || echo "group: ошибка запроса"
+            echo
             echo "--- тестовая заливка ---"
             echo "probe" > /tmp/probe.txt
             curl -sS --max-time 40 -F "UPLOADCARE_PUB_KEY=${KEY}" -F "UPLOADCARE_STORE=1" -F "file=@/tmp/probe.txt" "https://upload.uploadcare.com/base/" || echo "upload: ошибка запроса"
