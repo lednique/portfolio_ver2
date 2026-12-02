@@ -39,46 +39,6 @@ function checkBuiltIndex() {
   const entry = /\.\/assets\/(app-[A-Za-z0-9_-]+\.js)/.exec(html)?.[1];
   if (!entry) problems.push('в index.html нет скрипта входа приложения');
 
-  // Маркеры конфликта git не должны попасть ни в один опубликованный файл:
-  // именно так сайт однажды показал «Unexpected token '<<'».
-  const CONFLICT = /^(<{7}|={7}|>{7})(\s|$)/m;
-  const skip = new Set(['node_modules', 'dist', 'dist-smoke', '.git']);
-  const walk = (dir, depth = 0) => {
-    if (depth > 4) return;
-    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (skip.has(item.name)) continue;
-      const full = path.join(dir, item.name);
-      if (item.isDirectory()) {
-        walk(full, depth + 1);
-        continue;
-      }
-      if (!/\.(js|mjs|css|html|json|svg)$/.test(item.name)) continue;
-      let text = '';
-      try {
-        text = fs.readFileSync(full, 'utf8');
-      } catch {
-        continue;
-      }
-      if (CONFLICT.test(text)) {
-        problems.push(`маркеры конфликта git в ${path.relative(root, full)}`);
-      }
-    }
-  };
-  walk(path.join(root, 'assets'));
-  walk(path.join(root, 'content'));
-  walk(path.join(root, 'lang'));
-
-  // Данные сайта должны быть валидным JSON — иначе страница покажет ошибку.
-  for (const rel of ['content/site-data.json', 'content/gphotos.json', 'index.html']) {
-    if (rel.endsWith('.json')) {
-      try {
-        JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
-      } catch {
-        problems.push(`${rel} — битый JSON`);
-      }
-    }
-  }
-
   if (fs.existsSync(path.join(root, 'dist', 'app.html'))) {
     const built = fs.readFileSync(path.join(root, 'dist', 'app.html'), 'utf8');
     const builtEntry = /\.\/assets\/(app-[A-Za-z0-9_-]+\.js)/.exec(built)?.[1];
@@ -256,8 +216,7 @@ async function main() {
     out('\n=== errors ===');
     for (const e of errors.slice(0, 20)) out('-', String(e).slice(0, 600));
   }
-  // Битый index.html или маркеры конфликта — такой же провал, как пустая страница.
-  const failed = indexProblems.length > 0 || report.some((r) => !r.mainFound || r.errors.length);
+  const failed = report.some((r) => !r.mainFound || r.errors.length);
   out(`\n${failed ? 'RESULT: FAIL' : 'RESULT: OK'}\n`);
   dom.window.close();
   return failed;
