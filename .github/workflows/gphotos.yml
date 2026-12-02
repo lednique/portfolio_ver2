@@ -47,16 +47,18 @@ jobs:
           echo "--- git status ---"
           git status --short content/gphotos.json || true
 
-      - name: Закоммитить изменения
+      - name: Опубликовать данные в ветку gphotos-data
         continue-on-error: true
         run: |
           set -e
           if [ -z "$(git status --porcelain content/gphotos.json)" ]; then
-            echo "Изменений нет"
-            exit 0
+            echo "Данные не изменились"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add content/gphotos.json
+            git commit -m "chore(gphotos): обновлён список фото из альбомов Google Photos"
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content/gphotos.json
-          git commit -m "chore(gphotos): обновлён список фото из альбомов Google Photos"
-          git push origin HEAD:main
+          # Ветка main защищена (ruleset), поэтому данные публикуем в отдельную
+          # ветку: сайт читает их по raw-ссылке, у неё открыт CORS.
+          git push --force origin HEAD:gphotos-data
