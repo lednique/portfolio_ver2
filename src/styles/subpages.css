@@ -2001,8 +2001,13 @@
   appearance: none;
   border: 0;
   cursor: pointer;
-  font: inherit;
-  font-size: 20px;
+  /* Типографика — как у кнопок меню (.nav-label) */
+  font-family: var(--font-nav);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  text-shadow: var(--shadow-text);
   padding: 14px 42px;
   border-radius: 999px;
   color: #fff;
@@ -2044,7 +2049,7 @@
 
 @media (max-width: 768px) {
   .ar-game-hero__play {
-    font-size: 17px;
+    font-size: 16px;
     padding: 12px 34px;
   }
 

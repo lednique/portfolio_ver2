@@ -81,7 +81,7 @@ const SOCIAL_PUCKS = [
     name: 'Kwork',
     className: 'puck--kwork',
     img: 'https://3yqg9tnvf7.ucarecd.net/be853f6a-8ced-43a3-9ca2-43065f3118f2/',
-    href: 'https://kwork.ru/user/lednique',
+    href: 'https://kwork.ru/user/iamlednique',
     natW: 238,
     natH: 612,
     angleDeg: 59.74,
