@@ -657,11 +657,11 @@
   }
 
   if (glReady) {
-    loadTexture('https://3yqg9tnvf7.ucarecd.net/17930578-5d53-4240-9fe5-50b1111ee4bd/-/format/auto/', function (t) {
+    loadTexture('https://3yqg9tnvf7.ucarecd.net/17930578-5d53-4240-9fe5-50b1111ee4bd/', function (t) {
       texFront = t;
       if (!t) useFallback(); else draw();
     });
-    loadTexture('https://3yqg9tnvf7.ucarecd.net/c9e4834f-00c1-4a7a-aeef-afcb95280d8e/-/format/auto/', function (t) {
+    loadTexture('https://3yqg9tnvf7.ucarecd.net/c9e4834f-00c1-4a7a-aeef-afcb95280d8e/', function (t) {
       texBack = t;
       if (!t) useFallback(); else draw();
     });

@@ -227,7 +227,7 @@ export function DesignPage() {
           className="sub-bigcase"
           onClick={() =>
             setLightboxItem({
-              src: 'https://3yqg9tnvf7.ucarecd.net/98b645a2-dfc3-44f4-8c22-a2a73a7505ef/-/format/auto/',
+              src: 'https://3yqg9tnvf7.ucarecd.net/98b645a2-dfc3-44f4-8c22-a2a73a7505ef/',
               alt: t('Кейс BKA Vertical – превью'),
               caption: t('Company rebranding — BKA Vertical (полный разбор)'),
             })
@@ -235,7 +235,7 @@ export function DesignPage() {
           aria-label={t('Открыть превью кейса BKA Vertical')}
         >
           <img
-            src="https://3yqg9tnvf7.ucarecd.net/1bdee070-1996-4007-91c7-7133d2ec12b2/-/format/auto/"
+            src="https://3yqg9tnvf7.ucarecd.net/1bdee070-1996-4007-91c7-7133d2ec12b2/"
             alt="Company rebranding – BKA Vertical"
             loading="lazy"
           />

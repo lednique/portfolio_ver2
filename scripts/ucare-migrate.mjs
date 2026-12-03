@@ -43,7 +43,7 @@ const DRY_RUN = flag('dry-run');
 const VERIFY = flag('verify');
 const PRUNE = flag('prune');
 const RESET = flag('reset');
-const NO_FORMAT_AUTO = flag('no-format-auto');
+const FORMAT_AUTO = flag('format-auto');
 const ONLY = opt('only')
   .split(',')
   .map((s) => s.trim())
@@ -245,7 +245,7 @@ function cdnUrlFor(rel, uuid) {
   const base = `${CDN_BASE}/${uuid}/`;
   const ext = extOf(rel);
   if (['.pdf', '.lottie'].includes(ext)) return `${base}-/inline/yes/`;
-  if (RASTER.has(ext) && !NO_FORMAT_AUTO) return `${base}-/format/auto/`;
+  if (RASTER.has(ext) && FORMAT_AUTO) return `${base}-/format/auto/`;
   return base;
 }
 

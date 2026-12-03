@@ -26,11 +26,11 @@ const AR_CHIPS = [
 ];
 
 const CLIENTS = [
-  { name: 'Mobile Legends', src: 'https://3yqg9tnvf7.ucarecd.net/4c6cee23-d4e2-4b85-bcbc-799e9e41a8f1/-/format/auto/' },
-  { name: 'OSCARxFRANK', src: 'https://3yqg9tnvf7.ucarecd.net/065e29ea-06b0-4a40-9fab-9ded95bdfa10/-/format/auto/' },
-  { name: 'H&M Beauty', src: 'https://3yqg9tnvf7.ucarecd.net/eaa6ca8a-9373-4d47-ae6a-7b3e991be40c/-/format/auto/' },
-  { name: 'SLA Paris', src: 'https://3yqg9tnvf7.ucarecd.net/7cb1611e-253e-4f9f-b08a-5eecfe3cf3a0/-/format/auto/' },
-  { name: 'Glamnetic', src: 'https://3yqg9tnvf7.ucarecd.net/a7d01914-8054-4ae1-a68d-abe90f55a58c/-/format/auto/' },
+  { name: 'Mobile Legends', src: 'https://3yqg9tnvf7.ucarecd.net/4c6cee23-d4e2-4b85-bcbc-799e9e41a8f1/' },
+  { name: 'OSCARxFRANK', src: 'https://3yqg9tnvf7.ucarecd.net/065e29ea-06b0-4a40-9fab-9ded95bdfa10/' },
+  { name: 'H&M Beauty', src: 'https://3yqg9tnvf7.ucarecd.net/eaa6ca8a-9373-4d47-ae6a-7b3e991be40c/' },
+  { name: 'SLA Paris', src: 'https://3yqg9tnvf7.ucarecd.net/7cb1611e-253e-4f9f-b08a-5eecfe3cf3a0/' },
+  { name: 'Glamnetic', src: 'https://3yqg9tnvf7.ucarecd.net/a7d01914-8054-4ae1-a68d-abe90f55a58c/' },
 ];
 
 const AR_APPLICATIONS = [
@@ -38,25 +38,25 @@ const AR_APPLICATIONS = [
     number: '01',
     title: 'Виртуальная примерка',
     text: 'Покупатели могут примерить очки, аксессуары или косметику через камеру до покупки. Это помогает оценить товар на себе и принять более уверенное решение.',
-    img: 'https://3yqg9tnvf7.ucarecd.net/dbf7855c-12dd-4d39-98a8-a7a56286c60f/-/format/auto/',
+    img: 'https://3yqg9tnvf7.ucarecd.net/dbf7855c-12dd-4d39-98a8-a7a56286c60f/',
   },
   {
     number: '02',
     title: 'Продвижение бренда в соцсетях',
     text: 'Интерактивные эффекты вовлекают аудиторию в кампанию и дают пользователям повод создавать собственный контент с элементами бренда. Это помогает расширять охват и повышать узнаваемость.',
-    img: 'https://3yqg9tnvf7.ucarecd.net/a47dca8a-4e59-49fe-a679-54bddc3a5e15/-/format/auto/',
+    img: 'https://3yqg9tnvf7.ucarecd.net/a47dca8a-4e59-49fe-a679-54bddc3a5e15/',
   },
   {
     number: '03',
     title: 'Интерактивная упаковка и рекламные материалы',
     text: 'AR добавляет цифровой контент к упаковке, плакатам и другим носителям: например, демонстрацию продукта, анимацию или дополнительную информацию. Компания получает новый способ взаимодействовать с клиентом после контакта с физическим объектом.',
-    img: 'https://3yqg9tnvf7.ucarecd.net/243d07dd-343e-48ed-a8c4-636faba9844e/-/format/auto/',
+    img: 'https://3yqg9tnvf7.ucarecd.net/243d07dd-343e-48ed-a8c4-636faba9844e/',
   },
   {
     number: '04',
     title: 'Демонстрация продуктов и пространств',
     text: 'AR позволяет показать продукт в окружении пользователя или представить его особенности в интерактивном формате. Это помогает компании объяснить преимущества предложения и поддержать процесс выбора.',
-    img: 'https://3yqg9tnvf7.ucarecd.net/b4d46798-3ecf-4486-a780-4af1a653fb79/-/format/auto/',
+    img: 'https://3yqg9tnvf7.ucarecd.net/b4d46798-3ecf-4486-a780-4af1a653fb79/',
   },
 ];
 
@@ -180,7 +180,7 @@ export function ArPage() {
             <div className="ar-game-hero__intro">
               <img
                 className="ar-game-hero__logo"
-                src="https://3yqg9tnvf7.ucarecd.net/d9808d5b-7305-4a3f-8b23-50c6ffdb6415/-/format/auto/"
+                src="https://3yqg9tnvf7.ucarecd.net/d9808d5b-7305-4a3f-8b23-50c6ffdb6415/"
                 alt="Kotik Sakura Run"
               />
               <button

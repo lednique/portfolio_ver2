@@ -6,7 +6,7 @@ import { EASE_OUT } from '../components/Reveal';
 
 const LETS_COOK_DESKTOP = 'https://3yqg9tnvf7.ucarecd.net/c66fb0f3-f578-470d-909b-04212d86418a/';
 const LETS_COOK_MOBILE = 'https://3yqg9tnvf7.ucarecd.net/fd19a696-1557-4132-b679-dbae4179eb54/';
-const STICKERS_PHOTO = 'https://3yqg9tnvf7.ucarecd.net/f1edeee7-f6d0-4834-bd12-06eac68ccfea/-/format/auto/';
+const STICKERS_PHOTO = 'https://3yqg9tnvf7.ucarecd.net/f1edeee7-f6d0-4834-bd12-06eac68ccfea/';
 
 function ShaderCanvas() {
   const canvasRef = useRef(null);
@@ -84,7 +84,7 @@ function HeroSection() {
       <div className="hero__bg" aria-hidden="true">
         <img
           className="hero__bg-fallback"
-          src="https://3yqg9tnvf7.ucarecd.net/8dfed148-9635-4b83-accb-a8161b1a760a/-/format/auto/"
+          src="https://3yqg9tnvf7.ucarecd.net/8dfed148-9635-4b83-accb-a8161b1a760a/"
           alt=""
           width={1024}
           height={884}

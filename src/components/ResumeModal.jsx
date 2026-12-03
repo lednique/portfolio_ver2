@@ -7,8 +7,8 @@ import { EASE_OUT } from './Reveal';
 
 const RESUME_PDF_RU = 'https://3yqg9tnvf7.ucarecd.net/e3b01966-8e5c-4300-ac17-a405fb6631d7/-/inline/yes/';
 const RESUME_PDF_EN = 'https://3yqg9tnvf7.ucarecd.net/44ab7442-b19c-474c-beca-5de1d610ce20/-/inline/yes/';
-const RESUME_PREVIEW_RU = 'https://3yqg9tnvf7.ucarecd.net/6c97981e-ea95-4300-ba27-21c014ab60ac/-/format/auto/';
-const RESUME_PREVIEW_EN = 'https://3yqg9tnvf7.ucarecd.net/902e7dbd-2f3d-40e7-afc5-0ccf16c9694d/-/format/auto/';
+const RESUME_PREVIEW_RU = 'https://3yqg9tnvf7.ucarecd.net/6c97981e-ea95-4300-ba27-21c014ab60ac/';
+const RESUME_PREVIEW_EN = 'https://3yqg9tnvf7.ucarecd.net/902e7dbd-2f3d-40e7-afc5-0ccf16c9694d/';
 
 export function ResumeModal({ onClose, pdfUrl, filename }) {
   const still = useStillMode();

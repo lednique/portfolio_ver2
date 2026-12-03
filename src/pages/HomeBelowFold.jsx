@@ -73,22 +73,22 @@ const AR_COPY = [
 
 const TOOLS = {
   graphic: [
-    { src: 'https://3yqg9tnvf7.ucarecd.net/d9937c4a-807b-4483-930e-49d7614355f5/-/format/auto/', alt: 'Photoshop' },
-    { src: 'https://3yqg9tnvf7.ucarecd.net/78903556-1135-40f3-ba4d-7b21c13e34ad/-/format/auto/', alt: 'Illustrator' },
-    { src: 'https://3yqg9tnvf7.ucarecd.net/3c3b91b6-5cc4-4d51-8fb9-bb3172e85b92/-/format/auto/', alt: 'Figma' },
-    { src: 'https://3yqg9tnvf7.ucarecd.net/32b46eca-2bd7-4e0f-8c70-43b9b0f296bb/-/format/auto/', alt: 'Procreate' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/d9937c4a-807b-4483-930e-49d7614355f5/', alt: 'Photoshop' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/78903556-1135-40f3-ba4d-7b21c13e34ad/', alt: 'Illustrator' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/3c3b91b6-5cc4-4d51-8fb9-bb3172e85b92/', alt: 'Figma' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/32b46eca-2bd7-4e0f-8c70-43b9b0f296bb/', alt: 'Procreate' },
   ],
-  video: { src: 'https://3yqg9tnvf7.ucarecd.net/f2b4fe73-4b78-4ece-a83e-24a09fbc7d72/-/format/auto/', alt: 'CapCut' },
+  video: { src: 'https://3yqg9tnvf7.ucarecd.net/f2b4fe73-4b78-4ece-a83e-24a09fbc7d72/', alt: 'CapCut' },
   ar: [
-    { src: 'https://3yqg9tnvf7.ucarecd.net/32e6e075-bd1c-47e6-8953-f9b083dba235/-/format/auto/', alt: 'Snapchat' },
-    { src: 'https://3yqg9tnvf7.ucarecd.net/02a07b60-af58-4b06-8075-73e1cb0e7d18/-/format/auto/', alt: 'TikTok' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/32e6e075-bd1c-47e6-8953-f9b083dba235/', alt: 'Snapchat' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/02a07b60-af58-4b06-8075-73e1cb0e7d18/', alt: 'TikTok' },
   ],
-  three: { src: 'https://3yqg9tnvf7.ucarecd.net/ea318038-6f75-49e5-9169-77fbed40cb97/-/format/auto/', alt: 'Blender' },
+  three: { src: 'https://3yqg9tnvf7.ucarecd.net/ea318038-6f75-49e5-9169-77fbed40cb97/', alt: 'Blender' },
   neural: [
-    { src: 'https://3yqg9tnvf7.ucarecd.net/f6a606d6-7dfb-4d2e-a2ba-de11c2cecd95/-/format/auto/', alt: 'ChatGPT' },
-    { src: 'https://3yqg9tnvf7.ucarecd.net/9a36db2e-18d6-4016-9875-f8b3ff4bdd01/-/format/auto/', alt: 'Midjourney' },
-    { src: 'https://3yqg9tnvf7.ucarecd.net/2b5946a8-3a6c-4fb6-bc64-0d5124a158cd/-/format/auto/', alt: 'Seedream' },
-    { src: 'https://3yqg9tnvf7.ucarecd.net/f1798e40-aa76-43d2-856b-bdea5ca06104/-/format/auto/', alt: 'Neural' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/f6a606d6-7dfb-4d2e-a2ba-de11c2cecd95/', alt: 'ChatGPT' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/9a36db2e-18d6-4016-9875-f8b3ff4bdd01/', alt: 'Midjourney' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/2b5946a8-3a6c-4fb6-bc64-0d5124a158cd/', alt: 'Seedream' },
+    { src: 'https://3yqg9tnvf7.ucarecd.net/f1798e40-aa76-43d2-856b-bdea5ca06104/', alt: 'Neural' },
   ],
 };
 
@@ -584,7 +584,7 @@ function AiSection() {
     : [
         {
           id: 'fallback-ai',
-          src: 'https://3yqg9tnvf7.ucarecd.net/560ace37-03b3-42c6-9eed-82a982e9ad39/-/format/auto/',
+          src: 'https://3yqg9tnvf7.ucarecd.net/560ace37-03b3-42c6-9eed-82a982e9ad39/',
           alt: 'AI-Продакшн',
         },
       ];
@@ -796,7 +796,7 @@ function ArSection() {
             <div className="ar__media-img">
               <div className="ar__media-card">
                 <img
-                  src="https://3yqg9tnvf7.ucarecd.net/4b453dad-293b-45d7-931e-2b6c0473b68c/-/format/auto/"
+                  src="https://3yqg9tnvf7.ucarecd.net/4b453dad-293b-45d7-931e-2b6c0473b68c/"
                   alt={t('AR-эффект BearZero')}
                   loading="lazy"
                 />
@@ -971,7 +971,7 @@ export function AboutSection() {
         >
           <motion.div className="about__person" variants={ITEM_VARIANTS}>
             <motion.div className="about__avatar" variants={ITEM_VARIANTS}>
-              <img src="https://3yqg9tnvf7.ucarecd.net/2ee432ec-4a51-4c12-85a8-ab6d5db9b34d/-/format/auto/" alt={t('Виктор Власов')} loading="lazy" />
+              <img src="https://3yqg9tnvf7.ucarecd.net/2ee432ec-4a51-4c12-85a8-ab6d5db9b34d/" alt={t('Виктор Власов')} loading="lazy" />
             </motion.div>
             <motion.div className="about__name" variants={ROW_VARIANTS}>
               <Reveal as="strong" stagger={0.06}>
