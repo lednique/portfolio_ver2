@@ -56,8 +56,11 @@ export function Lightbox({ item, onClose }) {
             <div className="v2-lightbox__stage">
               <img src={item.src} alt={item.alt ? t(item.alt) : ''} loading="lazy" decoding="async" />
             </div>
-            {(item.caption || item.alt) && (
-              <div className="v2-lightbox__caption">{t(item.caption || item.alt)}</div>
+            {/* Явный caption:'' скрывает подпись; без ключа — подпись из alt */}
+            {(item.caption !== undefined ? item.caption : item.alt) && (
+              <div className="v2-lightbox__caption">
+                {t(item.caption !== undefined ? item.caption : item.alt)}
+              </div>
             )}
           </motion.div>
         </motion.div>

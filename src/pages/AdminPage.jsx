@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
 import { AlbumGalleryManager } from '../components/AlbumGalleryManager';
+import { ArticleEditor } from '../components/ArticleEditor';
+import { collectArticleStrings } from '../components/ArticleModal';
 import {
   MAX_MENU_CARDS,
   parseAiTranslationsInput,
@@ -49,6 +51,11 @@ function collectCmsStrings(cms) {
     add(c.title);
     add(c.tag);
   }
+  // Статьи «Сегодня в меню»: точные исходные строки (без нормализации пробелов) —
+  // на сайте они проходят через t() и должны совпадать ключ-в-ключ.
+  collectArticleStrings(cms, (raw) => {
+    if (String(raw || '').trim().length >= 2) set.add(String(raw).trim());
+  });
   for (const g of cms.home?.aiGallery || []) add(g.alt);
   add(cms.design?.identityTitle);
   add(cms.design?.identityDescription);
@@ -282,6 +289,24 @@ function HomeTab({ onNotify }) {
                       </button>
                     ))}
                   </div>
+
+                  {/* Статья: блочный контент вместо внешней ссылки */}
+                  {!(card.href || '').trim() && (
+                    <div className="admin__field admin__field--article">
+                      <span>
+                        Статья карточки (открывается вместо ссылки, пока «Ссылка перехода» пуста)
+                      </span>
+                      <ArticleEditor
+                        card={card}
+                        onChange={(patch) =>
+                          handleUpdateCard(idx, {
+                            article: { ...(card.article || {}), ...patch },
+                          })
+                        }
+                        onNotify={onNotify}
+                      />
+                    </div>
+                  )}
 
                   <label className="admin__field">
                     <span>Путь / URL обложки (или загрузите файл слева)</span>

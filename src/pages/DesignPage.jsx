@@ -229,7 +229,7 @@ export function DesignPage() {
             setLightboxItem({
               src: 'https://3yqg9tnvf7.ucarecd.net/98b645a2-dfc3-44f4-8c22-a2a73a7505ef/',
               alt: t('Кейс BKA Vertical – превью'),
-              caption: t('Company rebranding — BKA Vertical (полный разбор)'),
+              caption: '',
             })
           }
           aria-label={t('Открыть превью кейса BKA Vertical')}

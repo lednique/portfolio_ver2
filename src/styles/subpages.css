@@ -2146,3 +2146,221 @@
     display: none !important;
   }
 }
+
+/* ═══ Статья «Сегодня в меню»: поверх сайта во всю ширину (как блок «Крайняя работа») ═══ */
+.article-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: var(--bg);
+}
+
+.article-modal__panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.article-modal__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--card-frost);
+  border: 1px solid var(--card-border);
+}
+
+.article-modal__scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.article-modal__article {
+  width: min(1120px, 100%);
+  margin-inline: auto;
+  padding: 64px 20px 48px;
+  color: var(--ink);
+}
+
+.article-modal__head {
+  margin-bottom: 22px;
+}
+
+.article-modal__tag {
+  display: block;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.article-modal__title {
+  font-family: var(--font-nav);
+  font-weight: 500;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+/* — блоки — */
+.article-block__text {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  margin: 0 0 18px;
+}
+
+.article-block__link {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.article-block__images {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 20px;
+}
+
+.article-block__figure {
+  margin: 0;
+}
+
+.article-block__figure img {
+  display: block;
+  width: 100%;
+  max-height: 600px;
+  object-fit: contain;
+  border-radius: 0;
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.article-block__figure figcaption {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.article-block__gallery {
+  margin: 0 0 20px;
+}
+
+.article-block__subtitle {
+  font-family: var(--font-nav);
+  font-weight: 500;
+  font-size: 24px;
+  text-transform: uppercase;
+  margin: 0 0 8px;
+}
+
+.article-block__sublead {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+.article-block__embed {
+  margin: 0 0 20px;
+}
+
+.article-block__embed iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0;
+}
+
+.article-block__video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  overflow: hidden;
+  margin: 0 0 20px;
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.article-block__video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* — кнопки-ссылки: стиль кнопок сайта — */
+.article-block__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+
+.article-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: 36px;
+  font-family: var(--font-nav);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+.article-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.article-btn--lime {
+  background: var(--lime-form);
+  color: #0a0a0a;
+}
+
+.article-btn--grey {
+  background: #e0e0e0;
+  color: #0a0a0a;
+}
+
+.article-btn__icon svg {
+  height: 1em;
+  width: auto;
+  display: block;
+  fill: currentColor;
+}
+
+/* — мобайл: на весь экран, фон системной темы — */
+@media (max-width: 1000px) {
+  .article-modal__article {
+    padding: 56px 20px 32px;
+  }
+}

@@ -8,6 +8,7 @@ import { useRouter } from '../router';
 import { DiscussButtons } from '../components/DiscussButtons';
 import { ChatIcon, ChatSlashIcon } from '../components/Icons';
 import { RequestBuilder } from '../components/RequestBuilder';
+import { ArticleModal } from '../components/ArticleModal';
 import { EASE_OUT, Reveal } from '../components/Reveal';
 
 const BRANDING_LOTTIE = 'https://3yqg9tnvf7.ucarecd.net/e32a7a48-72ae-49e3-8885-d7ed5b262777/-/inline/yes/';
@@ -128,6 +129,7 @@ function TodaySection() {
     () => typeof window !== 'undefined' && window.innerWidth <= 1000
   );
   const [openIdx, setOpenIdx] = useState(0);
+  const [articleCard, setArticleCard] = useState(null);
 
   const gridRef = useRef(null);
   const cardRefs = useRef([]);
@@ -262,6 +264,9 @@ function TodaySection() {
             if (isMobile && !isOpen) {
               manualOverrideRef.current = true;
               setOpenIdx(i);
+            } else if (card.article?.blocks?.length && !(card.href || '').trim()) {
+              // У карточки статья вместо ссылки — открываем блочную статью.
+              setArticleCard(card);
             } else {
               openLink(card.href);
             }
@@ -312,6 +317,12 @@ function TodaySection() {
           );
         })}
       </div>
+
+      <AnimatePresence>
+        {articleCard && (
+          <ArticleModal card={articleCard} onClose={() => setArticleCard(null)} />
+        )}
+      </AnimatePresence>
     </section>
   );
 }
