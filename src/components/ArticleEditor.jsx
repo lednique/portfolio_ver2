@@ -317,19 +317,19 @@ export function ArticleEditor({ card, onChange, onNotify }) {
   const [overId, setOverId] = useState(null);
   const blocks = card.article?.blocks || [];
 
-  // Надёжный сброс drag-состояния: нативный dragend может прийти на элемент,
-  // который React уже размонтировал (мини-формат не содержит ручку).
+  const clearDrag = () => {
+    setDragId(null);
+    setOverId(null);
+  };
+
+  // Страховка: dragend может прийти на размонтированный элемент.
   React.useEffect(() => {
     if (!dragId) return undefined;
-    const clear = () => {
-      setDragId(null);
-      setOverId(null);
-    };
-    window.addEventListener('dragend', clear);
-    window.addEventListener('drop', clear);
+    window.addEventListener('dragend', clearDrag);
+    window.addEventListener('drop', clearDrag);
     return () => {
-      window.removeEventListener('dragend', clear);
-      window.removeEventListener('drop', clear);
+      window.removeEventListener('dragend', clearDrag);
+      window.removeEventListener('drop', clearDrag);
     };
   }, [dragId]);
 
@@ -370,12 +370,12 @@ export function ArticleEditor({ card, onChange, onNotify }) {
 
       <div className={`aedit__list${dragId ? ' is-dragging' : ''}`}>
         {blocks.map((block, idx) => {
-          const mini = Boolean(dragId);
           const isOver = overId === block.id && dragId !== block.id;
           return (
             <div
               key={block.id}
-              className={`aedit__block${mini ? ' aedit__block--mini' : ''}${isOver ? ' is-over' : ''}`}
+              className={`aedit__block${dragId ? ' aedit__block--mini' : ''}${dragId === block.id ? ' is-src' : ''}${isOver ? ' is-over' : ''}`}
+              onDragEnd={clearDrag}
               onDragOver={(e) => {
                 if (!dragId) return;
                 e.preventDefault();
@@ -388,118 +388,106 @@ export function ArticleEditor({ card, onChange, onNotify }) {
                 setOverId(null);
               }}
             >
-              {mini ? (
-                <div className="aedit__mini-label">
+              <div className="aedit__block-head">
+                <span
+                  className="aedit__drag-handle"
+                  draggable
+                  title="Перетащить"
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', block.id);
+                    setDragId(block.id);
+                  }}
+                >
+                  ≡
+                </span>
+                <span className="aedit__block-type">
                   {dragId === block.id ? '↕ ' : ''}
                   {ARTICLE_BLOCK_LABELS[block.type] || block.type}
-                </div>
-              ) : (
-                <>
-                  <div className="aedit__block-head">
-                    <span
-                      className="aedit__drag-handle"
-                      draggable
-                      title="Перетащить"
-                      onDragStart={(e) => {
-                        e.dataTransfer.effectAllowed = 'move';
-                        e.dataTransfer.setData('text/plain', block.id);
-                        setDragId(block.id);
-                      }}
-                      onDragEnd={() => {
-                        setDragId(null);
-                        setOverId(null);
-                      }}
-                    >
-                      ≡
-                    </span>
-                    <span className="aedit__block-type">
-                      {ARTICLE_BLOCK_LABELS[block.type] || block.type}
-                    </span>
-                    <span className="aedit__block-tools">
-                      <button
-                        type="button"
-                        className="aedit__mini-btn"
-                        title="Выше"
-                        disabled={idx === 0}
-                        onClick={() => move(idx, idx - 1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className="aedit__mini-btn"
-                        title="Ниже"
-                        disabled={idx === blocks.length - 1}
-                        onClick={() => move(idx, idx + 1)}
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        className="aedit__mini-btn aedit__mini-btn--danger"
-                        title="Удалить блок"
-                        onClick={() => removeBlock(block.id)}
-                      >
-                        ✕
-                      </button>
-                    </span>
-                  </div>
+                </span>
+                <span className="aedit__block-tools">
+                  <button
+                    type="button"
+                    className="aedit__mini-btn"
+                    title="Выше"
+                    disabled={idx === 0}
+                    onClick={() => move(idx, idx - 1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="aedit__mini-btn"
+                    title="Ниже"
+                    disabled={idx === blocks.length - 1}
+                    onClick={() => move(idx, idx + 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="aedit__mini-btn aedit__mini-btn--danger"
+                    title="Удалить блок"
+                    onClick={() => removeBlock(block.id)}
+                  >
+                    ✕
+                  </button>
+                </span>
+              </div>
 
-                  <div className="aedit__block-body">
-                    {block.type === 'text' && (
-                      <TextBlockEditor block={block} onChange={(patch) => patchBlock(block.id, patch)} />
-                    )}
-                    {block.type === 'images' && (
-                      <ImagesBlockEditor
-                        block={block}
-                        onChange={(patch) => patchBlock(block.id, patch)}
-                        onNotify={onNotify}
-                      />
-                    )}
-                    {block.type === 'gallery' && (
-                      <GalleryBlockEditor
-                        block={block}
-                        onChange={(patch) => patchBlock(block.id, patch)}
-                        onNotify={onNotify}
-                      />
-                    )}
-                    {block.type === 'embed' && (
-                      <textarea
-                        className="admin__input aedit__textarea"
-                        rows={4}
-                        value={block.html || ''}
-                        placeholder='<iframe src="https://…"></iframe>'
-                        onChange={(e) => patchBlock(block.id, { html: e.target.value })}
-                      />
-                    )}
-                    {block.type === 'video' && (
-                      <div className="aedit__video">
-                        <input
-                          type="text"
-                          className="admin__input admin__input--sm"
-                          value={block.url || ''}
-                          placeholder="https://kinescope.io/…"
-                          onChange={(e) => patchBlock(block.id, { url: e.target.value })}
-                        />
-                        {block.url ? (
-                          <div className="aedit__fmt-hint">
-                            В плеере: {kinescopeEmbedUrl(block.url) || 'не распознано'}
-                          </div>
-                        ) : (
-                          <div className="aedit__fmt-hint">Ссылка на видео Kinescope.</div>
-                        )}
+              <div className="aedit__block-body">
+                {block.type === 'text' && (
+                  <TextBlockEditor block={block} onChange={(patch) => patchBlock(block.id, patch)} />
+                )}
+                {block.type === 'images' && (
+                  <ImagesBlockEditor
+                    block={block}
+                    onChange={(patch) => patchBlock(block.id, patch)}
+                    onNotify={onNotify}
+                  />
+                )}
+                {block.type === 'gallery' && (
+                  <GalleryBlockEditor
+                    block={block}
+                    onChange={(patch) => patchBlock(block.id, patch)}
+                    onNotify={onNotify}
+                  />
+                )}
+                {block.type === 'embed' && (
+                  <textarea
+                    className="admin__input aedit__textarea"
+                    rows={4}
+                    value={block.html || ''}
+                    placeholder='<iframe src="https://…"></iframe>'
+                    onChange={(e) => patchBlock(block.id, { html: e.target.value })}
+                  />
+                )}
+                {block.type === 'video' && (
+                  <div className="aedit__video">
+                    <input
+                      type="text"
+                      className="admin__input admin__input--sm"
+                      value={block.url || ''}
+                      placeholder="https://kinescope.io/…"
+                      onChange={(e) => patchBlock(block.id, { url: e.target.value })}
+                    />
+                    {block.url ? (
+                      <div className="aedit__fmt-hint">
+                        В плеере: {kinescopeEmbedUrl(block.url) || 'не распознано'}
                       </div>
-                    )}
-                    {block.type === 'buttons' && (
-                      <ButtonsBlockEditor
-                        block={block}
-                        onChange={(patch) => patchBlock(block.id, patch)}
-                        onNotify={onNotify}
-                      />
+                    ) : (
+                      <div className="aedit__fmt-hint">Ссылка на видео Kinescope.</div>
                     )}
                   </div>
-                </>
-              )}
+                )}
+                {block.type === 'buttons' && (
+                  <ButtonsBlockEditor
+                    block={block}
+                    onChange={(patch) => patchBlock(block.id, patch)}
+                    onNotify={onNotify}
+                  />
+                )}
+              </div>
             </div>
           );
         })}
