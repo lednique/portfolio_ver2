@@ -1287,11 +1287,23 @@ function TranslationsTab({ onNotify }) {
 
 /* ───────── Main Admin Dashboard Shell ───────── */
 export function AdminPage() {
-  const { resetAll, exportConfig, importConfig, storageMode, saving, saveNow, saveError } = useCms();
+  const { resetAll, exportConfig, importConfig, storageMode, saving, saveNow, saveError, isDirty } = useCms();
   const [activeTab, setActiveTab] = useState('home');
   const [toast, setToast] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const importRef = useRef(null);
+
+  // Несохранённые правки: спрашиваем подтверждение при закрытии вкладки.
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty]);
 
   const notify = useCallback((text, isError = false) => {
     setToast({ text, isError, ts: Date.now() });
@@ -1377,13 +1389,23 @@ export function AdminPage() {
                     ? 'Идёт запись в content/site-data.json'
                     : storageMode === 'readonly'
                       ? 'Папка сайта не подключена — правки не сохраняются на диск'
-                      : 'Автосохранение в папку сайта активно: content/site-data.json + assets/uploads/'
+                      : isDirty
+                        ? 'Есть несохранённые изменения — нажмите «Сохранить сейчас»'
+                        : 'Изменения сохранены в content/site-data.json'
                 }
               >
                 <span
-                  className={`admin__status-dot${storageMode === 'readonly' || saveError ? ' is-warn' : ''}`}
+                  className={`admin__status-dot${storageMode === 'readonly' || saveError || isDirty ? ' is-warn' : ''}`}
                 />
-                {saveError ? 'Ошибка' : saving ? 'Сохранение…' : storageMode === 'readonly' ? 'Не подключено' : 'Активно'}
+                {saveError
+                  ? 'Ошибка'
+                  : saving
+                    ? 'Сохранение…'
+                    : storageMode === 'readonly'
+                      ? 'Не подключено'
+                      : isDirty
+                        ? 'Не сохранено'
+                        : 'Сохранено'}
                 <button
                   type="button"
                   className="admin__save-now"

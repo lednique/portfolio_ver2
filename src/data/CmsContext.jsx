@@ -124,6 +124,7 @@ export function CmsProvider({ children }) {
       if (srv) {
         const res = await saveSiteDataToLocalServer(nextData);
         setLastSavedAt(res.savedAt || new Date().toISOString());
+        setIsDirty(false);
         return { saved: true, mode: 'local-server' };
       }
       if (handle) {
@@ -133,6 +134,7 @@ export function CmsProvider({ children }) {
         }
         const res = await writeSiteDataToFolder(handle, nextData);
         setLastSavedAt(res.savedAt || new Date().toISOString());
+        setIsDirty(false);
         return { saved: true, mode: 'folder-handle' };
       }
     } catch (err) {
@@ -144,15 +146,19 @@ export function CmsProvider({ children }) {
     return { saved: false, mode: 'readonly' };
   }, []);
 
+  // Автосохранение убрано: изменения держатся в памяти, диск пишется только
+  // по явному «Сохранить сейчас» (saveNow) / импорту / сбросу / переводам.
+  const [isDirty, setIsDirty] = useState(false);
+
   const updateCms = useCallback(
     (updater) => {
       setCmsState((prev) => {
         const next = normalizeCms(typeof updater === 'function' ? updater(prev) : updater);
-        persistToDisk(next).catch(() => {});
         return next;
       });
+      setIsDirty(true);
     },
-    [persistToDisk]
+    []
   );
 
   const connectFolder = useCallback(async () => {
@@ -357,6 +363,7 @@ export function CmsProvider({ children }) {
         cms,
         ready,
         updateCms,
+        isDirty,
         resolveUrl,
         uploadMedia,
         deleteMedia,
