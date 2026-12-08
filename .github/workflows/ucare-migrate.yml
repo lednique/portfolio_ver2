@@ -61,12 +61,14 @@ jobs:
         continue-on-error: true
         env:
           UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
+          UPLOADCARE_SECRET_KEY: ${{ secrets.UPLOADCARE_SECRET_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           exec 2>&1
           KEY="${UPLOADCARE_PUBLIC_KEY}"
           {
             echo "Ключ диагностики: ${KEY:0:8}… (длина ${#KEY})"
+            echo "Секрет для подписанных загрузок: $([ -n "${UPLOADCARE_SECRET_KEY:-}" ] && echo задан || echo НЕТ)"
             echo "--- инфо о файле из первого запуска ---"
             curl -sS --max-time 20 "https://upload.uploadcare.com/info/?pub_key=${KEY}&file_id=d7f48d30-8883-4dc7-b5bd-c465af1358ea" || echo "info: ошибка запроса"
             echo
@@ -81,7 +83,19 @@ jobs:
             done
             echo "--- тестовая заливка ---"
             echo "probe" > /tmp/probe.txt
-            curl -sS --max-time 40 -F "UPLOADCARE_PUB_KEY=${KEY}" -F "UPLOADCARE_STORE=1" -F "file=@/tmp/probe.txt" "https://upload.uploadcare.com/base/" || echo "upload: ошибка запроса"
+            if [ -n "${UPLOADCARE_SECRET_KEY:-}" ]; then
+              EXP=$(( $(date +%s) + 300 ))
+              SUM=$(sha1sum /tmp/probe.txt | cut -d' ' -f1)
+              SIG=$(printf '%s&%s' "$EXP" "$SUM" | openssl dgst -sha1 -hmac "$UPLOADCARE_SECRET_KEY" | sed 's/^.*= //')
+              echo "подписанная заливка (expiration=$EXP)"
+              curl -sS --max-time 40 -F "UPLOADCARE_PUB_KEY=${KEY}" -F "UPLOADCARE_STORE=1" \
+                -F "expiration=${EXP}" -F "signature=${SIG}" \
+                -F "file=@/tmp/probe.txt" "https://upload.uploadcare.com/base/" || echo "upload: ошибка запроса"
+            else
+              echo "без подписи (секрет не задан)"
+              curl -sS --max-time 40 -F "UPLOADCARE_PUB_KEY=${KEY}" -F "UPLOADCARE_STORE=1" \
+                -F "file=@/tmp/probe.txt" "https://upload.uploadcare.com/base/" || echo "upload: ошибка запроса"
+            fi
             echo
           } > /tmp/diag.txt
           cat /tmp/diag.txt
@@ -134,6 +148,7 @@ jobs:
         env:
           UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
           UPLOADCARE_SUBDOMAIN: ${{ vars.UPLOADCARE_SUBDOMAIN }}
+          UPLOADCARE_SECRET_KEY: ${{ secrets.UPLOADCARE_SECRET_KEY }}
         run: |
           ARGS=""
           if [ -n "${{ inputs.only }}" ]; then ARGS="--only=${{ inputs.only }}"; fi

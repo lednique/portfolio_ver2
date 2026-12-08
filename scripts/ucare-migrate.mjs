@@ -21,6 +21,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const ROOT = process.cwd();
@@ -171,6 +172,20 @@ async function uploadOne(rel) {
   form.append('UPLOADCARE_STORE', '1');
   form.append('UPLOADCARE_FILENAME', name);
   form.append('file', new Blob([buf], { type: MIME_BY_EXT[ext] || 'application/octet-stream' }), name);
+
+  // Signed uploads: если задан секретный ключ — подписываем каждую заливку.
+  // Формула Uploadcare: signature = HMAC-SHA1(secret, `${expiration}&${sha1-файла}`).
+  const SECRET = process.env.UPLOADCARE_SECRET_KEY || '';
+  if (SECRET) {
+    const expiration = Math.floor(Date.now() / 1000) + 300;
+    const checksum = crypto.createHash('sha1').update(buf).digest('hex');
+    const signature = crypto
+      .createHmac('sha1', SECRET)
+      .update(`${expiration}&${checksum}`)
+      .digest('hex');
+    form.append('expiration', String(expiration));
+    form.append('signature', signature);
+  }
 
   let lastErr = null;
   for (let attempt = 1; attempt <= RETRIES; attempt += 1) {
