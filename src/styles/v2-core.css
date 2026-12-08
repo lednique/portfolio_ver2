@@ -590,9 +590,11 @@ html:not(.is-loaded) .feature--ai {
 
 .case iframe {
   border:0;
-  pointer-events:none
+  pointer-events:none;
+  background:#0a0a0a
 }
-.case:hover img {
+.case:hover img,
+.case:hover video {
   transform:scale(1.06)
 }
 .case__label {

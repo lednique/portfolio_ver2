@@ -4,7 +4,7 @@ const HEIGHT_DATA="./bg/height.webp";
 const HDRI_DATA="./bg/hdri.jpg";
 const ALU_DATA="./bg/aluminum.jpg";
 // Настройки со скриншота
-const P={normalScale:0.60,roughness:0.43,metalness:1.00,exposure:0.39,mouseInfluence:0.80,lightIntensity:0.80,hdriRot:1.26,flipY:1,autoRotate:false};
+const P={normalScale:0.60,roughness:0.43,metalness:1.00,exposure:0.39,mouseInfluence:0.80,lightIntensity:0.80,hdriRot:1.26,flipY:1,autoRotate:true};
 const canvas=document.getElementById('gl');
 if(!canvas||!canvas.isConnected||canvas.dataset.shaderReady!=='1')return;
 if(canvas.dataset.shaderInitialized==='1')return;
@@ -26,6 +26,7 @@ uniform vec2 u_resolution;uniform vec2 u_mouse;uniform float u_time;uniform vec2
 uniform float u_normalScale;uniform float u_roughness;uniform float u_metalness;
 uniform float u_exposure;uniform float u_hdriRot;uniform float u_mouseInfluence;
 uniform float u_lightIntensity;uniform float u_flipY;uniform float u_rot90;
+uniform float u_scrollTilt;
 vec2 coverUV(vec2 uv,vec2 res,vec2 texRes){float sa=res.x/res.y;float ta=texRes.x/texRes.y;vec2 s=vec2(1.);if(sa>ta)s.y=ta/sa;else s.x=sa/ta;return uv*s+(1.-s)*.5;}
 vec3 sampleHDRI(vec3 dir){float lon=atan(dir.x,dir.z);float lat=asin(clamp(dir.y,-1.,1.));vec2 uv=vec2(lon/6.28318530718+.5,.5-lat/3.14159265359);uv.x=fract(uv.x);uv.y=clamp(uv.y,.002,.998);vec3 c=texture2D(u_hdri,uv).rgb;return pow(max(c,vec3(0.)),vec3(2.2))*2.6+vec3(.055);}
 vec3 sampleHDRIBlur(vec3 dir,float r){vec3 col=sampleHDRI(dir)*.66;col+=sampleHDRI(normalize(dir+vec3(r*.30,r*.20,0.)))*.17;col+=sampleHDRI(normalize(dir+vec3(-r*.30,-r*.20,0.)))*.17;return col;}
@@ -55,7 +56,7 @@ float strength=u_normalScale*6.0;
 vec3 N=normalize(vec3(-gx*strength,-gy*strength*u_flipY,1.0));
 vec3 V=vec3(0.,0.,1.);vec3 R=reflect(-V,N);
 float rotY=u_hdriRot+u_mouse.x*u_mouseInfluence*.85;
-float rotX=-.28+u_mouse.y*u_mouseInfluence*.38;
+float rotX=-.28+u_mouse.y*u_mouseInfluence*.38+u_scrollTilt*1.1;
 vec3 Rr=R;float cy=cos(rotY),sy=sin(rotY);Rr.xz=mat2(cy,-sy,sy,cy)*Rr.xz;
 float cx=cos(rotX),sx=sin(rotX);Rr.yz=mat2(cx,-sx,sx,cx)*Rr.yz;Rr=normalize(Rr);
 vec3 alu=texture2D(u_aluminum,aUV).rgb;
@@ -85,7 +86,7 @@ function compile(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compi
 const prog=gl.createProgram();gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(prog,'a_pos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-const U={};['u_height','u_paint','u_bgBoost','u_hdri','u_aluminum','u_resolution','u_mouse','u_time','u_texel','u_normalScale','u_roughness','u_metalness','u_exposure','u_hdriRot','u_mouseInfluence','u_lightIntensity','u_flipY','u_rot90'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+const U={};['u_height','u_paint','u_bgBoost','u_hdri','u_aluminum','u_resolution','u_mouse','u_time','u_texel','u_normalScale','u_roughness','u_metalness','u_exposure','u_hdriRot','u_mouseInfluence','u_lightIntensity','u_flipY','u_rot90','u_scrollTilt'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 function placeholder(r,g,b){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([r,g,b,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return t;}
 const phH=placeholder(40,40,40),phA=placeholder(200,200,205),phN=placeholder(0,0,0);
 let texBg=null,texPaint=gl.createTexture(),texH=null,texA=null;
@@ -303,20 +304,29 @@ document.addEventListener('visibilitychange',()=>{
   pageVisible=!document.hidden;
   if(pageVisible)kick(); else loopRunning=false;
 });
+// Idle: лёгкое медленное движение HDRI (autoRotate), скролл крутит карту вертикально.
+let hdriDrift=0,lastDrift=0,scrollTilt=0,lastScrollY=-1;
+const clamp01=(v)=>Math.max(0,Math.min(1,v));
 function frame(now){
 if(!canvas.isConnected||canvas.dataset.shaderReady!=='1'){cleanup();loopRunning=false;return;}
 if(!canRun()){loopRunning=false;return;}
 const dt=Math.min((now-prev)/1000,.05);prev=now;
 const still=motionQuery.matches||document.documentElement.dataset.a11y==='true';
-// No automatic rotation: only real pointer movement drives the metal lighting.
 if(still){m.x=0;m.y=0;}
 else{
+  if(P.autoRotate)hdriDrift+=dt*.05;
+  // Скролл страницы -> вертикальный наклон HDRI (полный поворот на ~2.5 экрана прокрутки).
+  const sy=window.scrollY||0;
+  if(lastScrollY<0)lastScrollY=sy;
+  const vh=window.innerHeight||1;
+  const target=clamp01(Math.abs(sy)/(vh*2.5))*1.1;
+  scrollTilt+=(target-scrollTilt)*Math.min(1,dt*4);
   const ease=Math.min(1,dt*5);
   m.x+=(tm.x-m.x)*ease;
   m.y+=(tm.y-m.y)*ease;
 }
-// In reduced-motion/a11y there is no animation: redraw only on real input.
-const changed=paintDirty||canvas.width!==lastDrawW||canvas.height!==lastDrawH||Math.abs(m.x-lastDrawX)>1e-4||Math.abs(m.y-lastDrawY)>1e-4;
+const drifted=Math.abs(hdriDrift-lastDrift)>1e-5;lastDrift=hdriDrift;
+const changed=paintDirty||drifted||canvas.width!==lastDrawW||canvas.height!==lastDrawH||Math.abs(m.x-lastDrawX)>1e-4||Math.abs(m.y-lastDrawY)>1e-4;
 if(still&&!changed){requestAnimationFrame(frame);return;}
 uploadPaint();
 gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texBg||phN);gl.uniform1i(U.u_height,0);
@@ -327,9 +337,10 @@ gl.uniform1f(U.u_bgBoost,bgHidden?0:BG_BOOST);
 gl.uniform2f(U.u_resolution,canvas.width,canvas.height);gl.uniform2f(U.u_mouse,m.x,m.y);gl.uniform1f(U.u_time,now*.001);
 gl.uniform2f(U.u_texel,hW?1/hW:1/1800,hH?1/hH:1/1350);
 gl.uniform1f(U.u_normalScale,P.normalScale);gl.uniform1f(U.u_roughness,P.roughness);gl.uniform1f(U.u_metalness,P.metalness);
-gl.uniform1f(U.u_exposure,P.exposure);gl.uniform1f(U.u_hdriRot,P.hdriRot);gl.uniform1f(U.u_mouseInfluence,P.mouseInfluence);
+gl.uniform1f(U.u_exposure,P.exposure);gl.uniform1f(U.u_hdriRot,P.hdriRot+hdriDrift);gl.uniform1f(U.u_mouseInfluence,P.mouseInfluence);
 gl.uniform1f(U.u_lightIntensity,P.lightIntensity);gl.uniform1f(U.u_flipY,P.flipY);
 gl.uniform1f(U.u_rot90,matchMedia('(max-width: 1000px)').matches?1:0);
+gl.uniform1f(U.u_scrollTilt,still?0:scrollTilt);
 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 // Signal the boot screen that the metal hero has its first real frame.
 canvas.dataset.shaderPainted='1';

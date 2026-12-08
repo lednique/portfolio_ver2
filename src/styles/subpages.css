@@ -563,8 +563,9 @@
 
 .sub-bigcase__logo {
   position: absolute;
-  left: 25%;
-  top: 21.75%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   width: 50%;
 }
 
@@ -574,13 +575,22 @@
   height: auto;
 }
 
-.sub-bigcase__caption {
+/* Подпись-брендбук: Roboto Condensed Bold с тенью (как на макете),
+   под ней строка «нажмите чтобы открыть». */
+.sub-bigcase__caption-block {
   position: absolute;
   left: 50%;
-  top: 82.4%;
+  top: 82.375%;
   transform: translateX(-50%);
   width: max-content;
   max-width: 96%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.sub-bigcase__caption {
   font-family: var(--font-nav);
   font-weight: 700;
   font-size: clamp(28px, 5.15vw, 76px);
@@ -589,6 +599,19 @@
   text-transform: uppercase;
   color: #ffffff;
   white-space: nowrap;
+  text-shadow: 0 4px 26px rgba(0, 0, 0, 0.65), 0 0 46px rgba(0, 0, 0, 0.4);
+}
+
+.sub-bigcase__open {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: clamp(11px, 1.3vw, 18px);
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+  white-space: nowrap;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
 }
 
 .sub-bigcase__hint {
@@ -607,22 +630,31 @@
 }
 
 @media (max-width: 768px) {
-  /* cover_mobile: лого слева 5.1% / ширина 89.7% / верх 35.9%;
-     надпись слева 6.4% / верх 73.4%, перенос в две строки. */
+  /* cover_mobile: лого по центру (ширина 89.7%, верх 35.9%);
+     подпись слева 5.1% / верх 73.4%, перенос в две строки. */
   .sub-bigcase__logo {
-    left: 5.1%;
-    top: 35.9%;
     width: 89.7%;
+    top: 35.9%;
+  }
+
+  .sub-bigcase__caption-block {
+    left: 5.1%;
+    top: 73.4%;
+    transform: none;
+    width: 89.7%;
+    max-width: none;
+    align-items: flex-start;
+    gap: 10px;
   }
 
   .sub-bigcase__caption {
-    left: 6.4%;
-    top: 73.4%;
-    transform: none;
-    width: 87%;
-    max-width: none;
     font-size: clamp(40px, 15.5vw, 64px);
     line-height: 1.1;
+    white-space: normal;
+  }
+
+  .sub-bigcase__open {
+    font-size: 13px;
     white-space: normal;
   }
 }
@@ -1181,7 +1213,6 @@
 .sub-clients__track {
   display: flex;
   align-items: center;
-  gap: 64px;
   width: max-content;
   will-change: transform;
   backface-visibility: hidden;
@@ -1210,6 +1241,7 @@
   flex: none;
   display: flex;
   align-items: center;
+  margin-right: 64px;
   opacity: 0.9;
 }
 
@@ -1219,6 +1251,16 @@
   width: auto;
   object-fit: contain;
   filter: none;
+}
+
+@media (max-width: 768px) {
+  .sub-clients__item {
+    margin-right: 28px;
+  }
+
+  .sub-clients__item img {
+    height: 64px;
+  }
 }
 
 :root[data-theme='light'] .sub-clients__item img {

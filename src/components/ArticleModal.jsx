@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -88,6 +88,50 @@ export function kinescopeEmbedUrl(raw) {
   if (!url) return '';
   const m = /kinescope\.[a-z.]+\/(?:embed\/)?(?:v\/)?([A-Za-z0-9_-]{6,})/.exec(url);
   return m ? `https://kinescope.io/embed/${m[1]}` : url;
+}
+
+/**
+ * Kinescope как фоновая обложка: iframe НЕ выгружается при уходе из вьюпорта —
+ * по IntersectionObserver шлём плееру play/pause. Так кадр остаётся на месте
+ * и не мигает белым при обратном скролле.
+ */
+export function KinescopeCover({ src, title, className }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = Boolean(entries[0]?.isIntersecting);
+        const win = el.contentWindow;
+        if (!win) return;
+        const method = visible ? 'play' : 'pause';
+        try {
+          // Kinescope принимает и JSON-строку, и объект — шлём оба варианта.
+          win.postMessage(JSON.stringify({ method, value: '' }), '*');
+          win.postMessage({ method }, '*');
+        } catch {
+          /* cross-origin молча */
+        }
+      },
+      { threshold: 0 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <iframe
+      ref={ref}
+      className={className}
+      src={`${kinescopeEmbedUrl(src)}?background=1&autoplay=1&muted=1&loop=1&controls=0&playsinline=1&preload=auto`}
+      title={title}
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+      allowFullScreen
+      tabIndex={-1}
+    />
+  );
 }
 
 /** Rich-текст блока «Текст»: маркеры + [текст](url). Пустая строка → <br />. */

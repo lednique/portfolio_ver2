@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
@@ -12,7 +12,7 @@ import { ParticleArt } from '../components/ParticleArt';
 import { RequestBuilder } from '../components/RequestBuilder';
 import { Reveal } from '../components/Reveal';
 import { useGooglePhotosAlbum } from '../hooks/useGooglePhotosAlbum';
-import { ArticleModal, kinescopeEmbedUrl } from '../components/ArticleModal';
+import { ArticleModal, KinescopeCover, kinescopeEmbedUrl } from '../components/ArticleModal';
 import { useRouter } from '../router';
 
 const DESIGN_CHIPS = [
@@ -69,7 +69,36 @@ export function DesignPage() {
   const { navigate } = useRouter();
   const [lightboxItem, setLightboxItem] = useState(null);
   const [articleOpen, setArticleOpen] = useState(false);
+  const bigcaseRef = useRef(null);
   const heroRef = useSubHeroMotion();
+
+  /* ── Скролл-зум фона «Крайней работы»: 1× в центре экрана → 3× при прокрутке вниз ── */
+  useEffect(() => {
+    if (still) return undefined;
+    let raf = 0;
+    const tick = () => {
+      raf = 0;
+      const bc = bigcaseRef.current;
+      const media = bc?.querySelector('img, video, iframe');
+      if (!bc || !media) return;
+      const r = bc.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      // p=0 — центр блока в центре экрана; p=1 — центр блока дошёл до верха экрана.
+      const p = Math.max(0, Math.min(1, (vh / 2 - (r.top + r.height / 2)) / (vh / 2)));
+      media.style.transform = `scale(${(1 + 2 * p).toFixed(4)})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    tick();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [still]);
 
   /* ── Крайняя работа: обложка/лого/надпись из панели, клик = ссылка или статья ── */
   const latestCase = cms.design?.latestCase || {};
@@ -249,6 +278,7 @@ export function DesignPage() {
           className="sub-bigcase"
           role="button"
           tabIndex={0}
+          ref={bigcaseRef}
           onClick={handleOpenLatestCase}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') handleOpenLatestCase();
@@ -265,13 +295,7 @@ export function DesignPage() {
               aria-hidden="true"
             />
           ) : latestCaseCoverIsKinescope ? (
-            <iframe
-              src={`${kinescopeEmbedUrl(latestCase.cover)}?background=1&autoplay=1&muted=1&loop=1&controls=0&playsinline=1&preload=auto`}
-              title={t('Крайняя работа')}
-              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-              allowFullScreen
-              tabIndex={-1}
-            />
+            <KinescopeCover src={latestCase.cover} title={t('Крайняя работа')} />
           ) : (
             <img
               src={resolveUrl(latestCase.cover)}
@@ -285,9 +309,11 @@ export function DesignPage() {
             </span>
           )}
           {latestCase.caption ? (
-            <span className="sub-bigcase__caption">{t(latestCase.caption)}</span>
+            <span className="sub-bigcase__caption-block">
+              <span className="sub-bigcase__caption">{t(latestCase.caption)}</span>
+              <span className="sub-bigcase__open">{t('Нажмите чтобы открыть')}</span>
+            </span>
           ) : null}
-          <span className="sub-bigcase__hint">{t('Открыть кейс целиком ↗')}</span>
         </Reveal>
       </section>
 

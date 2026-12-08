@@ -97,9 +97,18 @@ function TextBlockEditor({ block, onChange }) {
 function ImagesBlockEditor({ block, onChange, onNotify }) {
   const { uploadMedia, resolveUrl } = useCms();
   const [busy, setBusy] = useState(false);
+  const [urlInput, setUrlInput] = useState('');
   const items = block.items || [];
 
   const setItems = (next) => onChange({ items: next });
+
+  const addByUrl = () => {
+    const url = urlInput.trim();
+    if (!url) return;
+    setItems([...items, { id: uid('img'), src: url, alt: '' }]);
+    setUrlInput('');
+    onNotify('Изображение добавлено по ссылке');
+  };
 
   const handleFiles = async (files) => {
     const list = Array.from(files || []);
@@ -137,6 +146,24 @@ function ImagesBlockEditor({ block, onChange, onNotify }) {
           />
         </label>
         <span className="aedit__fmt-hint">Показ на всю ширину, высота каждого — до 600px.</span>
+      </div>
+      <div className="aedit__upload-row">
+        <input
+          type="text"
+          className="admin__input admin__input--sm"
+          value={urlInput}
+          placeholder="…или ссылка на изображение (https://…)"
+          onChange={(e) => setUrlInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addByUrl();
+            }
+          }}
+        />
+        <button type="button" className="aedit__chip" onClick={addByUrl}>
+          + По ссылке
+        </button>
       </div>
       {items.map((it, i) => (
         <div className="aedit__img-row" key={it.id || i}>

@@ -118,6 +118,14 @@ const ROWS = {
     fr: 'Entrer dans le jeu',
     ar: 'ابدأ اللعبة',
   },
+  'Нажмите чтобы открыть': {
+    en: 'Click to open',
+    zh: '点击打开',
+    ja: 'クリックして開く',
+    pt: 'Clique para abrir',
+    fr: 'Cliquez pour ouvrir',
+    ar: 'اضغط للفتح',
+  },
   'Найдите золотую рыбку и соберите тонну вкуснейшей рыбы! Исследуйте мир и ищите секретные места и предметы.': {
     en: 'Find the golden fish and collect a ton of delicious fish! Explore the world and look for secret places and items.',
     zh: '找到金鱼，收集大量美味的鱼！探索世界，寻找秘密地点和物品。',
