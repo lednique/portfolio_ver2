@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
 import { extractBehanceEmbedUrl } from '../data/behance';
 import { useI18n } from '../i18n/I18nContext';
@@ -11,6 +12,8 @@ import { ParticleArt } from '../components/ParticleArt';
 import { RequestBuilder } from '../components/RequestBuilder';
 import { Reveal } from '../components/Reveal';
 import { useGooglePhotosAlbum } from '../hooks/useGooglePhotosAlbum';
+import { ArticleModal } from '../components/ArticleModal';
+import { useRouter } from '../router';
 
 const DESIGN_CHIPS = [
   'айдентика',
@@ -61,10 +64,29 @@ function CustomGallerySection({ gallery, errorHint }) {
 
 export function DesignPage() {
   const still = useStillMode();
-  const { cms } = useCms();
+  const { cms, resolveUrl } = useCms();
   const { t } = useI18n();
+  const { navigate } = useRouter();
   const [lightboxItem, setLightboxItem] = useState(null);
+  const [articleOpen, setArticleOpen] = useState(false);
   const heroRef = useSubHeroMotion();
+
+  /* ── Крайняя работа: обложка/лого/надпись из панели, клик = ссылка или статья ── */
+  const latestCase = cms.design?.latestCase || {};
+  const latestCaseCoverIsVideo = /\.(mp4|webm|mov)(\?|$)/i.test(latestCase.cover || '');
+
+  const handleOpenLatestCase = () => {
+    const href = (latestCase.href || '').trim();
+    if (href) {
+      // Та же логика ссылок, что у карточек «Сегодня в меню».
+      if (href.startsWith('#/')) navigate(href.slice(1));
+      else if (href.startsWith('/')) navigate(href);
+      else if (href.startsWith('#')) navigate('/', { anchor: href.slice(1) });
+      else window.open(href, '_blank', 'noopener');
+      return;
+    }
+    if (latestCase.article?.blocks?.length) setArticleOpen(true);
+  };
 
   // «Айдентика» тоже может жить в альбоме Google Photos (ссылка из панели).
   // Если ссылка задана, локальные файлы не показываем — только альбом.
@@ -212,7 +234,7 @@ export function DesignPage() {
         </div>
       </section>
 
-      {/* 3. Case 01 — BKA Vertical (full page width, no rounded corners or shadows) */}
+      {/* 3. Case 01 — «Крайняя работа»: обложка-брендбук из CMS, клик = ссылка или статья */}
       <section className="sub-section sub-case">
         <div className="content sub-section__head">
           <span className="sub-eyebrow">{t('Кейс 01')}</span>
@@ -222,23 +244,40 @@ export function DesignPage() {
         </div>
 
         <Reveal
-          as="button"
-          type="button"
+          as="div"
           className="sub-bigcase"
-          onClick={() =>
-            setLightboxItem({
-              src: 'https://3yqg9tnvf7.ucarecd.net/98b645a2-dfc3-44f4-8c22-a2a73a7505ef/',
-              alt: t('Кейс BKA Vertical – превью'),
-              caption: '',
-            })
-          }
-          aria-label={t('Открыть превью кейса BKA Vertical')}
+          role="button"
+          tabIndex={0}
+          onClick={handleOpenLatestCase}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') handleOpenLatestCase();
+          }}
+          aria-label={t('Открыть крайнюю работу')}
         >
-          <img
-            src="https://3yqg9tnvf7.ucarecd.net/1bdee070-1996-4007-91c7-7133d2ec12b2/"
-            alt="Company rebranding – BKA Vertical"
-            loading="lazy"
-          />
+          {latestCaseCoverIsVideo ? (
+            <video
+              src={resolveUrl(latestCase.cover)}
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
+            />
+          ) : (
+            <img
+              src={resolveUrl(latestCase.cover)}
+              alt={latestCase.alt || t('Крайняя работа')}
+              loading="lazy"
+            />
+          )}
+          {latestCase.logo && (
+            <span className="sub-bigcase__logo">
+              <img src={resolveUrl(latestCase.logo)} alt="" />
+            </span>
+          )}
+          {latestCase.caption ? (
+            <span className="sub-bigcase__caption">{t(latestCase.caption)}</span>
+          ) : null}
           <span className="sub-bigcase__hint">{t('Открыть кейс целиком ↗')}</span>
         </Reveal>
       </section>
@@ -349,6 +388,19 @@ export function DesignPage() {
       <RequestBuilder defaultTopic="Графика" />
 
       <Lightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
+
+      <AnimatePresence>
+        {articleOpen && (
+          <ArticleModal
+            card={{
+              title: latestCase.caption || 'Крайняя работа',
+              tag: 'Кейс 01',
+              article: latestCase.article,
+            }}
+            onClose={() => setArticleOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

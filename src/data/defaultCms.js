@@ -55,6 +55,10 @@ export const DEFAULT_CMS = {
       banner: 'https://3yqg9tnvf7.ucarecd.net/1bdee070-1996-4007-91c7-7133d2ec12b2/',
       preview: 'https://3yqg9tnvf7.ucarecd.net/98b645a2-dfc3-44f4-8c22-a2a73a7505ef/',
       alt: 'Company rebranding – BKA Vertical',
+      cover: './assets/uploads/bg_bka_brandbook.jpg',
+      logo: './assets/uploads/vertic_white.svg',
+      caption: 'company brandbook',
+      href: '',
     },
     behanceCases: [
       {

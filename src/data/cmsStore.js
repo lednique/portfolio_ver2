@@ -128,7 +128,7 @@ export function normalizeCms(raw) {
         raw.design?.infographicDescription ||
         'Карточки товаров и маркетплейс-инфографика: коммерчески выигрышная подача товара.',
       galleries: normalizeGalleries(raw.design?.galleries),
-      latestCase: raw.design?.latestCase || base.design.latestCase,
+      latestCase: { ...base.design.latestCase, ...(raw.design?.latestCase || {}) },
       behanceCases: Array.isArray(raw.design?.behanceCases)
         ? raw.design.behanceCases
         : base.design.behanceCases,

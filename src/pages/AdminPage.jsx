@@ -56,6 +56,13 @@ function collectCmsStrings(cms) {
   collectArticleStrings(cms, (raw) => {
     if (String(raw || '').trim().length >= 2) set.add(String(raw).trim());
   });
+  // Тексты статьи «Крайней работы» — тоже через t().
+  collectArticleStrings(
+    { home: { menuCards: [{ article: cms.design?.latestCase?.article }] } },
+    (raw) => {
+      if (String(raw || '').trim().length >= 2) set.add(String(raw).trim());
+    }
+  );
   for (const g of cms.home?.aiGallery || []) add(g.alt);
   add(cms.design?.identityTitle);
   add(cms.design?.identityDescription);
@@ -167,7 +174,8 @@ function HomeTab({ onNotify }) {
     setBusyIdx(idx);
     try {
       const oldImage = cards[idx]?.image;
-      const savedPath = await uploadMedia(file, 'image');
+      const isVideo = /mp4|webm|quicktime|video/i.test(file.type || '') || /\.(mp4|webm|mov)$/i.test(file.name || '');
+      const savedPath = await uploadMedia(file, isVideo ? 'video' : 'image');
       handleUpdateCard(idx, { image: savedPath });
       if (oldImage && oldImage.startsWith('./assets/uploads/')) {
         try {
@@ -201,7 +209,8 @@ function HomeTab({ onNotify }) {
             <h2 className="admin__panel-title">Карточки «Сегодня в меню»</h2>
             <p className="admin__panel-desc">
               Управляйте витринными карточками на главной странице: до {MAX_MENU_CARDS} карточек
-              (название, подпись, ссылка и обложка). Рекомендованный размер обложки:{' '}
+              (название, подпись, ссылка и обложка). Обложка — картинка или{' '}
+              <b>видео MP4</b> (автоплей без звука). Рекомендованный размер обложки:{' '}
               <b>720×960 px</b> (3:4).
             </p>
           </div>
@@ -231,7 +240,7 @@ function HomeTab({ onNotify }) {
                     {busyIdx === idx ? 'Сохранение…' : 'Сменить обложку'}
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/mp4"
                       className="sr-only"
                       onChange={(e) => {
                         handleUploadCover(idx, e.target.files?.[0]);
@@ -471,8 +480,136 @@ function DesignTab({ onNotify }) {
     onNotify('Кейс Behance удалён');
   };
 
+  const latestCase = cms.design.latestCase || {};
+  const updateLatestCase = (patch) =>
+    updateCms((prev) => ({
+      ...prev,
+      design: { ...prev.design, latestCase: { ...prev.design.latestCase, ...patch } },
+    }));
+
+  const [busyLatest, setBusyLatest] = useState('');
+
+  const handleLatestUpload = async (field, file, accept) => {
+    if (!file) return;
+    setBusyLatest(field);
+    try {
+      const savedPath = await uploadMedia(file, accept);
+      updateLatestCase({ [field]: savedPath });
+      onNotify('Файл загружен в assets/uploads/');
+    } catch (err) {
+      onNotify(err.message || 'Ошибка загрузки', true);
+    } finally {
+      setBusyLatest('');
+    }
+  };
+
   return (
     <div className="admin__stack">
+      <section className="admin__panel">
+        <div className="admin__panel-head">
+          <div>
+            <h2 className="admin__panel-title">Крайняя работа (страница «Дизайн»)</h2>
+            <p className="admin__panel-desc">
+              Обложка во всю ширину (высота 800px), логотип и надпись поверх неё — как в макете
+              брендбука. Содержание по клику: ссылка перехода, а если она пуста — блочная статья.
+            </p>
+          </div>
+        </div>
+
+        <div className="admin__menu-list">
+          <article className="admin__menu-card">
+            <div className="admin__menu-card-cover">
+              {latestCase.cover ? (
+                /\.(mp4|webm|mov)$/i.test(latestCase.cover) ? (
+                  <video src={resolveUrl(latestCase.cover)} muted loop autoPlay playsInline />
+                ) : (
+                  <img src={resolveUrl(latestCase.cover)} alt="Обложка" />
+                )
+              ) : (
+                <span>Нет обложки</span>
+              )}
+              <label className="admin__cover-upload">
+                {busyLatest === 'cover' ? 'Сохранение…' : 'Загрузить обложку'}
+                <input
+                  type="file"
+                  accept="image/*,video/mp4"
+                  className="sr-only"
+                  onChange={(e) => {
+                    handleLatestUpload('cover', e.target.files?.[0], /\.(mp4)$/i.test(e.target.files?.[0]?.name || '') ? 'video' : 'image');
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="admin__menu-card-fields">
+              <div className="admin__field-row">
+                <label className="admin__field">
+                  <span>Надпись на обложке (где «company brandbook»)</span>
+                  <input
+                    type="text"
+                    className="admin__input"
+                    value={latestCase.caption || ''}
+                    onChange={(e) => updateLatestCase({ caption: e.target.value })}
+                    placeholder="company brandbook"
+                  />
+                </label>
+                <label className="admin__field">
+                  <span>Логотип (SVG / PNG, белый)</span>
+                  <input
+                    type="text"
+                    className="admin__input admin__input--sm"
+                    value={latestCase.logo || ''}
+                    onChange={(e) => updateLatestCase({ logo: e.target.value })}
+                    placeholder="./assets/uploads/vertic_white.svg"
+                  />
+                </label>
+                <label className="admin__cover-upload">
+                  {busyLatest === 'logo' ? 'Сохранение…' : 'Загрузить логотип'}
+                  <input
+                    type="file"
+                    accept=".svg,image/svg+xml,image/png"
+                    className="sr-only"
+                    onChange={(e) => {
+                      handleLatestUpload('logo', e.target.files?.[0], 'image');
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+
+              <label className="admin__field">
+                <span>Ссылка перехода по клику</span>
+                <input
+                  type="text"
+                  className="admin__input"
+                  value={latestCase.href || ''}
+                  onChange={(e) => updateLatestCase({ href: e.target.value })}
+                  placeholder="#/design или https://example.com"
+                />
+              </label>
+
+              {!(latestCase.href || '').trim() && (
+                <div className="admin__field admin__field--article">
+                  <span>
+                    Статья крайней работы (открывается по клику, пока «Ссылка перехода» пуста)
+                  </span>
+                  <ArticleEditor
+                    card={{ article: latestCase.article }}
+                    onChange={(patch) =>
+                      updateLatestCase({
+                        article: { ...(latestCase.article || {}), ...patch },
+                      })
+                    }
+                    onNotify={onNotify}
+                  />
+                </div>
+              )}
+            </div>
+          </article>
+        </div>
+      </section>
+
       <section className="admin__panel">
         <div className="admin__panel-head">
           <div>

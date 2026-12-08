@@ -300,9 +300,19 @@ function TodaySection() {
                 }
               }}
             >
-              {imgSrc && (
-                <img src={imgSrc} alt={cardTitle} loading="lazy" decoding="async" />
-              )}
+              {imgSrc &&
+                (/\.(mp4|webm|mov)(\?|$)/i.test(imgSrc) ? (
+                  <video
+                    src={imgSrc}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <img src={imgSrc} alt={cardTitle} loading="lazy" decoding="async" />
+                ))}
               <div className="case__label">
                 {cardTag && (
                   <Reveal as="p" className="case__tag" stagger={0.025}>
