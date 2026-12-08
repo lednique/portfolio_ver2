@@ -8,23 +8,24 @@
         "tag": "company rebranding – 2026",
         "title": "BKA VERTICAL",
         "href": "#/design",
-        "image": "https://3yqg9tnvf7.ucarecd.net/bcdaf7a1-fd06-4002-8f17-1cc76289845d/"
+        "image": "./assets/uploads/vertical_cover_home-mxeqsf66-7b8f26.png"
       },
       {
         "id": "card-layla",
         "tag": "AR Effect development – 2026",
         "title": "layla – prismatic rhythm",
         "href": "#/ar",
-        "image": "https://3yqg9tnvf7.ucarecd.net/b1d625ff-5bd1-437c-b3ed-d86daa771e16/"
+        "image": "./assets/uploads/mobile_leg_cover-mxeqsd9l-74c88b.png"
       },
       {
         "id": "card-faceshop",
         "tag": "AI Character design – 2026",
         "title": "led faceshop",
         "href": "#/ai",
-        "image": "https://3yqg9tnvf7.ucarecd.net/a05eba44-8164-4edc-8664-8fb834fcc775/"
+        "image": "./assets/uploads/animo-iso-focus-960p-mxeqs9vn-b20255.mp4"
       }
     ],
+    "aiAlbumUrl": "",
     "aiGallery": [
       {
         "id": "home-ai-1",
@@ -46,8 +47,7 @@
         "src": "https://3yqg9tnvf7.ucarecd.net/19fc3ad1-7b27-4e89-a253-dbbe3ee11807/",
         "alt": "AI-продакшн — LED Faces 2"
       }
-    ],
-    "aiAlbumUrl": ""
+    ]
   },
   "design": {
     "identityTitle": "Айдентика",
@@ -58,7 +58,11 @@
     "latestCase": {
       "banner": "https://3yqg9tnvf7.ucarecd.net/1bdee070-1996-4007-91c7-7133d2ec12b2/",
       "preview": "https://3yqg9tnvf7.ucarecd.net/98b645a2-dfc3-44f4-8c22-a2a73a7505ef/",
-      "alt": "Company rebranding – BKA Vertical"
+      "alt": "Company rebranding – BKA Vertical",
+      "cover": "./assets/uploads/bg_bka_brandbook.jpg",
+      "logo": "./assets/uploads/vertic_white.svg",
+      "caption": "company brandbook",
+      "href": ""
     },
     "behanceCases": [
       {
@@ -77,10 +81,10 @@
         "embedCode": "<iframe src=\"https://www.behance.net/embed/project/256638775?ilo0=1\" height=\"316\" width=\"404\" allowfullscreen lazyload frameborder=\"0\" allow=\"clipboard-write\" refererPolicy=\"strict-origin-when-cross-origin\"></iframe>"
       }
     ],
+    "identityAlbumUrl": "https://photos.google.com/share/AF1QipOWpH6de5ky2JxU1dPDXtMNDQxoJCln_mEvqblZ32mlUvFkVgenQbSMJguqMa7zZw?key=UFRpbWxrRXp6UzZvT1lBX3lUS01VMnpaWklSNUtB",
     "identityGallery": [],
     "infographicAlbumUrl": "https://photos.google.com/share/AF1QipPcxLj1Afde2_vXK4xoMBgav7SEGpAEHR5lonvr-jX8V_F1z1rg78o7DlNHvr-wKg?key=REhJaXR1N0RLcUFlV3FqV3ZwWXEyS0FSaW41Wm9B",
-    "infographicGallery": [],
-    "identityAlbumUrl": "https://photos.google.com/share/AF1QipOWpH6de5ky2JxU1dPDXtMNDQxoJCln_mEvqblZ32mlUvFkVgenQbSMJguqMa7zZw?key=UFRpbWxrRXp6UzZvT1lBX3lUS01VMnpaWklSNUtB"
+    "infographicGallery": []
   },
   "ar": {
     "videos": [
@@ -165,6 +169,7 @@
     "productDescription": "",
     "modelTitle": "Нейрофотосессии модели",
     "modelDescription": "",
+    "heroAlbumUrl": "",
     "heroGallery": [
       {
         "id": "ai-h-1",
@@ -197,6 +202,7 @@
         "alt": "Мех"
       }
     ],
+    "productAlbumUrl": "",
     "productGallery": [
       {
         "id": "ai-p-1",
@@ -229,6 +235,7 @@
         "alt": "Wakuku"
       }
     ],
+    "modelAlbumUrl": "",
     "modelGallery": [
       {
         "id": "ai-m-1",
@@ -270,9 +277,6 @@
         "src": "https://3yqg9tnvf7.ucarecd.net/7d35ae28-b06f-4c30-b983-d57f3e9c23a2/",
         "alt": "AI-модель 08"
       }
-    ],
-    "heroAlbumUrl": "",
-    "productAlbumUrl": "",
-    "modelAlbumUrl": ""
+    ]
   }
 }
