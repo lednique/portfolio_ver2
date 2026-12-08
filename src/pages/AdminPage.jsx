@@ -318,13 +318,13 @@ function HomeTab({ onNotify }) {
                   )}
 
                   <label className="admin__field">
-                    <span>Путь / URL обложки (или загрузите файл слева)</span>
+                    <span>Путь / URL обложки — картинка, mp4 или ссылка Kinescope (или загрузите файл слева)</span>
                     <input
                       type="text"
                       className="admin__input admin__input--sm"
                       value={card.image || ''}
                       onChange={(e) => handleUpdateCard(idx, { image: e.target.value })}
-                      placeholder="./assets/uploads/... или https://..."
+                      placeholder="./assets/uploads/... · https://… · https://kinescope.io/…"
                     />
                   </label>
 
@@ -540,6 +540,17 @@ function DesignTab({ onNotify }) {
                   }}
                 />
               </label>
+
+              <label className="admin__field">
+                <span>…или ссылка на обложку (картинка / mp4 / Kinescope)</span>
+                <input
+                  type="text"
+                  className="admin__input admin__input--sm"
+                  value={latestCase.cover || ''}
+                  onChange={(e) => updateLatestCase({ cover: e.target.value })}
+                  placeholder="https://… или https://kinescope.io/…"
+                />
+              </label>
             </div>
 
             <div className="admin__menu-card-fields">
@@ -561,7 +572,7 @@ function DesignTab({ onNotify }) {
                     className="admin__input admin__input--sm"
                     value={latestCase.logo || ''}
                     onChange={(e) => updateLatestCase({ logo: e.target.value })}
-                    placeholder="./assets/uploads/vertic_white.svg"
+                    placeholder="https://3yqg9tnvf7.ucarecd.net/a55cd26f-e6f3-4db1-bf18-40136427bf09/"
                   />
                 </label>
                 <label className="admin__cover-upload">

@@ -8,7 +8,7 @@ import { useRouter } from '../router';
 import { DiscussButtons } from '../components/DiscussButtons';
 import { ChatIcon, ChatSlashIcon } from '../components/Icons';
 import { RequestBuilder } from '../components/RequestBuilder';
-import { ArticleModal } from '../components/ArticleModal';
+import { ArticleModal, kinescopeEmbedUrl } from '../components/ArticleModal';
 import { EASE_OUT, Reveal } from '../components/Reveal';
 
 const BRANDING_LOTTIE = 'https://3yqg9tnvf7.ucarecd.net/e32a7a48-72ae-49e3-8885-d7ed5b262777/-/inline/yes/';
@@ -301,7 +301,15 @@ function TodaySection() {
               }}
             >
               {imgSrc &&
-                (/\.(mp4|webm|mov)(\?|$)/i.test(imgSrc) ? (
+                (kinescopeEmbedUrl(imgSrc) !== imgSrc.trim() || /kinescope\./i.test(imgSrc) ? (
+                  <iframe
+                    src={`${kinescopeEmbedUrl(imgSrc)}?background=1&autoplay=1&muted=1&loop=1&controls=0&playsinline=1&preload=auto`}
+                    title={cardTitle}
+                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                    tabIndex={-1}
+                  />
+                ) : /\.(mp4|webm|mov)(\?|$)/i.test(imgSrc) ? (
                   <video
                     src={imgSrc}
                     autoPlay

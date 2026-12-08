@@ -12,7 +12,7 @@ import { ParticleArt } from '../components/ParticleArt';
 import { RequestBuilder } from '../components/RequestBuilder';
 import { Reveal } from '../components/Reveal';
 import { useGooglePhotosAlbum } from '../hooks/useGooglePhotosAlbum';
-import { ArticleModal } from '../components/ArticleModal';
+import { ArticleModal, kinescopeEmbedUrl } from '../components/ArticleModal';
 import { useRouter } from '../router';
 
 const DESIGN_CHIPS = [
@@ -74,6 +74,7 @@ export function DesignPage() {
   /* ── Крайняя работа: обложка/лого/надпись из панели, клик = ссылка или статья ── */
   const latestCase = cms.design?.latestCase || {};
   const latestCaseCoverIsVideo = /\.(mp4|webm|mov)(\?|$)/i.test(latestCase.cover || '');
+  const latestCaseCoverIsKinescope = /kinescope\./i.test(latestCase.cover || '');
 
   const handleOpenLatestCase = () => {
     const href = (latestCase.href || '').trim();
@@ -262,6 +263,14 @@ export function DesignPage() {
               loop
               playsInline
               aria-hidden="true"
+            />
+          ) : latestCaseCoverIsKinescope ? (
+            <iframe
+              src={`${kinescopeEmbedUrl(latestCase.cover)}?background=1&autoplay=1&muted=1&loop=1&controls=0&playsinline=1&preload=auto`}
+              title={t('Крайняя работа')}
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
+              tabIndex={-1}
             />
           ) : (
             <img

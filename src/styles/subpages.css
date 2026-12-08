@@ -546,13 +546,19 @@
 }
 
 .sub-bigcase > img,
-.sub-bigcase > video {
+.sub-bigcase > video,
+.sub-bigcase > iframe {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.sub-bigcase > iframe {
+  border: 0;
+  pointer-events: none;
 }
 
 .sub-bigcase__logo {
