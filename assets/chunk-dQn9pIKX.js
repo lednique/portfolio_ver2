@@ -1,0 +1,1 @@
+import{j as e}from"./chunk-BrsLUFlE.js";import{L as o}from"./chunk-BXg3zMz_.js";import"./app-kMues6-v.js";import"./chunk-DpReGpfp.js";import"./chunk-Dej5pMxN.js";function i(){return e.jsx("div",{className:"subpage lfs-page",children:e.jsx(o,{})})}export{i as LedFaceShopCasePage};

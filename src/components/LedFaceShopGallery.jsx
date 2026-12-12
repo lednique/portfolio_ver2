@@ -79,6 +79,7 @@ export function LedFaceShopGallery() {
           style={{
             width: state.trackWidth,
             backgroundColor: LFS_BG[activeChar],
+            backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0))',
             transition: 'background-color 0.45s ease',
           }}
         >
