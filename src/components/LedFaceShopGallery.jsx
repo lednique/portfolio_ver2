@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LFS_ASSETS, LFS_CHARS, LFS_STATES } from '../data/ledFaceshopAssets';
+import { LFS_ASSETS, LFS_BG, LFS_CHARS, LFS_STATES } from '../data/ledFaceshopAssets';
 
 /**
  * LED FaceShop — интерактивная галерея кейса.
@@ -60,17 +60,14 @@ export function LedFaceShopGallery() {
     };
   }, []);
 
-  // Колесо мыши: вертикальный скролл крутит ленту горизонтально.
+  // Колесо мыши: только горизонтальный скролл ленты, вертикаль страницы не трогаем.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
     const onWheel = (e) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      const atStart = el.scrollLeft <= 0 && e.deltaY < 0;
-      const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 1 && e.deltaY > 0;
-      if (atStart || atEnd) return; // у краёв отдаём скролл странице
+      if (!e.deltaY && !e.deltaX) return;
       e.preventDefault();
-      el.scrollLeft += e.deltaY;
+      el.scrollLeft += e.deltaY + e.deltaX;
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -95,7 +92,13 @@ export function LedFaceShopGallery() {
       >
         <div
           className="lfs-gallery__canvas"
-          style={{ width: state.trackWidth, transform: `scale(${scale})`, transformOrigin: 'top left' }}
+          style={{
+            width: state.trackWidth,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+            backgroundColor: LFS_BG[activeChar],
+            transition: 'background-color 0.45s ease',
+          }}
         >
           {state.items.map((it, i) => {
             const src = LFS_ASSETS.images[`${activeChar}_${i}`];

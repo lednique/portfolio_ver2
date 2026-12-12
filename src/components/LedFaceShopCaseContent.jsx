@@ -1,35 +1,92 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { Reveal } from './Reveal';
 import { LedFaceShopGallery } from './LedFaceShopGallery';
 import { LFS_ASSETS } from '../data/ledFaceshopAssets';
 
 /**
- * LED FaceShop — содержимое кейса: галерея → видео (1 проигрыш, стоп на
- * последнем кадре) → текст 01–07 из черновика автора. Используется в
- * оверлее-«боксе» (как резюме) и на прямом маршруте #/led-faceshop.
+ * Represent-видео кейса: при открытии проигрывает первые ~2 секунды и встаёт
+ * на паузу. Когда пользователь доскроллил до видео — доигрывает до конца
+ * и замирает на последнем кадре. Если видео полностью вышло из кадра,
+ * при возврате проигрывается сначала.
+ */
+function LfsRepresentVideo() {
+  const ref = useRef(null);
+  const exitedRef = useRef(false);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return undefined;
+    let previewActive = true;
+
+    v.play().catch(() => {});
+
+    // Превью: >=2 секунд проиграть, затем пауза (если пользователь ещё не скроллит видео)
+    const onTimeUpdate = () => {
+      if (previewActive && v.currentTime >= 2) {
+        previewActive = false;
+        if (!exitedRef.current && !v.ended) v.pause();
+      }
+    };
+    v.addEventListener('timeupdate', onTimeUpdate);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const ratio = entries[0]?.intersectionRatio ?? 0;
+        if (ratio === 0) {
+          exitedRef.current = true;
+          if (!v.ended) v.pause();
+        } else if (exitedRef.current) {
+          exitedRef.current = false;
+          if (!v.ended) {
+            v.currentTime = 0;
+            v.play().catch(() => {});
+          }
+        } else {
+          v.play().catch(() => {});
+        }
+      },
+      { threshold: [0, 0.02, 0.5] }
+    );
+    io.observe(v);
+    return () => {
+      v.removeEventListener('timeupdate', onTimeUpdate);
+      io.disconnect();
+    };
+  }, []);
+
+  return (
+    <video
+      ref={ref}
+      className="lfs-video"
+      src={LFS_ASSETS.video}
+      autoPlay
+      muted
+      playsInline
+      preload="auto"
+      aria-label="LED FaceShop — анимация"
+    />
+  );
+}
+
+/**
+ * LED FaceShop — содержимое кейса: видео (represent) → галерея → текст 01–07
+ * из черновика автора. Используется в оверлее-«боксе» (как резюме) и на
+ * прямом маршруте #/led-faceshop.
  */
 export function LedFaceShopCaseContent() {
   const { t } = useI18n();
 
   return (
     <>
+      {/* Represent-анимация (видео): 1 проигрыш, стоп на последнем кадре */}
+      <section className="lfs-video-wrap">
+        <LfsRepresentVideo />
+      </section>
+
       {/* Интерактивная галерея: 5 персонажей, во всю ширину бокса */}
       <section className="lfs-stage">
         <LedFaceShopGallery />
-      </section>
-
-      {/* Анимация-обложка: проигрывается один раз и застывает */}
-      <section className="lfs-video-wrap">
-        <video
-          className="lfs-video"
-          src={LFS_ASSETS.video}
-          autoPlay
-          muted
-          playsInline
-          preload="auto"
-          aria-label="LED FaceShop — анимация"
-        />
       </section>
 
       {/* ── Текст кейса ── */}

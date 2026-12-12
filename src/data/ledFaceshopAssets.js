@@ -158,3 +158,12 @@ export const LFS_STATES = [
 ];
 
 export const LFS_CHARS = ['daze', 'august', 'skada', 'peo', 'luiza'];
+
+/** Фон канвы каждого состояния (заливка из макета; поверх — чёрный градиент). */
+export const LFS_BG = {
+  daze: '#528AAD',
+  august: '#E5E5E5',
+  skada: '#0061FF',
+  peo: '#FF3385',
+  luiza: '#610500',
+};

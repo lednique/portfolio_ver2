@@ -2524,6 +2524,15 @@
   height: 800px;
 }
 
+/* Чёрный градиент поверх заливки фона (как в макете: сверху чёрный → к низу прозрачный) */
+.lfs-gallery__canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
 .lfs-gallery__item {
   position: absolute;
   object-fit: cover;
@@ -2551,6 +2560,8 @@
   width: 1400px;
   height: 153px;
   transform-origin: bottom left;
+  /* Градиент полосы меню из макета: чёрный снизу → прозрачный сверху */
+  background: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
   z-index: 4;
 }
 
@@ -2584,6 +2595,13 @@
 
 .lfs-gallery__logo-img--inactive {
   opacity: 0.55;
+}
+
+/* peo — курсивный вордмарк: оптическое выравнивание по общей оси */
+.lfs-gallery__logo-img--inactive[src*='peo'],
+.lfs-gallery__logo-img--active[src*='peo'] {
+  transform-origin: center bottom;
+  translate: 0 18%;
 }
 
 .lfs-gallery__logo-img--active {
