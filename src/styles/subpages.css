@@ -2466,3 +2466,285 @@
     padding: 56px 20px 32px;
   }
 }
+
+/* ═══ LED FaceShop — страница кейса (#/led-faceshop) ═══
+   Канва кейса 1400×800 из Figma; окно показывает первые 1400px,
+   трек прокручивается только пользователем. */
+.lfs-page {
+  color: var(--ink);
+}
+
+.lfs-cover {
+  width: min(1400px, 100%);
+  margin-inline: auto;
+}
+
+.lfs-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lfs-stage {
+  margin-block: 40px;
+}
+
+.lfs-gallery {
+  position: relative;
+  width: min(1400px, 100vw);
+  height: 800px;
+  margin-inline: auto;
+  background: #10131a;
+  overflow: hidden;
+}
+
+.lfs-gallery__viewport {
+  position: absolute;
+  inset: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.lfs-gallery__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.lfs-gallery__viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.lfs-gallery__viewport.is-dragging .lfs-gallery__item {
+  pointer-events: none;
+}
+
+.lfs-gallery__canvas {
+  position: relative;
+  height: 800px;
+}
+
+.lfs-gallery__item {
+  position: absolute;
+  object-fit: cover;
+  border-radius: 12px;
+  transition: opacity 0.45s var(--ease), translate 0.55s var(--ease);
+}
+
+.lfs-gallery__viewport.is-switching .lfs-gallery__item {
+  opacity: 0;
+  translate: 0 48px;
+}
+
+.lfs-gallery__avatar {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 16px;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.lfs-gallery__menu {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1400px;
+  height: 153px;
+  transform: scale(var(--lfs-scale, 1));
+  transform-origin: bottom left;
+  z-index: 4;
+}
+
+.lfs-gallery__logo {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+.lfs-gallery__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lfs-gallery__logo:not(.is-active) {
+  opacity: 0.55;
+}
+
+.lfs-gallery__logo:not(.is-active):hover {
+  opacity: 0.85;
+  transform: translateY(-2px);
+}
+
+.lfs-gallery__logo.is-active {
+  opacity: 1;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.55));
+}
+
+.lfs-video-wrap {
+  display: flex;
+  justify-content: center;
+  margin-block: 0 48px;
+}
+
+.lfs-video {
+  display: block;
+  width: min(1400px, 100%);
+  height: auto;
+}
+
+/* ── Текст кейса — типографская система сайта ── */
+.lfs-article {
+  width: min(1120px, 100%);
+  margin-inline: auto;
+  padding-bottom: 96px;
+}
+
+.lfs-eyebrow {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin: 72px 0 14px;
+}
+
+.lfs-h1 {
+  font-family: var(--font-nav);
+  font-weight: 500;
+  font-size: clamp(36px, 5vw, 64px);
+  line-height: 0.98;
+  text-transform: uppercase;
+  margin: 0 0 18px;
+}
+
+.lfs-question {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(18px, 2vw, 24px);
+  color: var(--muted);
+  margin: 0 0 26px;
+}
+
+.lfs-h3 {
+  font-family: var(--font-nav);
+  font-weight: 500;
+  font-size: clamp(22px, 2.4vw, 30px);
+  text-transform: uppercase;
+  margin: 34px 0 12px;
+}
+
+.lfs-lead {
+  font-family: var(--font-body);
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.55;
+  margin: 0 0 14px;
+}
+
+.lfs-lead--strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.lfs-body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.82);
+  margin: 0 0 16px;
+}
+
+[data-theme='light'] .lfs-body {
+  color: rgba(10, 10, 10, 0.78);
+}
+
+.lfs-body--accent {
+  border-left: 3px solid var(--lime);
+  padding: 10px 0 10px 18px;
+  color: var(--ink);
+}
+
+.lfs-lineup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+  margin: 18px 0 8px;
+}
+
+.lfs-lineup__item {
+  background: var(--card-frost);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.lfs-lineup__name {
+  display: block;
+  font-family: var(--font-nav);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin-bottom: 8px;
+}
+
+.lfs-lineup__item .lfs-body {
+  font-size: 14.5px;
+  margin: 0;
+}
+
+.lfs-steps {
+  margin: 12px 0 18px;
+  padding-left: 26px;
+  display: grid;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+[data-theme='light'] .lfs-steps {
+  color: rgba(10, 10, 10, 0.78);
+}
+
+.lfs-outro {
+  margin-top: 88px;
+  padding-top: 48px;
+  border-top: 1px solid var(--card-border);
+}
+
+.lfs-credits {
+  margin-top: 22px;
+  font-size: 15px;
+}
+
+@media (max-width: 1440px) {
+  /* Канва кейса фиксирована 1400px: на узких экранах прокручивается страницей */
+  .lfs-gallery {
+    margin-inline: 0;
+  }
+
+  .lfs-gallery__avatar,
+  .lfs-gallery__menu {
+    left: auto;
+    right: 0;
+  }
+
+  .lfs-gallery__menu {
+    right: auto;
+  }
+}

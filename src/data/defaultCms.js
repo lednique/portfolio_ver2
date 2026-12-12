@@ -22,7 +22,7 @@ export const DEFAULT_CMS = {
         id: 'card-faceshop',
         tag: 'AI Character design – 2026',
         title: 'led faceshop',
-        href: '#/ai',
+        href: '#/led-faceshop',
         image: 'https://3yqg9tnvf7.ucarecd.net/a05eba44-8164-4edc-8664-8fb834fcc775/',
       },
     ],
