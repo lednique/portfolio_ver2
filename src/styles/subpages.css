@@ -2572,6 +2572,13 @@
   transition: filter 0.25s ease, transform 0.25s ease;
 }
 
+/* Frosted-подложка активного логотипа — эффект из макета (backdrop blur). */
+.lfs-gallery__logo.is-active {
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  background: rgba(20, 24, 32, 0.18);
+}
+
 .lfs-gallery__logo img {
   width: 100%;
   height: 100%;

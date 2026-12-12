@@ -5,20 +5,53 @@
  * остальное — горизонтальный скролл пользователем (автоскролла нет).
  */
 
-// Адреса экспортированных из Figma ассетов. Заполняются после экспорта MCP.
+// Адреса ассетов, выгруженных из Figma (оригиналы + SVG-кривые логотипов).
 export const LFS_ASSETS = {
-  cover: './assets/uploads/led_faceshop_represent.png', // represent 1400×1458
+  cover: './assets/uploads/led-faceshop/led_faceshop_represent.jpg', // represent 1400×1458
   video: './assets/uploads/led_faceshop_cover.mp4', // анимация-обложка после галереи
   avatars: {
-    daze: '', august: '', skada: '', peo: '', luiza: '',
+    daze: './assets/uploads/led-faceshop/av_daze.jpg',
+    august: './assets/uploads/led-faceshop/av_august.jpg',
+    skada: './assets/uploads/led-faceshop/av_skada.jpg',
+    peo: './assets/uploads/led-faceshop/av_peo.jpg',
+    luiza: './assets/uploads/led-faceshop/av_luiza.jpg',
   },
-  images: {},
+  images: {
+    daze_0: './assets/uploads/led-faceshop/img_daze_0.jpg',
+    daze_1: './assets/uploads/led-faceshop/img_daze_1.jpg',
+    daze_2: './assets/uploads/led-faceshop/img_daze_2.jpg',
+    daze_3: './assets/uploads/led-faceshop/img_daze_3.jpg',
+    daze_4: './assets/uploads/led-faceshop/img_daze_4.jpg',
+    august_0: './assets/uploads/led-faceshop/img_august_0.jpg',
+    august_1: './assets/uploads/led-faceshop/img_august_1.jpg',
+    august_2: './assets/uploads/led-faceshop/img_august_2.jpg',
+    august_3: './assets/uploads/led-faceshop/img_august_3.jpg',
+    august_4: './assets/uploads/led-faceshop/img_august_4.jpg',
+    august_5: './assets/uploads/led-faceshop/img_august_5.jpg',
+    august_6: './assets/uploads/led-faceshop/img_august_6.jpg',
+    skada_0: './assets/uploads/led-faceshop/img_skada_0.jpg',
+    skada_1: './assets/uploads/led-faceshop/img_skada_1.jpg',
+    skada_2: './assets/uploads/led-faceshop/img_skada_2.jpg',
+    skada_3: './assets/uploads/led-faceshop/img_skada_3.jpg',
+    skada_4: './assets/uploads/led-faceshop/img_skada_4.jpg',
+    skada_5: './assets/uploads/led-faceshop/img_skada_5.jpg',
+    peo_0: './assets/uploads/led-faceshop/img_peo_0.jpg',
+    peo_1: './assets/uploads/led-faceshop/img_peo_1.jpg',
+    peo_2: './assets/uploads/led-faceshop/img_peo_2.jpg',
+    peo_3: './assets/uploads/led-faceshop/img_peo_3.jpg',
+    peo_4: './assets/uploads/led-faceshop/img_peo_4.jpg',
+    luiza_0: './assets/uploads/led-faceshop/img_luiza_0.jpg',
+    luiza_1: './assets/uploads/led-faceshop/img_luiza_1.jpg',
+    luiza_2: './assets/uploads/led-faceshop/img_luiza_2.jpg',
+    luiza_3: './assets/uploads/led-faceshop/img_luiza_3.jpg',
+    luiza_4: './assets/uploads/led-faceshop/img_luiza_4.jpg',
+  },
   logos: {
-    daze: { active: '', inactive: '' },
-    august: { active: '', inactive: '' },
-    skada: { active: '', inactive: '' },
-    peo: { active: '', inactive: '' },
-    luiza: { active: '', inactive: '' },
+    daze: { active: './assets/uploads/led-faceshop/logos/daze_active.svg', inactive: './assets/uploads/led-faceshop/logos/daze_inactive.svg' },
+    august: { active: './assets/uploads/led-faceshop/logos/august_active.svg', inactive: './assets/uploads/led-faceshop/logos/august_inactive.svg' },
+    skada: { active: './assets/uploads/led-faceshop/logos/skada_active.svg', inactive: './assets/uploads/led-faceshop/logos/skada_inactive.svg' },
+    peo: { active: './assets/uploads/led-faceshop/logos/peo_active.svg', inactive: './assets/uploads/led-faceshop/logos/peo_inactive.svg' },
+    luiza: { active: './assets/uploads/led-faceshop/logos/luiza_active.svg', inactive: './assets/uploads/led-faceshop/logos/luiza_inactive.svg' },
   },
 };
 
