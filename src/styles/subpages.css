@@ -2563,7 +2563,47 @@
   border: 0;
   background: transparent;
   cursor: pointer;
-  transition: filter 0.25s ease, transform 0.25s ease;
+  /* Морфинг слота между состояниями: позиция и размер перетекают */
+  transition:
+    left 0.45s var(--ease),
+    top 0.45s var(--ease),
+    width 0.45s var(--ease),
+    height 0.45s var(--ease);
+}
+
+/* Кривые лого — два слоя (active/inactive) кроссфейдят с масштабом;
+   тень и blur накладываются CSS-ом, в SVG только чистые кривые с градиентами */
+.lfs-gallery__logo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 0.4s ease, transform 0.5s var(--ease);
+}
+
+.lfs-gallery__logo-img--inactive {
+  opacity: 0.55;
+}
+
+.lfs-gallery__logo-img--active {
+  opacity: 0;
+  transform: scale(0.55);
+  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.65));
+}
+
+.lfs-gallery__logo.is-active .lfs-gallery__logo-img--inactive {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.lfs-gallery__logo.is-active .lfs-gallery__logo-img--active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lfs-gallery__logo:not(.is-active):hover .lfs-gallery__logo-img--inactive {
+  opacity: 0.85;
 }
 
 /* Frosted-подложка активного логотипа — эффект из макета (backdrop blur). */
@@ -2573,24 +2613,8 @@
   background: rgba(20, 24, 32, 0.18);
 }
 
-.lfs-gallery__logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.lfs-gallery__logo:not(.is-active) {
-  opacity: 0.55;
-}
-
 .lfs-gallery__logo:not(.is-active):hover {
-  opacity: 0.85;
-  transform: translateY(-2px);
-}
-
-.lfs-gallery__logo.is-active {
-  opacity: 1;
-  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.55));
+  filter: brightness(1.3);
 }
 
 .lfs-video-wrap {
@@ -2734,3 +2758,68 @@
 }
 
 
+
+/* ═══ LED FaceShop — всплывающее окно кейса (как резюме) ═══ */
+.lfs-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #000000d9;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.lfs-modal__panel {
+  position: relative;
+  width: min(1200px, 100%);
+  height: min(94vh, 1240px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 36px;
+  background: var(--bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.lfs-modal__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--card-frost);
+}
+
+.lfs-modal__scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1000px) {
+  .lfs-modal__backdrop {
+    padding: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .lfs-modal__panel {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    border: 0;
+  }
+}

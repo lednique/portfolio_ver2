@@ -139,7 +139,8 @@ export function LedFaceShopGallery() {
         />
       )}
 
-      {/* Меню логотипов персонажей — снизу, как в макете */}
+      {/* Меню логотипов персонажей — снизу, как в макете; при переключении
+          слоты морфят позицию/размер, кривые кроссфейдят с масштабом */}
       <div
         className="lfs-gallery__menu"
         style={{ transform: `scale(${scale})`, transformOrigin: 'bottom left' }}
@@ -147,8 +148,6 @@ export function LedFaceShopGallery() {
         {state.menu.map((slot, i) => {
           const char = LFS_CHARS[i];
           const isActive = i === active;
-          const src = isActive ? LFS_ASSETS.logos[char].active : LFS_ASSETS.logos[char].inactive;
-          if (!src) return null;
           return (
             <button
               type="button"
@@ -159,7 +158,18 @@ export function LedFaceShopGallery() {
               aria-label={char}
               aria-pressed={isActive}
             >
-              <img src={src} alt={char} draggable={false} />
+              <img
+                className="lfs-gallery__logo-img lfs-gallery__logo-img--inactive"
+                src={LFS_ASSETS.logos[char].inactive}
+                alt=""
+                draggable={false}
+              />
+              <img
+                className="lfs-gallery__logo-img lfs-gallery__logo-img--active"
+                src={LFS_ASSETS.logos[char].active}
+                alt={char}
+                draggable={false}
+              />
             </button>
           );
         })}

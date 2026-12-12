@@ -10,11 +10,11 @@ export const LFS_ASSETS = {
   cover: './assets/uploads/led-faceshop/led_faceshop_represent.jpg', // represent 1400×1458
   video: './assets/uploads/led_faceshop_cover.mp4', // анимация-обложка после галереи
   avatars: {
-    daze: './assets/uploads/led-faceshop/av_daze.jpg',
-    august: './assets/uploads/led-faceshop/av_august.jpg',
-    skada: './assets/uploads/led-faceshop/av_skada.jpg',
-    peo: './assets/uploads/led-faceshop/av_peo.jpg',
-    luiza: './assets/uploads/led-faceshop/av_luiza.jpg',
+    daze: './assets/uploads/led-faceshop/av_daze.png',
+    august: './assets/uploads/led-faceshop/av_august.png',
+    skada: './assets/uploads/led-faceshop/av_skada.png',
+    peo: './assets/uploads/led-faceshop/av_peo.png',
+    luiza: './assets/uploads/led-faceshop/av_luiza.png',
   },
   images: {
     daze_0: './assets/uploads/led-faceshop/img_daze_0.jpg',
