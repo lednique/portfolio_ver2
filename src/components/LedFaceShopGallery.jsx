@@ -76,12 +76,10 @@ export function LedFaceShopGallery() {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Масштаб меню логотипов на узких экранах: канва меню 1400px сжимается до ширины окна.
+  // Масштаб композиции: канва макета 1400px сжимается до ширины бокса (1200px).
+  const [scale, setScale] = useState(1);
   useEffect(() => {
-    const apply = () => {
-      const w = Math.min(1400, window.innerWidth);
-      elRef.current?.style.setProperty('--lfs-scale', String(w / 1400));
-    };
+    const apply = () => setScale(Math.min(1200, window.innerWidth) / 1400);
     apply();
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
@@ -95,7 +93,10 @@ export function LedFaceShopGallery() {
         className={`lfs-gallery__viewport${phase === 'out' ? ' is-switching' : ''}`}
         ref={scrollRef}
       >
-        <div className="lfs-gallery__canvas" style={{ width: state.trackWidth }}>
+        <div
+          className="lfs-gallery__canvas"
+          style={{ width: state.trackWidth, transform: `scale(${scale})`, transformOrigin: 'top left' }}
+        >
           {state.items.map((it, i) => {
             const src = LFS_ASSETS.images[`${activeChar}_${i}`];
             if (!src) return null;
@@ -118,6 +119,8 @@ export function LedFaceShopGallery() {
             );
           })}
         </div>
+        {/* Распорка: держит ширину скролла под масштабированную канву */}
+        <div style={{ width: state.trackWidth * scale, height: 800 * scale }} />
       </div>
 
       {/* Увеличенный аватар активного персонажа — правый верхний угол */}
@@ -126,12 +129,21 @@ export function LedFaceShopGallery() {
           className="lfs-gallery__avatar"
           src={LFS_ASSETS.avatars[activeChar]}
           alt={state.title}
-          style={phase === 'out' ? { opacity: 0 } : undefined}
+          style={{
+            right: 20 * scale,
+            top: 20 * scale,
+            width: 200 * scale,
+            height: 200 * scale,
+            opacity: phase === 'out' ? 0 : undefined,
+          }}
         />
       )}
 
       {/* Меню логотипов персонажей — снизу, как в макете */}
-      <div className="lfs-gallery__menu">
+      <div
+        className="lfs-gallery__menu"
+        style={{ transform: `scale(${scale})`, transformOrigin: 'bottom left' }}
+      >
         {state.menu.map((slot, i) => {
           const char = LFS_CHARS[i];
           const isActive = i === active;

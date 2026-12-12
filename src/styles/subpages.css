@@ -2491,7 +2491,7 @@
 
 .lfs-gallery {
   position: relative;
-  width: min(1400px, 100vw);
+  width: min(1200px, 100vw);
   height: 800px;
   margin-inline: auto;
   background: #10131a;
@@ -2527,7 +2527,6 @@
 .lfs-gallery__item {
   position: absolute;
   object-fit: cover;
-  border-radius: 12px;
   transition: opacity 0.45s var(--ease), translate 0.55s var(--ease);
 }
 
@@ -2538,10 +2537,6 @@
 
 .lfs-gallery__avatar {
   position: absolute;
-  right: 20px;
-  top: 20px;
-  width: 200px;
-  height: 200px;
   object-fit: cover;
   border-radius: 16px;
   transition: opacity 0.3s ease;
@@ -2555,7 +2550,6 @@
   bottom: 0;
   width: 1400px;
   height: 153px;
-  transform: scale(var(--lfs-scale, 1));
   transform-origin: bottom left;
   z-index: 4;
 }
@@ -2739,19 +2733,4 @@
   font-size: 15px;
 }
 
-@media (max-width: 1440px) {
-  /* Канва кейса фиксирована 1400px: на узких экранах прокручивается страницей */
-  .lfs-gallery {
-    margin-inline: 0;
-  }
 
-  .lfs-gallery__avatar,
-  .lfs-gallery__menu {
-    left: auto;
-    right: 0;
-  }
-
-  .lfs-gallery__menu {
-    right: auto;
-  }
-}

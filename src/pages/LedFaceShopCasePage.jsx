@@ -14,17 +14,12 @@ export function LedFaceShopCasePage() {
 
   return (
     <div className="subpage lfs-page">
-      {/* Represent-обложка кейса */}
-      <section className="lfs-cover">
-        <img src={LFS_ASSETS.cover} alt="LED FaceShop — 3D facecharts for Procreate" />
-      </section>
-
-      {/* Интерактивная галерея: 5 персонажей, 1400×800 */}
+      {/* Интерактивная галерея: 5 персонажей, бокс 1200×800 */}
       <section className="lfs-stage">
         <LedFaceShopGallery />
       </section>
 
-      {/* Анимация-обложка после галереи, во всю ширину до 1400px */}
+      {/* Анимация-обложка: проигрывается один раз и застывает; во всю ширину бокса */}
       <section className="lfs-video-wrap">
         <video
           className="lfs-video"

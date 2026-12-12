@@ -47,11 +47,11 @@ export const LFS_ASSETS = {
     luiza_4: './assets/uploads/led-faceshop/img_luiza_4.jpg',
   },
   logos: {
-    daze: { active: './assets/uploads/led-faceshop/logos/daze_active.svg', inactive: './assets/uploads/led-faceshop/logos/daze_inactive.svg' },
-    august: { active: './assets/uploads/led-faceshop/logos/august_active.svg', inactive: './assets/uploads/led-faceshop/logos/august_inactive.svg' },
-    skada: { active: './assets/uploads/led-faceshop/logos/skada_active.svg', inactive: './assets/uploads/led-faceshop/logos/skada_inactive.svg' },
-    peo: { active: './assets/uploads/led-faceshop/logos/peo_active.svg', inactive: './assets/uploads/led-faceshop/logos/peo_inactive.svg' },
-    luiza: { active: './assets/uploads/led-faceshop/logos/luiza_active.svg', inactive: './assets/uploads/led-faceshop/logos/luiza_inactive.svg' },
+    daze: { active: './assets/uploads/led-faceshop/logos/daze_active.png', inactive: './assets/uploads/led-faceshop/logos/daze_inactive.png' },
+    august: { active: './assets/uploads/led-faceshop/logos/august_active.png', inactive: './assets/uploads/led-faceshop/logos/august_inactive.png' },
+    skada: { active: './assets/uploads/led-faceshop/logos/skada_active.png', inactive: './assets/uploads/led-faceshop/logos/skada_inactive.png' },
+    peo: { active: './assets/uploads/led-faceshop/logos/peo_active.png', inactive: './assets/uploads/led-faceshop/logos/peo_inactive.png' },
+    luiza: { active: './assets/uploads/led-faceshop/logos/luiza_active.png', inactive: './assets/uploads/led-faceshop/logos/luiza_inactive.png' },
   },
 };
 
