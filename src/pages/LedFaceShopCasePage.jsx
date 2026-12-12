@@ -31,8 +31,8 @@ export function LedFaceShopCasePage() {
           src={LFS_ASSETS.video}
           autoPlay
           muted
-          loop
           playsInline
+          preload="auto"
           aria-label="LED FaceShop — анимация"
         />
       </section>
