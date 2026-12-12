@@ -2560,14 +2560,27 @@
   justify-content: center;
   padding: 0;
   border: 0;
-  background: transparent;
   cursor: pointer;
+  /* Стекло из макета: BACKGROUND_BLUR 30 + внутренние/внешние тени на каждом лого */
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow:
+    inset 0 1px 6px rgba(0, 0, 0, 0.3),
+    inset 0 2px 3px rgba(0, 0, 0, 0.2),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.3),
+    inset 0 0.5px 0.5px rgba(255, 255, 255, 0.6),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.25),
+    0 6px 15px rgba(0, 0, 0, 0.2),
+    1px 0 1px rgba(0, 0, 0, 0.3),
+    -1px 0 0 rgba(0, 0, 0, 0.3);
   /* Морфинг слота между состояниями: позиция и размер перетекают */
   transition:
     left 0.45s var(--ease),
     top 0.45s var(--ease),
     width 0.45s var(--ease),
-    height 0.45s var(--ease);
+    height 0.45s var(--ease),
+    filter 0.35s ease;
 }
 
 /* Кривые лого — два слоя (active/inactive) кроссфейдят с масштабом;
