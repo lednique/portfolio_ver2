@@ -2553,18 +2553,6 @@
   z-index: 3;
 }
 
-.lfs-gallery__menu {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 1400px;
-  height: 153px;
-  transform-origin: bottom left;
-  /* Градиент полосы меню из макета: чёрный снизу → прозрачный сверху */
-  background: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
-  z-index: 4;
-}
-
 .lfs-gallery__logo {
   position: absolute;
   display: flex;

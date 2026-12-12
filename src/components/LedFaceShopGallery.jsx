@@ -26,6 +26,9 @@ export function LedFaceShopGallery() {
     setPhase('out');
     window.setTimeout(() => {
       setActive(pendingRef.current);
+      // Лента нового персонажа начинается с нулевого положения —
+      // кадры появляются с домино-анимацией (фейд + слайд снизу).
+      if (scrollRef.current) scrollRef.current.scrollLeft = 0;
       setPhase('in');
       pendingRef.current = null;
     }, 260);
@@ -60,27 +63,8 @@ export function LedFaceShopGallery() {
     };
   }, []);
 
-  // Колесо мыши: только горизонтальный скролл ленты, вертикаль страницы не трогаем.
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return undefined;
-    const onWheel = (e) => {
-      if (!e.deltaY && !e.deltaX) return;
-      e.preventDefault();
-      el.scrollLeft += e.deltaY + e.deltaX;
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
-
-  // Масштаб композиции: канва макета 1400px сжимается до ширины бокса (1200px).
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const apply = () => setScale(Math.min(1200, window.innerWidth) / 1400);
-    apply();
-    window.addEventListener('resize', apply);
-    return () => window.removeEventListener('resize', apply);
-  }, []);
+  // Лента прокручивается только пользователем: drag мышью, свайп, горизонтальное
+  // колесо/тачпад — нативный overflow-x. Вертикальное колесо НЕ перехватываем.
 
   const activeChar = LFS_CHARS[active];
 
@@ -94,8 +78,6 @@ export function LedFaceShopGallery() {
           className="lfs-gallery__canvas"
           style={{
             width: state.trackWidth,
-            transform: `scale(${scale})`,
-            transformOrigin: 'top left',
             backgroundColor: LFS_BG[activeChar],
             transition: 'background-color 0.45s ease',
           }}
@@ -122,32 +104,25 @@ export function LedFaceShopGallery() {
             );
           })}
         </div>
-        {/* Распорка: держит ширину скролла под масштабированную канву */}
-        <div style={{ width: state.trackWidth * scale, height: 800 * scale }} />
+        {/* Аватар и меню поверх канвы: аватар в координатах макета (1180, 20) */}
       </div>
 
-      {/* Увеличенный аватар активного персонажа — правый верхний угол */}
       {LFS_ASSETS.avatars[activeChar] && (
         <img
           className="lfs-gallery__avatar"
           src={LFS_ASSETS.avatars[activeChar]}
           alt={state.title}
           style={{
-            right: 20 * scale,
-            top: 20 * scale,
-            width: 200 * scale,
-            height: 200 * scale,
+            left: 1180,
+            top: 20,
+            width: 200,
+            height: 200,
             opacity: phase === 'out' ? 0 : undefined,
           }}
         />
       )}
 
-      {/* Меню логотипов персонажей — снизу, как в макете; при переключении
-          слоты морфят позицию/размер, кривые кроссфейдят с масштабом */}
-      <div
-        className="lfs-gallery__menu"
-        style={{ transform: `scale(${scale})`, transformOrigin: 'bottom left' }}
-      >
+      <div className="lfs-gallery__menu">
         {state.menu.map((slot, i) => {
           const char = LFS_CHARS[i];
           const isActive = i === active;
