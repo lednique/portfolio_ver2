@@ -167,18 +167,45 @@ export function LedFaceShopGallery() {
         />
       )}
 
-      <div className="lfs-gallery__menu">
+      {/* Меню: десктоп — absolute-слоты по макету; мобилка — инлайновая
+          горизонтальная лента с фиксированными размерами (никаких media-зависимостей) */}
+      <div
+        className="lfs-gallery__menu"
+        style={
+          isMobile
+            ? {
+                position: 'absolute',
+                left: 0,
+                bottom: 0,
+                width: '100%',
+                height: 'auto',
+                display: 'flex',
+                flexWrap: 'nowrap',
+                overflowX: 'auto',
+                overflowY: 'hidden',
+                alignItems: 'center',
+                gap: 16,
+                padding: '12px 16px',
+                WebkitOverflowScrolling: 'touch',
+              }
+            : undefined
+        }
+      >
         {state.menu.map((slot, i) => {
           const char = LFS_CHARS[i];
           const isActive = i === active;
           // Десктоп: полоса фиксированной высоты (153.6), слот ВНУТРИ полосы —
           // паддинг 40 + центрирование в строке (ROW_H = max высот лого в макете).
           // peo: вектор смещён внутри слота макета на 33.2% высоты.
-          // Мобилка: «облако слов» — компактный поток без координат, размер ×0.66.
-          const MOBILE_SCALE = 0.66;
           const top = 40 + (73.595 - slot.h) / 2 + (char === 'peo' ? slot.h * 0.332 : 0);
           const slotStyle = isMobile
-            ? { width: Math.round(slot.w * MOBILE_SCALE), height: Math.round(slot.h * MOBILE_SCALE) }
+            ? {
+                // Лента: фикс-высота (актив 40 / неактив 28), ширина по пропорции кривых
+                position: 'static',
+                flex: '0 0 auto',
+                width: Math.round(((isActive ? 40 : 28) * slot.w) / slot.h),
+                height: isActive ? 40 : 28,
+              }
             : { left: slot.x, top, width: slot.w, height: slot.h };
           return (
             <button
