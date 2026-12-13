@@ -3,7 +3,7 @@ import { preloadRoute } from './routePreload';
 
 const RouterContext = createContext(null);
 
-const ROUTES = new Set(['/', '/design', '/ai', '/ar', '/resume', '/admin']);
+const ROUTES = new Set(['/', '/design', '/ai', '/ar', '/resume', '/admin', '/led-faceshop']);
 
 /** Убирает соседние «битые» редиректы: #/design#/design, #//design, #/design/ */
 function normalizeRaw(raw) {

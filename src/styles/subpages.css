@@ -2466,3 +2466,467 @@
     padding: 56px 20px 32px;
   }
 }
+
+/* ═══ LED FaceShop — страница кейса (#/led-faceshop) ═══
+   Канва кейса 1400×800 из Figma; окно показывает первые 1400px,
+   трек прокручивается только пользователем. */
+.lfs-page {
+  color: var(--ink);
+}
+
+.lfs-cover {
+  width: min(1400px, 100%);
+  margin-inline: auto;
+}
+
+.lfs-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lfs-stage {
+  margin-block: 40px;
+}
+
+.lfs-gallery {
+  position: relative;
+  width: min(1200px, 100vw);
+  height: 800px;
+  margin-inline: auto;
+  background: #10131a;
+  overflow: hidden;
+}
+
+.lfs-gallery__viewport {
+  position: absolute;
+  inset: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.lfs-gallery__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.lfs-gallery__viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.lfs-gallery__viewport.is-dragging .lfs-gallery__item {
+  pointer-events: none;
+}
+
+.lfs-gallery__canvas {
+  position: relative;
+  height: 800px;
+}
+
+.lfs-gallery__item {
+  position: absolute;
+  object-fit: cover;
+  transition: opacity 0.45s var(--ease), translate 0.55s var(--ease);
+}
+
+.lfs-gallery__viewport.is-switching .lfs-gallery__item {
+  opacity: 0;
+  translate: 0 48px;
+}
+
+.lfs-gallery__avatar {
+  position: absolute;
+  object-fit: cover;
+  border-radius: 16px;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.lfs-gallery__menu {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1400px;
+  /* ФИКСИРОВАННАЯ высота (максимум из макета): верх полосы не «гуляет» при смене персонажа */
+  height: 153.6px;
+  /* Градиент полосы из макета (fill_08136823): 0deg — чёрный снизу → прозрачный сверху */
+  background: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+  z-index: 4;
+}
+
+.lfs-gallery__logo {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  /* Морфинг слота между состояниями: позиция и размер перетекают */
+  transition:
+    left 0.45s var(--ease),
+    top 0.45s var(--ease),
+    width 0.45s var(--ease),
+    height 0.45s var(--ease);
+}
+
+/* Фрост из макета: BACKGROUND_BLUR 30 строго по форме букв (маска = кривые лого) */
+.lfs-gallery__logo-frost {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  pointer-events: none;
+}
+
+/* Кривые лого — ОДИН SVG на слот; слот морфится (left/top/w/h → центр
+   интерполируется), буквы масштабятся из центра вместе со слотом.
+   Бленды из макета (белый plus-lighter 0.5, градиент overlay 0.4,
+   HDR-прослойка plus-lighter 0.3) и тени живут внутри SVG.
+   Обёртки без opacity/filter/transform — не изолировать бленды. */
+.lfs-gallery__logo-curves {
+  position: absolute;
+  inset: 0;
+}
+
+.lfs-gallery__logo-curves svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lfs-gallery__logo-curves svg use {
+  opacity: 0.55;
+  transition: opacity 0.4s ease;
+}
+
+.lfs-gallery__logo.is-active .lfs-gallery__logo-curves svg use {
+  opacity: 1;
+}
+
+.lfs-gallery__logo:not(.is-active):hover .lfs-gallery__logo-curves svg use {
+  opacity: 0.85;
+}
+
+.lfs-video-wrap {
+  display: flex;
+  justify-content: center;
+  margin-block: 0 48px;
+}
+
+.lfs-video-wrap--pad {
+  margin-block: 28px 56px;
+}
+
+.lfs-video {
+  display: block;
+  width: min(1400px, 100%);
+  height: auto;
+}
+
+.lfs-video--pad {
+  width: min(1000px, 100%);
+  border-radius: 16px;
+}
+
+/* ── Ссылки на магазины в конце кейса ── */
+.lfs-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.lfs-links__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--ink);
+  font-family: var(--font-nav);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.2s var(--ease), background 0.2s ease, border-color 0.2s ease;
+}
+
+.lfs-links__btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.lfs-links__btn--lime {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #0c1208;
+}
+
+.lfs-links__btn--lime:hover {
+  filter: brightness(1.1);
+}
+
+/* ── Текст кейса — типографская система сайта ── */
+.lfs-article {
+  width: min(1120px, calc(100% - 40px));
+  margin-inline: auto;
+  padding-bottom: 96px;
+}
+
+.lfs-eyebrow {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin: 72px 0 14px;
+}
+
+/* Заголовки кейса — сайтовой системой (.h2 из v2-core): клэмп, -4.32px,
+   на мобилке letter-spacing: 0. Здесь — центрирование и отступы. */
+.lfs-article .h2 {
+  text-align: center;
+  margin: 0 auto 18px;
+}
+
+/* Заголовок кейса поверх represent-видео (десктоп: снизу 80px;
+   мобилка: после видео с отступом 20px) */
+.lfs-video-wrap {
+  position: relative;
+}
+
+.lfs-video-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 80px;
+  text-align: center;
+  text-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.lfs-video-title .h2 {
+  margin: 0 auto 10px;
+}
+
+.lfs-video-sub {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(15px, 1.5vw, 19px);
+  color: var(--ink);
+  margin: 0;
+}
+
+@media (max-width: 1000px) {
+  .lfs-video-title {
+    position: static;
+    margin: 20px 20px 0;
+    text-shadow: none;
+    pointer-events: auto;
+  }
+}
+
+.lfs-question {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(18px, 2vw, 24px);
+  color: var(--muted);
+  text-align: center;
+  margin: 0 auto 26px;
+}
+
+.lfs-h3 {
+  font-family: var(--font-nav);
+  font-weight: 500;
+  font-size: clamp(22px, 2.4vw, 30px);
+  text-transform: uppercase;
+  text-align: center;
+  margin: 34px 0 12px;
+}
+
+.lfs-lead {
+  font-family: var(--font-body);
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.55;
+  text-align: center;
+  margin: 0 auto 14px;
+}
+
+.lfs-lead--strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.lfs-body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.82);
+  text-align: center;
+  margin: 0 auto 16px;
+}
+
+[data-theme='light'] .lfs-body {
+  color: rgba(10, 10, 10, 0.78);
+}
+
+/* Плашки/подсказки/цитаты — исключения из центровки */
+.lfs-body--accent,
+.lfs-lineup__item .lfs-body,
+.lfs-steps,
+.lfs-credits {
+  text-align: left;
+}
+
+.lfs-body--accent {
+  border-left: 3px solid var(--lime);
+  padding: 10px 0 10px 18px;
+  color: var(--ink);
+}
+
+.lfs-lineup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+  margin: 18px 0 8px;
+}
+
+/* Bento-схема lineup — на всю ширину бокса */
+.lfs-bento {
+  margin: 4px 0 6px;
+}
+
+.lfs-bento img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lfs-lineup__item {
+  background: var(--card-frost);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.lfs-lineup__name {
+  display: block;
+  font-family: var(--font-nav);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin-bottom: 8px;
+}
+
+.lfs-lineup__item .lfs-body {
+  font-size: 14.5px;
+  margin: 0;
+}
+
+.lfs-steps {
+  margin: 12px 0 18px;
+  padding-left: 26px;
+  display: grid;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+[data-theme='light'] .lfs-steps {
+  color: rgba(10, 10, 10, 0.78);
+}
+
+.lfs-outro {
+  margin-top: 88px;
+  padding-top: 48px;
+  border-top: 1px solid var(--card-border);
+}
+
+.lfs-credits {
+  margin-top: 22px;
+  font-size: 15px;
+}
+
+
+
+/* ═══ LED FaceShop — всплывающее окно кейса (как резюме) ═══ */
+.lfs-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #000000d9;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.lfs-modal__panel {
+  position: relative;
+  width: min(1200px, 100%);
+  height: min(94vh, 1240px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 36px;
+  background: var(--bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.lfs-modal__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--card-frost);
+}
+
+.lfs-modal__scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1000px) {
+  .lfs-modal__backdrop {
+    padding: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .lfs-modal__panel {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    border: 0;
+  }
+}

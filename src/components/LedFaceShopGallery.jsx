@@ -1,0 +1,173 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { LFS_ASSETS, LFS_BG, LFS_CHARS, LFS_STATES } from '../data/ledFaceshopAssets';
+// Кривые логотипов: чистые фигма-SVG (белый plus-lighter + градиент overlay,
+// тени в фильтре; красный служебный слой и запечённый блюр вычищены)
+import dazeCurves from '../../assets/uploads/led-faceshop/logos/svg/daze.svg?raw';
+import augustCurves from '../../assets/uploads/led-faceshop/logos/svg/august.svg?raw';
+import skadaCurves from '../../assets/uploads/led-faceshop/logos/svg/skada.svg?raw';
+import peoCurves from '../../assets/uploads/led-faceshop/logos/svg/peo.svg?raw';
+import luizaCurves from '../../assets/uploads/led-faceshop/logos/svg/luiza.svg?raw';
+
+const CURVES = { daze: dazeCurves, august: augustCurves, skada: skadaCurves, peo: peoCurves, luiza: luizaCurves };
+
+/**
+ * LED FaceShop — интерактивная галерея кейса.
+ *
+ * Канва 1400×800 (как в макете): окно показывает первые 1400px, трек шире —
+ * прокручивается ТОЛЬКО пользователем (drag / колесо / свайп), автоскролла нет.
+ * Клик по логотипу персонажа снизу переключает состояние: логотип увеличивается
+ * (активный вариант из макета), кадры сменяются с фейдом и выездом снизу вверх,
+ * аватар в правом верхнем углу меняется. Высота 800px на десктопе и мобилке.
+ */
+export function LedFaceShopGallery() {
+  const [active, setActive] = useState(0);
+  const [phase, setPhase] = useState('in'); // 'out' -> 'in' для анимации смены
+  const pendingRef = useRef(null);
+  const scrollRef = useRef(null);
+  const elRef = useRef(null);
+  const dragRef = useRef({ down: false, startX: 0, startScroll: 0, moved: false });
+
+  const state = LFS_STATES[active];
+
+  const switchTo = (idx) => {
+    if (idx === active || pendingRef.current) return;
+    pendingRef.current = idx;
+    setPhase('out');
+    window.setTimeout(() => {
+      setActive(pendingRef.current);
+      // Лента нового персонажа начинается с нулевого положения —
+      // кадры появляются с домино-анимацией (фейд + слайд снизу).
+      if (scrollRef.current) scrollRef.current.scrollLeft = 0;
+      setPhase('in');
+      pendingRef.current = null;
+    }, 260);
+  };
+
+  // Drag-to-scroll мышью (на тач-устройствах работает нативный overflow).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const onDown = (e) => {
+      if (e.pointerType !== 'mouse') return;
+      dragRef.current = { down: true, startX: e.clientX, startScroll: el.scrollLeft, moved: false };
+      el.classList.add('is-dragging');
+    };
+    const onMove = (e) => {
+      if (!dragRef.current.down) return;
+      const dx = e.clientX - dragRef.current.startX;
+      if (Math.abs(dx) > 4) dragRef.current.moved = true;
+      el.scrollLeft = dragRef.current.startScroll - dx;
+    };
+    const onUp = () => {
+      dragRef.current.down = false;
+      el.classList.remove('is-dragging');
+    };
+    el.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      el.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, []);
+
+  // Лента прокручивается только пользователем: drag мышью, свайп, горизонтальное
+  // колесо/тачпад — нативный overflow-x. Вертикальное колесо НЕ перехватываем.
+
+  const activeChar = LFS_CHARS[active];
+
+  return (
+    <div className="lfs-gallery" role="region" aria-label="LED FaceShop gallery" ref={elRef}>
+      <div
+        className={`lfs-gallery__viewport${phase === 'out' ? ' is-switching' : ''}`}
+        ref={scrollRef}
+      >
+        <div
+          className="lfs-gallery__canvas"
+          style={{
+            width: state.trackWidth,
+            backgroundColor: LFS_BG[activeChar],
+            backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0))',
+            transition: 'background-color 0.45s ease',
+          }}
+        >
+          {state.items.map((it, i) => {
+            const src = LFS_ASSETS.images[`${activeChar}_${i}`];
+            if (!src) return null;
+            return (
+              <img
+                key={`${activeChar}-${i}`}
+                className="lfs-gallery__item"
+                src={src}
+                alt=""
+                loading="lazy"
+                draggable={false}
+                style={{
+                  left: it.x,
+                  top: it.y,
+                  width: it.w,
+                  height: it.h,
+                  transitionDelay: `${i * 55}ms`,
+                }}
+              />
+            );
+          })}
+        </div>
+        {/* Аватар и меню поверх канвы: аватар в координатах макета (1180, 20) */}
+      </div>
+
+      {LFS_ASSETS.avatars[activeChar] && (
+        <img
+          className="lfs-gallery__avatar"
+          src={LFS_ASSETS.avatars[activeChar]}
+          alt={state.title}
+          style={{
+            right: 20,
+            top: 20,
+            width: 200,
+            height: 200,
+            opacity: phase === 'out' ? 0 : undefined,
+          }}
+        />
+      )}
+
+      <div className="lfs-gallery__menu">
+        {state.menu.map((slot, i) => {
+          const char = LFS_CHARS[i];
+          const isActive = i === active;
+          // Полоса фиксированной высоты (153.6): слот ВНУТРИ полосы — паддинг 40 +
+          // вертикальное центрирование в строке (ROW_H = max высот лого в макете).
+          // peo: вектор смещён внутри слота макета на 33.2% высоты.
+          const top = 40 + (73.595 - slot.h) / 2 + (char === 'peo' ? slot.h * 0.332 : 0);
+          return (
+            <button
+              type="button"
+              key={char}
+              className={`lfs-gallery__logo${isActive ? ' is-active' : ''}`}
+              style={{ left: slot.x, top, width: slot.w, height: slot.h }}
+              onClick={() => switchTo(i)}
+              aria-label={char}
+              aria-pressed={isActive}
+            >
+              {/* Фрост: блюр фона строго по форме букв (маска = силуэт лого) */}
+              <span
+                className="lfs-gallery__logo-frost"
+                style={{
+                  WebkitMaskImage: `url(${LFS_ASSETS.logoMasks[char]})`,
+                  maskImage: `url(${LFS_ASSETS.logoMasks[char]})`,
+                }}
+              />
+              {/* Один SVG на слот: слот морфится между состояниями (центр интерполируется),
+                  буквы масштабятся вместе со слотом; активность = прозрачность use */}
+              <span
+                className="lfs-gallery__logo-curves"
+                dangerouslySetInnerHTML={{ __html: CURVES[char] }}
+              />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
