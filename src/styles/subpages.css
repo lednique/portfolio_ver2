@@ -2524,6 +2524,21 @@
   height: 800px;
 }
 
+/* Трек-обёртка кадров: на мобилке сдвигается на −60px,
+   чтобы боковые отступы ленты стали 40px с обеих сторон */
+.lfs-gallery__track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+}
+
+@media (max-width: 1000px) {
+  .lfs-gallery {
+    height: 600px;
+  }
+}
+
 .lfs-gallery__item {
   position: absolute;
   object-fit: cover;

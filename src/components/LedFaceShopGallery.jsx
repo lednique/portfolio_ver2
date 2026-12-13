@@ -101,35 +101,40 @@ export function LedFaceShopGallery() {
         <div
           className="lfs-gallery__canvas"
           style={{
-            width: state.trackWidth,
+            width: isMobile ? state.trackWidth - 120 : state.trackWidth,
             backgroundColor: LFS_BG[activeChar],
             backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0))',
             transition: 'background-color 0.45s ease',
           }}
         >
-          {state.items.map((it, i) => {
-            const src = LFS_ASSETS.images[`${activeChar}_${i}`];
-            if (!src) return null;
-            return (
-              <img
-                key={`${activeChar}-${i}`}
-                className="lfs-gallery__item"
-                src={src}
-                alt=""
-                loading="lazy"
-                draggable={false}
-                style={{
-                  left: it.x,
-                  top: it.y,
-                  width: it.w,
-                  height: it.h,
-                  transitionDelay: `${i * 55}ms`,
-                }}
-              />
-            );
-          })}
+          <div
+            className="lfs-gallery__track"
+            style={{ width: isMobile ? state.trackWidth - 60 : state.trackWidth, marginLeft: isMobile ? -60 : 0 }}
+          >
+            {state.items.map((it, i) => {
+              const src = LFS_ASSETS.images[`${activeChar}_${i}`];
+              if (!src) return null;
+              return (
+                <img
+                  key={`${activeChar}-${i}`}
+                  className="lfs-gallery__item"
+                  src={src}
+                  alt=""
+                  loading="lazy"
+                  draggable={false}
+                  style={{
+                    left: it.x,
+                    top: it.y,
+                    width: it.w,
+                    height: it.h,
+                    transitionDelay: `${i * 55}ms`,
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
-        {/* Аватар и меню поверх канвы: аватар в координатах макета (1180, 20) */}
+        {/* Аватар и меню поверх канвы: аватар в углу бокса (right/top 20) */}
       </div>
 
       {LFS_ASSETS.avatars[activeChar] && (
@@ -154,8 +159,8 @@ export function LedFaceShopGallery() {
           // Десктоп: полоса фиксированной высоты (153.6), слот ВНУТРИ полосы —
           // паддинг 40 + центрирование в строке (ROW_H = max высот лого в макете).
           // peo: вектор смещён внутри слота макета на 33.2% высоты.
-          // Мобилка: «облако слов» — компактный поток без координат, размер ×0.55.
-          const MOBILE_SCALE = 0.55;
+          // Мобилка: «облако слов» — компактный поток без координат, размер ×0.66.
+          const MOBILE_SCALE = 0.66;
           const top = 40 + (73.595 - slot.h) / 2 + (char === 'peo' ? slot.h * 0.332 : 0);
           const slotStyle = isMobile
             ? { width: Math.round(slot.w * MOBILE_SCALE), height: Math.round(slot.h * MOBILE_SCALE) }
