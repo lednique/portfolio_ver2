@@ -2680,7 +2680,7 @@
 
 /* ── Текст кейса — типографская система сайта ── */
 .lfs-article {
-  width: min(1120px, 100%);
+  width: min(1120px, calc(100% - 40px));
   margin-inline: auto;
   padding-bottom: 96px;
 }
@@ -2695,15 +2695,48 @@
   margin: 72px 0 14px;
 }
 
-.lfs-h1 {
-  font-family: var(--font-nav);
-  font-weight: 500;
-  font-size: clamp(36px, 5vw, 64px);
-  line-height: 0.98;
-  letter-spacing: -6px;
-  text-transform: uppercase;
+/* Заголовки кейса — сайтовой системой (.h2 из v2-core): клэмп, -4.32px,
+   на мобилке letter-spacing: 0. Здесь — центрирование и отступы. */
+.lfs-article .h2 {
   text-align: center;
   margin: 0 auto 18px;
+}
+
+/* Заголовок кейса поверх represent-видео (десктоп: снизу 80px;
+   мобилка: после видео с отступом 20px) */
+.lfs-video-wrap {
+  position: relative;
+}
+
+.lfs-video-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 80px;
+  text-align: center;
+  text-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.lfs-video-title .h2 {
+  margin: 0 auto 10px;
+}
+
+.lfs-video-sub {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(15px, 1.5vw, 19px);
+  color: var(--ink);
+  margin: 0;
+}
+
+@media (max-width: 1000px) {
+  .lfs-video-title {
+    position: static;
+    margin: 20px 20px 0;
+    text-shadow: none;
+    pointer-events: auto;
+  }
 }
 
 .lfs-question {
@@ -2769,6 +2802,17 @@
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 18px;
   margin: 18px 0 8px;
+}
+
+/* Bento-схема lineup — на всю ширину бокса */
+.lfs-bento {
+  margin: 4px 0 6px;
+}
+
+.lfs-bento img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .lfs-lineup__item {

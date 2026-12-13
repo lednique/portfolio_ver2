@@ -136,10 +136,10 @@ export function LedFaceShopGallery() {
         {state.menu.map((slot, i) => {
           const char = LFS_CHARS[i];
           const isActive = i === active;
-          // Полоса фиксированной высоты: слоты вертикально центрируются
-          // в общей строке (ROW_H = максимум высот логотипов в макете).
+          // Полоса фиксированной высоты (153.6): слот ВНУТРИ полосы — паддинг 40 +
+          // вертикальное центрирование в строке (ROW_H = max высот лого в макете).
           // peo: вектор смещён внутри слота макета на 33.2% высоты.
-          const top = 800 - 153.6 + 40 + (73.595 - slot.h) / 2 + (char === 'peo' ? slot.h * 0.332 : 0);
+          const top = 40 + (73.595 - slot.h) / 2 + (char === 'peo' ? slot.h * 0.332 : 0);
           return (
             <button
               type="button"

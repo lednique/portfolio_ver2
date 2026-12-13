@@ -105,6 +105,10 @@ export function LedFaceShopCaseContent() {
       {/* Represent-анимация (видео): 1 проигрыш, стоп на последнем кадре */}
       <section className="lfs-video-wrap">
         <LfsRepresentVideo />
+        <div className="lfs-video-title">
+          <h2 className="h2">LED FaceShop for Procreate</h2>
+          <p className="lfs-video-sub">3D facecharts. Made for Procreate.</p>
+        </div>
       </section>
 
       {/* Интерактивная галерея: 5 персонажей, во всю ширину бокса */}
@@ -172,6 +176,9 @@ export function LedFaceShopCaseContent() {
           {t(
             'Drop 1.0 delivers five meticulously sculpted anatomical types, covering varied facial planes, age markers, and undertones to test looks across a spectrum of real-world skin tones and lighting setups.'
           )}
+        </Reveal>
+        <Reveal as="div" className="lfs-bento" delay={0.1}>
+          <img src={LFS_ASSETS.bento} alt="LED FaceShop — lineup map" loading="lazy" draggable={false} />
         </Reveal>
         <div className="lfs-lineup">
           {[
@@ -251,7 +258,7 @@ export function LedFaceShopCaseContent() {
         </Reveal>
 
         <Reveal as="div" className="lfs-outro" stagger={0.05}>
-          <h2 className="lfs-h1">{t('LED FaceShop — Collection 1.0')}</h2>
+          <h2 className="h2">{t('LED FaceShop — Collection 1.0')}</h2>
           <p className="lfs-question">{t('Available worldwide now')}</p>
           <p className="lfs-body lfs-credits">
             <strong>{t('3D Look-Dev, Concept & Textures: LEDNIQUE')}</strong>
