@@ -200,8 +200,9 @@ export function LedFaceShopGallery() {
           const top = 40 + (73.595 - slot.h) / 2 + (char === 'peo' ? slot.h * 0.332 : 0);
           const slotStyle = isMobile
             ? {
-                // Лента: фикс-высота (актив 40 / неактив 28), ширина по пропорции кривых
-                position: 'static',
+                // Лента: слот ОБЯЗАТЕЛЬНО relative — иначе абсолютные кривые
+                // внутри слота улетают в общий контейнер и накладываются
+                position: 'relative',
                 flex: '0 0 auto',
                 width: Math.round(((isActive ? 40 : 28) * slot.w) / slot.h),
                 height: isActive ? 40 : 28,
