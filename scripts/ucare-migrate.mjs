@@ -282,6 +282,8 @@ function resetReferences(manifest) {
     } catch {
       continue;
     }
+    // Файлы с ?raw-импортами (SVG-кривые инлайнятся в бандл) — CDN-ссылка сломает сборку
+    if (text.includes('?raw')) continue;
     let hits = 0;
     let next = text;
     for (const [url, local] of byUrl) {

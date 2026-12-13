@@ -17,9 +17,14 @@ export function LedFaceShopCaseModal({ onClose }) {
     window.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // Свой адрес кейса: подменяем хеш БЕЗ события hashchange (роутер остаётся
+    // на главной, модалка живёт поверх) — ссылку можно копировать.
+    const prevHash = window.location.hash;
+    window.history.replaceState(null, '', '#/led-faceshop');
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
+      window.history.replaceState(null, '', prevHash || '#/');
     };
   }, [onClose]);
 

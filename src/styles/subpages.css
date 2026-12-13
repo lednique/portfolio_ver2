@@ -2731,11 +2731,40 @@
 }
 
 @media (max-width: 1000px) {
+  /* Заголовок ПОД видео, а не рядом: враппер в колонку */
+  .lfs-video-wrap {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .lfs-video-title {
     position: static;
     margin: 20px 20px 0;
     text-shadow: none;
     pointer-events: auto;
+  }
+
+  /* Меню логотипов: горизонтальный скролл и выбор пальцем */
+  .lfs-gallery__menu {
+    width: 100%;
+    height: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    display: flex;
+    align-items: center;
+    gap: 48px;
+    padding: 28px 20px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lfs-gallery__menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lfs-gallery__logo {
+    position: static;
+    flex: 0 0 auto;
   }
 }
 

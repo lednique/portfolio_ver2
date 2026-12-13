@@ -593,9 +593,11 @@ html:not(.is-loaded) .feature--ai {
   pointer-events:none;
   background:#0a0a0a
 }
-.case:hover img,
-.case:hover video {
-  transform:scale(1.06)
+@media (hover: hover) and (pointer: fine) {
+  .case:hover img,
+  .case:hover video {
+    transform: scale(1.06);
+  }
 }
 .case__label {
   position:absolute;

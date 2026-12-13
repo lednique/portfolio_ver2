@@ -29,7 +29,6 @@ function buildLookup(rawDict) {
 }
 
 async function fetchDict(code, bustCache = false) {
-  if (code === 'ru') return buildLookup(null);
   if (!bustCache && dictCache.has(code)) return dictCache.get(code);
 
   const url = bustCache ? `./lang/${code}.json?t=${Date.now()}` : `./lang/${code}.json`;
@@ -53,7 +52,7 @@ function interpolate(str, vars) {
 export function I18nProvider({ children }) {
   const [lang, setLangState] = useState(() => detectInitialLanguage());
   const [lookup, setLookup] = useState(() => dictCache.get(lang) || buildLookup(null));
-  const [loading, setLoading] = useState(lang !== 'ru' && !dictCache.has(lang));
+  const [loading, setLoading] = useState(!dictCache.has(lang));
 
   const langMeta = getLanguageMeta(lang);
 
@@ -71,11 +70,6 @@ export function I18nProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
-    if (lang === 'ru') {
-      setLookup(buildLookup(null));
-      setLoading(false);
-      return;
-    }
     if (dictCache.has(lang)) {
       setLookup(dictCache.get(lang));
       setLoading(false);
@@ -91,6 +85,7 @@ export function I18nProvider({ children }) {
       })
       .catch(() => {
         if (!cancelled) {
+          setLookup(buildLookup(null));
           setLoading(false);
         }
       });
@@ -108,7 +103,7 @@ export function I18nProvider({ children }) {
     (source, vars) => {
       if (source == null) return '';
       const raw = String(source);
-      if (lang === 'ru' || !raw.trim()) {
+      if (!raw.trim()) {
         return interpolate(raw, vars);
       }
 

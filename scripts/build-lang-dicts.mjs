@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const OLD_LANG_DIR = '/tmp/old_portfolio/lang';
 const OUT_DIR = path.join(ROOT, 'lang');
-const LANGS = ['en', 'zh', 'ja', 'pt', 'fr', 'ar'];
+const LANGS = ['en', 'ru', 'zh', 'ja', 'pt', 'fr', 'ar'];
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 

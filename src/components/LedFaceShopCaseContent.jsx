@@ -106,8 +106,8 @@ export function LedFaceShopCaseContent() {
       <section className="lfs-video-wrap">
         <LfsRepresentVideo />
         <div className="lfs-video-title">
-          <h2 className="h2">LED FaceShop for Procreate</h2>
-          <p className="lfs-video-sub">3D facecharts. Made for Procreate.</p>
+          <h2 className="h2">{t('LED FaceShop for Procreate')}</h2>
+          <p className="lfs-video-sub">{t('3D face charts. Made for Procreate.')}</p>
         </div>
       </section>
 
@@ -129,7 +129,7 @@ export function LedFaceShopCaseContent() {
         </Reveal>
         <Reveal as="p" className="lfs-lead" delay={0.18}>
           {t(
-            'The first 3D facechart collection for Procreate built for the way creators actually work. High-resolution skin textures. Anatomical lip and brow precision.'
+            'The first 3D face chart collection for Procreate built for the way creators actually work. High-resolution skin textures. Anatomical lip and brow precision.'
           )}
         </Reveal>
         <Reveal as="p" className="lfs-lead lfs-lead--strong" delay={0.26}>
@@ -149,7 +149,7 @@ export function LedFaceShopCaseContent() {
         </Reveal>
         <Reveal as="p" className="lfs-body" delay={0.08}>
           {t(
-            'For decades, makeup artists have been trapped on flat sheets of paper and basic 2D digital templates. But faces are spatial, dynamic, and light-reactive. Traditional facecharts fail to communicate how pigment bends over real bone structure, how lighting interacts with gloss, or how textures stretch across shifting facial anatomy.'
+            'For decades, makeup artists have been trapped on flat sheets of paper and basic 2D digital templates. But faces are spatial, dynamic, and light-reactive. Traditional face charts fail to communicate how pigment bends over real bone structure, how lighting interacts with gloss, or how textures stretch across shifting facial anatomy.'
           )}
         </Reveal>
         <Reveal as="h3" className="lfs-h3">
@@ -260,11 +260,6 @@ export function LedFaceShopCaseContent() {
         <Reveal as="div" className="lfs-outro" stagger={0.05}>
           <h2 className="h2">{t('LED FaceShop — Collection 1.0')}</h2>
           <p className="lfs-question">{t('Available worldwide now')}</p>
-          <p className="lfs-body lfs-credits">
-            <strong>{t('3D Look-Dev, Concept & Textures: LEDNIQUE')}</strong>
-            <br />
-            {t('Pipeline ecosystem: Blender 3D × Procreate × Pixelmator Pro × Lens Studio')}
-          </p>
           <div className="lfs-links">
             <a
               className="lfs-links__btn lfs-links__btn--lime"
@@ -272,7 +267,7 @@ export function LedFaceShopCaseContent() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Boosty — со скидкой
+              {t('Boosty — discounted')}
             </a>
             <a
               className="lfs-links__btn"
