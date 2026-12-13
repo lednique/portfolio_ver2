@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { LedFaceShopCaseContent } from './LedFaceShopCaseContent';
 import { CloseIcon } from './Icons';
@@ -22,7 +23,9 @@ export function LedFaceShopCaseModal({ onClose }) {
     };
   }, [onClose]);
 
-  return (
+  // Портал в body: модалка вне .site (z1) — иначе элементы страниц с z>1
+  // (например, badge-design z120) красятся поверх окна.
+  return createPortal(
     <motion.div
       className="lfs-modal__backdrop"
       role="presentation"
@@ -56,6 +59,7 @@ export function LedFaceShopCaseModal({ onClose }) {
           <LedFaceShopCaseContent />
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 }

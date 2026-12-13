@@ -47,11 +47,19 @@ export const LFS_ASSETS = {
     luiza_4: './assets/uploads/led-faceshop/img_luiza_4.jpg',
   },
   logos: {
-    daze: { active: './assets/uploads/led-faceshop/logos/daze_active.png', inactive: './assets/uploads/led-faceshop/logos/daze_inactive.png' },
-    august: { active: './assets/uploads/led-faceshop/logos/august_active.png', inactive: './assets/uploads/led-faceshop/logos/august_inactive.png' },
-    skada: { active: './assets/uploads/led-faceshop/logos/skada_active.png', inactive: './assets/uploads/led-faceshop/logos/skada_inactive.png' },
-    peo: { active: './assets/uploads/led-faceshop/logos/peo_active.png', inactive: './assets/uploads/led-faceshop/logos/peo_inactive.png' },
-    luiza: { active: './assets/uploads/led-faceshop/logos/luiza_active.png', inactive: './assets/uploads/led-faceshop/logos/luiza_inactive.png' },
+    daze: './assets/uploads/led-faceshop/logos/svg/daze.svg',
+    august: './assets/uploads/led-faceshop/logos/svg/august.svg',
+    skada: './assets/uploads/led-faceshop/logos/svg/skada.svg',
+    peo: './assets/uploads/led-faceshop/logos/svg/peo.svg',
+    luiza: './assets/uploads/led-faceshop/logos/svg/luiza.svg',
+  },
+  // Силуэты букв для фрост-маски (блюр фона строго по форме букв)
+  logoMasks: {
+    daze: './assets/uploads/led-faceshop/logos/svg/daze.mask.svg',
+    august: './assets/uploads/led-faceshop/logos/svg/august.mask.svg',
+    skada: './assets/uploads/led-faceshop/logos/svg/skada.mask.svg',
+    peo: './assets/uploads/led-faceshop/logos/svg/peo.mask.svg',
+    luiza: './assets/uploads/led-faceshop/logos/svg/luiza.mask.svg',
   },
 };
 
@@ -161,9 +169,9 @@ export const LFS_CHARS = ['daze', 'august', 'skada', 'peo', 'luiza'];
 
 /** Фон канвы каждого состояния (заливка из макета; поверх — чёрный градиент). */
 export const LFS_BG = {
-  daze: '#528AAD',
+  daze: '#5189AE',
   august: '#E5E5E5',
-  skada: '#0061FF',
-  peo: '#FF3385',
-  luiza: '#610500',
+  skada: '#0062FF',
+  peo: '#FF3386',
+  luiza: '#610501',
 };

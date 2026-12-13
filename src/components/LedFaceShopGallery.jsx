@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LFS_ASSETS, LFS_BG, LFS_CHARS, LFS_STATES } from '../data/ledFaceshopAssets';
+// Кривые логотипов: чистые фигма-SVG (белый plus-lighter + градиент overlay,
+// тени в фильтре; красный служебный слой и запечённый блюр вычищены)
+import dazeCurves from '../../assets/uploads/led-faceshop/logos/svg/daze.svg?raw';
+import augustCurves from '../../assets/uploads/led-faceshop/logos/svg/august.svg?raw';
+import skadaCurves from '../../assets/uploads/led-faceshop/logos/svg/skada.svg?raw';
+import peoCurves from '../../assets/uploads/led-faceshop/logos/svg/peo.svg?raw';
+import luizaCurves from '../../assets/uploads/led-faceshop/logos/svg/luiza.svg?raw';
+
+const CURVES = { daze: dazeCurves, august: augustCurves, skada: skadaCurves, peo: peoCurves, luiza: luizaCurves };
 
 /**
  * LED FaceShop — интерактивная галерея кейса.
@@ -127,27 +136,31 @@ export function LedFaceShopGallery() {
         {state.menu.map((slot, i) => {
           const char = LFS_CHARS[i];
           const isActive = i === active;
+          // peo: вектор смещён внутри слота макета на 33.2% высоты — сдвигаем слот
+          const top = char === 'peo' ? slot.y + slot.h * 0.332 : slot.y;
           return (
             <button
               type="button"
               key={char}
               className={`lfs-gallery__logo${isActive ? ' is-active' : ''}`}
-              style={{ left: slot.x, top: slot.y, width: slot.w, height: slot.h }}
+              style={{ left: slot.x, top, width: slot.w, height: slot.h }}
               onClick={() => switchTo(i)}
               aria-label={char}
               aria-pressed={isActive}
             >
-              <img
-                className="lfs-gallery__logo-img lfs-gallery__logo-img--inactive"
-                src={LFS_ASSETS.logos[char].inactive}
-                alt=""
-                draggable={false}
+              {/* Фрост: блюр фона строго по форме букв (маска = силуэт лого) */}
+              <span
+                className="lfs-gallery__logo-frost"
+                style={{
+                  WebkitMaskImage: `url(${LFS_ASSETS.logoMasks[char]})`,
+                  maskImage: `url(${LFS_ASSETS.logoMasks[char]})`,
+                }}
               />
-              <img
-                className="lfs-gallery__logo-img lfs-gallery__logo-img--active"
-                src={LFS_ASSETS.logos[char].active}
-                alt={char}
-                draggable={false}
+              {/* Один SVG на слот: слот морфится между состояниями (центр интерполируется),
+                  буквы масштабятся вместе со слотом; активность = прозрачность use */}
+              <span
+                className="lfs-gallery__logo-curves"
+                dangerouslySetInnerHTML={{ __html: CURVES[char] }}
               />
             </button>
           );
