@@ -41,6 +41,8 @@ export function LedFaceShopGallery() {
   const elRef = useRef(null);
   const dragRef = useRef({ down: false, startX: 0, startScroll: 0, moved: false });
   const isMobile = useIsMobileGallery();
+  // Мобильный масштаб контента канвы: 800 → 600 по высоте, ничего не обрезается.
+  const S = isMobile ? 0.75 : 1;
 
   const state = LFS_STATES[active];
 
@@ -101,7 +103,7 @@ export function LedFaceShopGallery() {
         <div
           className="lfs-gallery__canvas"
           style={{
-            width: isMobile ? state.trackWidth - 120 : state.trackWidth,
+            width: isMobile ? Math.round((state.trackWidth - 100) * 0.75 + 5) : state.trackWidth,
             backgroundColor: LFS_BG[activeChar],
             backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0))',
             transition: 'background-color 0.45s ease',
@@ -109,7 +111,10 @@ export function LedFaceShopGallery() {
         >
           <div
             className="lfs-gallery__track"
-            style={{ width: isMobile ? state.trackWidth - 60 : state.trackWidth, marginLeft: isMobile ? -60 : 0 }}
+            style={{
+              width: isMobile ? Math.round((state.trackWidth - 100) * 0.75 + 40) : state.trackWidth,
+              marginLeft: isMobile ? -35 : 0,
+            }}
           >
             {state.items.map((it, i) => {
               const src = LFS_ASSETS.images[`${activeChar}_${i}`];
@@ -122,19 +127,29 @@ export function LedFaceShopGallery() {
                   alt=""
                   loading="lazy"
                   draggable={false}
-                  style={{
-                    left: it.x,
-                    top: it.y,
-                    width: it.w,
-                    height: it.h,
-                    transitionDelay: `${i * 55}ms`,
-                  }}
+                  style={
+                    isMobile
+                      ? {
+                          left: Math.round(it.x * S),
+                          top: Math.round(it.y * S),
+                          width: Math.round(it.w * S),
+                          height: Math.round(it.h * S),
+                          transitionDelay: `${i * 55}ms`,
+                        }
+                      : {
+                          left: it.x,
+                          top: it.y,
+                          width: it.w,
+                          height: it.h,
+                          transitionDelay: `${i * 55}ms`,
+                        }
+                  }
                 />
               );
             })}
           </div>
         </div>
-        {/* Аватар и меню поверх канвы: аватар в углу бокса (right/top 20) */}
+        {/* Аватар и меню поверх канвы: аватар в углу бокса (right/top 20; мобилка 140px) */}
       </div>
 
       {LFS_ASSETS.avatars[activeChar] && (
@@ -145,8 +160,8 @@ export function LedFaceShopGallery() {
           style={{
             right: 20,
             top: 20,
-            width: 200,
-            height: 200,
+            width: isMobile ? 140 : 200,
+            height: isMobile ? 140 : 200,
             opacity: phase === 'out' ? 0 : undefined,
           }}
         />
