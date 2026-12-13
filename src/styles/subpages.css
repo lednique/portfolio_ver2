@@ -592,10 +592,10 @@
 
 .sub-bigcase__caption {
   font-family: var(--font-nav);
-  font-weight: 700;
-  font-size: clamp(28px, 5.15vw, 76px);
+  font-weight: 500;
+  font-size: clamp(28px, 5.2vw, 72px);
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: -4.32px;
   text-transform: uppercase;
   color: #ffffff;
   white-space: nowrap;
@@ -2835,6 +2835,18 @@
   margin: 18px 0 8px;
 }
 
+/* Линейка персонажей: ровно 5 колонок на всю ширину бокса */
+.lfs-lineup--chars {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1000px) {
+  .lfs-lineup--chars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Bento-схема lineup — на всю ширину бокса */
 .lfs-bento {
   margin: 4px 0 6px;
@@ -2851,6 +2863,21 @@
   border: 1px solid var(--card-border);
   border-radius: 18px;
   padding: 18px 20px;
+}
+
+/* Портрет персонажа — вписан внутрь карточки, над текстом */
+.lfs-lineup__portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 12px;
+}
+
+/* CTA после акцент-плашки кейса */
+.lfs-cta {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 8px;
 }
 
 .lfs-lineup__name {

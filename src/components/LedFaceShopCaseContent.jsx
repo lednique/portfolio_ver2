@@ -3,6 +3,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { Reveal } from './Reveal';
 import { LedFaceShopGallery } from './LedFaceShopGallery';
 import { LFS_ASSETS } from '../data/ledFaceshopAssets';
+import { useRouter } from '../router';
 
 /**
  * Represent-видео кейса: проигрывается сразу при открытии кейса и замирает
@@ -97,8 +98,9 @@ function LfsCenterVideo({ src, label }) {
  * из черновика автора. Используется в оверлее-«боксе» (как резюме) и на
  * прямом маршруте #/led-faceshop.
  */
-export function LedFaceShopCaseContent() {
+export function LedFaceShopCaseContent({ onCloseProp } = {}) {
   const { t } = useI18n();
+  const { navigate } = useRouter();
 
   return (
     <>
@@ -121,7 +123,7 @@ export function LedFaceShopCaseContent() {
         <Reveal as="p" className="lfs-eyebrow" immediate>
           {t('01 / Hero')}
         </Reveal>
-        <Reveal as="h2" className="lfs-h1" stagger={0.05}>
+        <Reveal as="h2" className="h2" stagger={0.05}>
           {t('Flat is over.')}
         </Reveal>
         <Reveal as="p" className="lfs-question" delay={0.1}>
@@ -166,6 +168,19 @@ export function LedFaceShopCaseContent() {
           )}
         </Reveal>
 
+        <Reveal as="div" className="lfs-cta" delay={0.12}>
+          <button
+            type="button"
+            className="lfs-links__btn lfs-links__btn--lime"
+            onClick={() => {
+              onCloseProp?.();
+              navigate('/design');
+            }}
+          >
+            {t('Сделать свой кастомный face chart')}
+          </button>
+        </Reveal>
+
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
           {t('03 / The Lineup: Drop 1.0')}
         </Reveal>
@@ -177,10 +192,7 @@ export function LedFaceShopCaseContent() {
             'Drop 1.0 delivers five meticulously sculpted anatomical types, covering varied facial planes, age markers, and undertones to test looks across a spectrum of real-world skin tones and lighting setups.'
           )}
         </Reveal>
-        <Reveal as="div" className="lfs-bento" delay={0.1}>
-          <img src={LFS_ASSETS.bento} alt="LED FaceShop — lineup map" loading="lazy" draggable={false} />
-        </Reveal>
-        <div className="lfs-lineup">
+        <div className="lfs-lineup lfs-lineup--chars">
           {[
             ['01 / Daze', 'Editorial edge, sharp cheekbones, high-contrast features, and piercing accents.'],
             ['02 / August', 'Natural male anatomy, raw skin texture, authentic micro-pores, and jawline character.'],
@@ -189,6 +201,9 @@ export function LedFaceShopCaseContent() {
             ['05 / Luiza', 'Mature anatomy, delicate facial planes, authentic skin folds, and realistic elasticity.'],
           ].map(([name, text], i) => (
             <Reveal key={name} as="div" className="lfs-lineup__item" delay={0.06 * i} stagger={0.02}>
+              {LFS_ASSETS.portraits[name] && (
+                <img className="lfs-lineup__portrait" src={LFS_ASSETS.portraits[name]} alt={name} loading="lazy" draggable={false} />
+              )}
               <span className="lfs-lineup__name">{t(name)}</span>
               <p className="lfs-body">{t(text)}</p>
             </Reveal>
@@ -198,7 +213,7 @@ export function LedFaceShopCaseContent() {
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
           {t('04 / Technical Deep Dive')}
         </Reveal>
-        <Reveal as="h2" className="lfs-h1">
+        <Reveal as="h2" className="h2">
           {t('Flawless geometry. No plastic look.')}
         </Reveal>
         {[
@@ -215,7 +230,7 @@ export function LedFaceShopCaseContent() {
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
           {t('05 / User Experience')}
         </Reveal>
-        <Reveal as="h2" className="lfs-h1">
+        <Reveal as="h2" className="h2">
           {t('Open → Grab the brush → Create.')}
         </Reveal>
         <div className="lfs-lineup">
@@ -234,7 +249,7 @@ export function LedFaceShopCaseContent() {
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
           {t('06 / AR Integration')}
         </Reveal>
-        <Reveal as="h2" className="lfs-h1">
+        <Reveal as="h2" className="h2">
           {t('UV-mapped directly to Lens Studio')}
         </Reveal>
         <Reveal as="p" className="lfs-body" delay={0.08}>

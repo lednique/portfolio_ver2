@@ -1819,6 +1819,15 @@ const ROWS = {
     fr: 'Face charts 3D. Conçu pour Procreate.',
     ar: 'رسومات وجه ثلاثية الأبعاد. مصممة لبرو كرييت.',
   },
+  'Сделать свой кастомный face chart': {
+    en: 'Order your custom face chart',
+    ru: 'Сделать свой кастомный face chart',
+    zh: '定制你的专属 face chart',
+    ja: 'カスタムフェイスチャートを注文する',
+    pt: 'Encomendar seu face chart personalizado',
+    fr: 'Commander votre face chart personnalisé',
+    ar: 'اطلب رسمني الوجه المخصص',
+  },
   'Boosty — discounted': {
     en: 'Boosty — discounted',
     ru: 'Boosty — со скидкой',

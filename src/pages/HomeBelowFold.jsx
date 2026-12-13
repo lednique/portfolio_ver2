@@ -131,6 +131,12 @@ function TodaySection() {
   );
   const [openIdx, setOpenIdx] = useState(0);
   const [articleCard, setArticleCard] = useState(null);
+
+  // Прямая ссылка #/led-faceshop открывает кейс-попап поверх главной
+  // (отдельной страницы у кейса нет).
+  useEffect(() => {
+    if (window.location.hash === '#/led-faceshop') setLedFsOpen(true);
+  }, []);
   const [ledFsOpen, setLedFsOpen] = useState(false);
 
   const gridRef = useRef(null);
@@ -266,6 +272,14 @@ function TodaySection() {
             if (isMobile && !isOpen) {
               manualOverrideRef.current = true;
               setOpenIdx(i);
+            } else if ((card.title || '').toUpperCase().includes('BKA VERTICAL')) {
+              // «БКА Вертикаль» дублирует «Крайнюю работу» (обложка/лого/надпись из панели).
+              const lc = cms.design?.latestCase || {};
+              const article = (card.article?.blocks?.length ? card.article : null) ||
+                (lc.article?.blocks?.length ? lc.article : null) || {
+                  blocks: [{ type: 'images', items: [{ id: 'bka-cover', src: lc.cover || card.image || '' }] }],
+                };
+              setArticleCard({ ...card, href: '', article, title: lc.caption || cardTitle });
             } else if (card.article?.blocks?.length && !(card.href || '').trim()) {
               // У карточки статья вместо ссылки — открываем блочную статью.
               setArticleCard(card);

@@ -191,7 +191,18 @@ export function LedFaceShopGallery() {
             : undefined
         }
       >
-        {state.menu.map((slot, i) => {
+        {(() => {
+          // Десктоп: строка пересчитывается из ширин слотов (центр в 1200,
+          // паддинг 40, gap 56) — увеличение отдельных лого не ломает ряд.
+          const GAP = 56;
+          const rowW = state.menu.reduce((a, m) => a + m.w, 0) + GAP * (state.menu.length - 1) + 80;
+          let xCursor = (1200 - rowW) / 2 + 40;
+          const layout = state.menu.map((m) => {
+            const left = xCursor;
+            xCursor += m.w + GAP;
+            return left;
+          });
+          return state.menu.map((slot, i) => {
           const char = LFS_CHARS[i];
           const isActive = i === active;
           // Десктоп: полоса фиксированной высоты (153.6), слот ВНУТРИ полосы —
@@ -207,7 +218,7 @@ export function LedFaceShopGallery() {
                 width: Math.round(((isActive ? 40 : 28) * slot.w) / slot.h),
                 height: isActive ? 40 : 28,
               }
-            : { left: slot.x, top, width: slot.w, height: slot.h };
+            : { left: layout[i], top, width: slot.w, height: slot.h };
           return (
             <button
               type="button"
@@ -234,7 +245,8 @@ export function LedFaceShopGallery() {
               />
             </button>
           );
-        })}
+          });
+        })()}
       </div>
     </div>
   );

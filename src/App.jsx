@@ -17,7 +17,6 @@ const AdminPage = React.lazy(() => loadRoute('/admin').then((m) => ({ default: m
 const AiPage = React.lazy(() => loadRoute('/ai').then((m) => ({ default: m.AiPage })));
 const ArPage = React.lazy(() => loadRoute('/ar').then((m) => ({ default: m.ArPage })));
 const DesignPage = React.lazy(() => loadRoute('/design').then((m) => ({ default: m.DesignPage })));
-const LedFaceShopCasePage = React.lazy(() => loadRoute('/led-faceshop').then((m) => ({ default: m.LedFaceShopCasePage })));
 
 const SITE_TITLE = 'lednique – portfolio';
 
@@ -162,8 +161,6 @@ function AppShell() {
     switch (path) {
       case '/design':
         return <DesignPage />;
-      case '/led-faceshop':
-        return <LedFaceShopCasePage />;
       case '/ai':
         return <AiPage />;
       case '/ar':

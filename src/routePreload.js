@@ -7,7 +7,6 @@ const loaders = {
   '/ai': () => import('./pages/AiPage'),
   '/ar': () => import('./pages/ArPage'),
   '/admin': () => import('./pages/AdminPage'),
-  '/led-faceshop': () => import('./pages/LedFaceShopCasePage'),
 };
 
 /** Промис на маршрут — App.jsx использует его же, чтобы не дублировать import(). */

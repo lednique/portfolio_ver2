@@ -115,7 +115,9 @@ export function DesignPage() {
       else window.open(href, '_blank', 'noopener');
       return;
     }
-    if (latestCase.article?.blocks?.length) setArticleOpen(true);
+    // Ссылки нет — открываем статью; если блоки не заполнены в панели,
+    // показываем обложку крайней работы во всю ширину статьи.
+    setArticleOpen(true);
   };
 
   // «Айдентика» тоже может жить в альбоме Google Photos (ссылка из панели).
@@ -430,7 +432,17 @@ export function DesignPage() {
             card={{
               title: latestCase.caption || 'Крайняя работа',
               tag: 'Кейс 01',
-              article: latestCase.article,
+              article:
+                latestCase.article?.blocks?.length
+                  ? latestCase.article
+                  : {
+                      blocks: [
+                        {
+                          type: 'images',
+                          items: [{ id: 'latest-cover', src: resolveUrl(latestCase.cover || '') }],
+                        },
+                      ],
+                    },
             }}
             onClose={() => setArticleOpen(false)}
           />
