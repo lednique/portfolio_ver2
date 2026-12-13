@@ -123,7 +123,7 @@ export function LedFaceShopGallery() {
           src={LFS_ASSETS.avatars[activeChar]}
           alt={state.title}
           style={{
-            left: 1180,
+            right: 20,
             top: 20,
             width: 200,
             height: 200,
