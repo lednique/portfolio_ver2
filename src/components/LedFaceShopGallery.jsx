@@ -10,6 +10,20 @@ import luizaCurves from '../../assets/uploads/led-faceshop/logos/svg/luiza.svg?r
 
 const CURVES = { daze: dazeCurves, august: augustCurves, skada: skadaCurves, peo: peoCurves, luiza: luizaCurves };
 
+/** Мобильный режим галереи (≤1000px): компактное «облако» логотипов. */
+function useIsMobileGallery() {
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1000px)').matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1000px)');
+    const onChange = (e) => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isMobile;
+}
+
 /**
  * LED FaceShop — интерактивная галерея кейса.
  *
@@ -26,6 +40,7 @@ export function LedFaceShopGallery() {
   const scrollRef = useRef(null);
   const elRef = useRef(null);
   const dragRef = useRef({ down: false, startX: 0, startScroll: 0, moved: false });
+  const isMobile = useIsMobileGallery();
 
   const state = LFS_STATES[active];
 
@@ -136,16 +151,21 @@ export function LedFaceShopGallery() {
         {state.menu.map((slot, i) => {
           const char = LFS_CHARS[i];
           const isActive = i === active;
-          // Полоса фиксированной высоты (153.6): слот ВНУТРИ полосы — паддинг 40 +
-          // вертикальное центрирование в строке (ROW_H = max высот лого в макете).
+          // Десктоп: полоса фиксированной высоты (153.6), слот ВНУТРИ полосы —
+          // паддинг 40 + центрирование в строке (ROW_H = max высот лого в макете).
           // peo: вектор смещён внутри слота макета на 33.2% высоты.
+          // Мобилка: «облако слов» — компактный поток без координат, размер ×0.55.
+          const MOBILE_SCALE = 0.55;
           const top = 40 + (73.595 - slot.h) / 2 + (char === 'peo' ? slot.h * 0.332 : 0);
+          const slotStyle = isMobile
+            ? { width: Math.round(slot.w * MOBILE_SCALE), height: Math.round(slot.h * MOBILE_SCALE) }
+            : { left: slot.x, top, width: slot.w, height: slot.h };
           return (
             <button
               type="button"
               key={char}
               className={`lfs-gallery__logo${isActive ? ' is-active' : ''}`}
-              style={{ left: slot.x, top, width: slot.w, height: slot.h }}
+              style={slotStyle}
               onClick={() => switchTo(i)}
               aria-label={char}
               aria-pressed={isActive}

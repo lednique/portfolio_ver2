@@ -2744,27 +2744,24 @@
     pointer-events: auto;
   }
 
-  /* Меню логотипов: горизонтальный скролл и выбор пальцем */
+  /* Меню логотипов: компактное «облако слов» — логотипы ×0.55 из JSX,
+     перетекают в несколько строк, по центру, все кликабельны */
   .lfs-gallery__menu {
     width: 100%;
     height: auto;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: hidden;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
-    gap: 48px;
-    padding: 28px 20px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .lfs-gallery__menu::-webkit-scrollbar {
-    display: none;
+    gap: 20px 30px;
+    padding: 26px 20px 30px;
   }
 
   .lfs-gallery__logo {
-    position: static;
-    flex: 0 0 auto;
+    position: relative;
+    left: auto;
+    top: auto;
   }
 }
 
