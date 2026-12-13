@@ -2549,7 +2549,8 @@
   left: 0;
   bottom: 0;
   width: 1400px;
-  height: 153px;
+  /* ФИКСИРОВАННАЯ высота (максимум из макета): верх полосы не «гуляет» при смене персонажа */
+  height: 153.6px;
   /* Градиент полосы из макета (fill_08136823): 0deg — чёрный снизу → прозрачный сверху */
   background: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
   z-index: 4;
@@ -2619,10 +2620,62 @@
   margin-block: 0 48px;
 }
 
+.lfs-video-wrap--pad {
+  margin-block: 28px 56px;
+}
+
 .lfs-video {
   display: block;
   width: min(1400px, 100%);
   height: auto;
+}
+
+.lfs-video--pad {
+  width: min(1000px, 100%);
+  border-radius: 16px;
+}
+
+/* ── Ссылки на магазины в конце кейса ── */
+.lfs-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.lfs-links__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--ink);
+  font-family: var(--font-nav);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.2s var(--ease), background 0.2s ease, border-color 0.2s ease;
+}
+
+.lfs-links__btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.lfs-links__btn--lime {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #0c1208;
+}
+
+.lfs-links__btn--lime:hover {
+  filter: brightness(1.1);
 }
 
 /* ── Текст кейса — типографская система сайта ── */
@@ -2647,8 +2700,10 @@
   font-weight: 500;
   font-size: clamp(36px, 5vw, 64px);
   line-height: 0.98;
+  letter-spacing: -6px;
   text-transform: uppercase;
-  margin: 0 0 18px;
+  text-align: center;
+  margin: 0 auto 18px;
 }
 
 .lfs-question {
@@ -2656,7 +2711,8 @@
   font-weight: 500;
   font-size: clamp(18px, 2vw, 24px);
   color: var(--muted);
-  margin: 0 0 26px;
+  text-align: center;
+  margin: 0 auto 26px;
 }
 
 .lfs-h3 {
@@ -2664,6 +2720,7 @@
   font-weight: 500;
   font-size: clamp(22px, 2.4vw, 30px);
   text-transform: uppercase;
+  text-align: center;
   margin: 34px 0 12px;
 }
 
@@ -2671,7 +2728,8 @@
   font-family: var(--font-body);
   font-size: clamp(17px, 1.6vw, 21px);
   line-height: 1.55;
-  margin: 0 0 14px;
+  text-align: center;
+  margin: 0 auto 14px;
 }
 
 .lfs-lead--strong {
@@ -2684,11 +2742,20 @@
   font-size: 16px;
   line-height: 1.65;
   color: rgba(255, 255, 255, 0.82);
-  margin: 0 0 16px;
+  text-align: center;
+  margin: 0 auto 16px;
 }
 
 [data-theme='light'] .lfs-body {
   color: rgba(10, 10, 10, 0.78);
+}
+
+/* Плашки/подсказки/цитаты — исключения из центровки */
+.lfs-body--accent,
+.lfs-lineup__item .lfs-body,
+.lfs-steps,
+.lfs-credits {
+  text-align: left;
 }
 
 .lfs-body--accent {

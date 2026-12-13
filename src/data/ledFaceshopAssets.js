@@ -8,7 +8,8 @@
 // Адреса ассетов, выгруженных из Figma (оригиналы + SVG-кривые логотипов).
 export const LFS_ASSETS = {
   cover: './assets/uploads/led-faceshop/led_faceshop_represent.jpg', // represent 1400×1458
-  video: './assets/uploads/led_faceshop_cover.mp4', // анимация-обложка после галереи
+  video: './assets/uploads/led_faceshop_represent_new.mp4', // represent-анимация (новая версия)
+  ipadVideo: './assets/uploads/led_faceshop_ipad.mp4', // iPad-видео по центру страницы
   avatars: {
     daze: './assets/uploads/led-faceshop/av_daze.png',
     august: './assets/uploads/led-faceshop/av_august.png',

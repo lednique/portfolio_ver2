@@ -5,10 +5,9 @@ import { LedFaceShopGallery } from './LedFaceShopGallery';
 import { LFS_ASSETS } from '../data/ledFaceshopAssets';
 
 /**
- * Represent-видео кейса: при открытии проигрывает первые ~2 секунды и встаёт
- * на паузу. Когда пользователь доскроллил до видео — доигрывает до конца
- * и замирает на последнем кадре. Если видео полностью вышло из кадра,
- * при возврате проигрывается сначала.
+ * Represent-видео кейса: проигрывается сразу при открытии кейса и замирает
+ * на последнем кадре. Если пользователь отскроллил его полностью из вида
+ * и вернулся — проигрывается снова.
  */
 function LfsRepresentVideo() {
   const ref = useRef(null);
@@ -17,18 +16,6 @@ function LfsRepresentVideo() {
   useEffect(() => {
     const v = ref.current;
     if (!v) return undefined;
-    let previewActive = true;
-
-    v.play().catch(() => {});
-
-    // Превью: >=2 секунд проиграть, затем пауза (если пользователь ещё не скроллит видео)
-    const onTimeUpdate = () => {
-      if (previewActive && v.currentTime >= 2) {
-        previewActive = false;
-        if (!exitedRef.current && !v.ended) v.pause();
-      }
-    };
-    v.addEventListener('timeupdate', onTimeUpdate);
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -37,11 +24,10 @@ function LfsRepresentVideo() {
           exitedRef.current = true;
           if (!v.ended) v.pause();
         } else if (exitedRef.current) {
+          // возврат после полного выхода — проиграть заново с нуля
           exitedRef.current = false;
-          if (!v.ended) {
-            v.currentTime = 0;
-            v.play().catch(() => {});
-          }
+          v.currentTime = 0;
+          v.play().catch(() => {});
         } else {
           v.play().catch(() => {});
         }
@@ -49,10 +35,7 @@ function LfsRepresentVideo() {
       { threshold: [0, 0.02, 0.5] }
     );
     io.observe(v);
-    return () => {
-      v.removeEventListener('timeupdate', onTimeUpdate);
-      io.disconnect();
-    };
+    return () => io.disconnect();
   }, []);
 
   return (
@@ -65,6 +48,46 @@ function LfsRepresentVideo() {
       playsInline
       preload="auto"
       aria-label="LED FaceShop — анимация"
+    />
+  );
+}
+
+/**
+ * Видео по центру страницы (iPad): играет, когда находится в центральной
+ * полосе вьюпорта; ушло из полосы — пауза и сброс, вернулось — сначала.
+ */
+function LfsCenterVideo({ src, label }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries[0]?.isIntersecting;
+        if (hit) {
+          v.currentTime = 0;
+          v.play().catch(() => {});
+        } else {
+          v.pause();
+          v.currentTime = 0;
+        }
+      },
+      { root: null, rootMargin: '-38% 0px -38% 0px', threshold: 0 }
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <video
+      ref={ref}
+      className="lfs-video lfs-video--pad"
+      src={src}
+      muted
+      playsInline
+      preload="auto"
+      aria-label={label}
     />
   );
 }
@@ -107,6 +130,11 @@ export function LedFaceShopCaseContent() {
         </Reveal>
         <Reveal as="p" className="lfs-lead lfs-lead--strong" delay={0.26}>
           {t('No artifacts. No plastic look. Just a canvas that feels alive.')}
+        </Reveal>
+
+        {/* iPad-видео: играет, когда в центре страницы; скролл назад — повтор */}
+        <Reveal as="div" className="lfs-video-wrap lfs-video-wrap--pad" delay={0.1}>
+          <LfsCenterVideo src={LFS_ASSETS.ipadVideo} label="LED FaceShop — iPad" />
         </Reveal>
 
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
@@ -230,6 +258,24 @@ export function LedFaceShopCaseContent() {
             <br />
             {t('Pipeline ecosystem: Blender 3D × Procreate × Pixelmator Pro × Lens Studio')}
           </p>
+          <div className="lfs-links">
+            <a
+              className="lfs-links__btn lfs-links__btn--lime"
+              href="https://boosty.to/lednique/showcase"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Boosty — со скидкой
+            </a>
+            <a
+              className="lfs-links__btn"
+              href="https://www.shop.lednique.ru/l/faceshop?layout=profile"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Gumroad
+            </a>
+          </div>
         </Reveal>
       </article>
     </>
