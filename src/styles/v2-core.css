@@ -1624,6 +1624,14 @@ html:not(.is-loaded) .feature--ai {
 .discuss__button--lime:hover,.discuss__button--lime:focus-visible {
   background:var(--lime-form)
 }
+/* Ярко-зелёные кнопки не меняют цвет на светлой теме (и текст внутри тоже) */
+:root[data-theme=light] .discuss__button--lime {
+  background:#c8ff00;
+  color:#0a0a0a
+}
+:root[data-theme=light] .discuss__button--lime:hover,:root[data-theme=light] .discuss__button--lime:focus-visible {
+  background:#d4ff2a
+}
 [data-a11y=true] .discuss__button--lime {
   background:#fff;
   color:#000;
