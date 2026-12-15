@@ -325,10 +325,16 @@
 [data-theme=light] .menu__item.is-active,[data-theme=light] .menu__panel .menu__item.is-active {
   color:#fff
 }
-[data-theme=light] .menu__logo img,[data-theme=light] .menu__logo .menu__icon>svg,[data-theme=light] .menu__settings img,[data-theme=light] .menu__settings .menu__icon>svg,[data-theme=light] .menu__toggle img,[data-theme=light] .menu__toggle .menu__icon>svg,[data-theme=light] .menu__control--theme img,[data-theme=light] .menu__control--theme .menu__icon>svg,[data-theme=light] .menu__control--a11y img,[data-theme=light] .menu__control--a11y .menu__icon>svg {
+[data-theme=light] .menu__logo,[data-theme=light] .menu__settings,[data-theme=light] .menu__toggle,[data-theme=light] .menu__control,[data-theme=light] .menu__resume {
+  color:#0a0a0a
+}
+[data-theme=light] .menu__logo.is-active,[data-theme=light] .menu__settings.is-active,[data-theme=light] .menu__toggle.is-active,[data-theme=light] .menu__control.is-active,[data-theme=light] .menu__settings--unfold.is-active,[data-theme=light] .menu__resume.is-active {
+  color:#fff
+}
+[data-theme=light] .menu__logo img,[data-theme=light] .menu__settings img,[data-theme=light] .menu__toggle img,[data-theme=light] .menu__control--theme img,[data-theme=light] .menu__control--a11y img {
   filter:invert(1)
 }
-[data-theme=light] .menu__settings.is-active img,[data-theme=light] .menu__settings.is-active .menu__icon>svg,[data-theme=light] .menu__toggle.is-active img,[data-theme=light] .menu__toggle.is-active .menu__icon>svg,[data-theme=light] .menu__control--theme.is-active img,[data-theme=light] .menu__control--theme.is-active .menu__icon>svg,[data-theme=light] .menu__control--a11y.is-active img,[data-theme=light] .menu__control--a11y.is-active .menu__icon>svg,[data-theme=light] .menu__logo--active img,[data-theme=light] .menu__logo--active .menu__icon>svg {
+[data-theme=light] .menu__settings.is-active img,[data-theme=light] .menu__toggle.is-active img,[data-theme=light] .menu__control--theme.is-active img,[data-theme=light] .menu__control--a11y.is-active img,[data-theme=light] .menu__logo--active img {
   filter:none
 }
 .hero,.feature--ai {
@@ -2230,8 +2236,8 @@ html:not(.is-loaded) .feature--ai {
     position:static;
     transform:none;
     align-self:center;
-    width:166px;
-    max-width:166px;
+    width:auto;
+    max-width:100%;
     margin-top:20px;
     padding:10px;
     border-radius:36px;
@@ -2746,4 +2752,54 @@ body.is-admin .footer {
   background:linear-gradient(100deg,rgba(255,255,255,.06),rgba(255,255,255,.12),rgba(255,255,255,.06));
   background-size:200% 100%;
   animation:v2-flow-sketch-shimmer 1.6s linear infinite;
+}
+
+/* Переносы текста — сбалансированные по всему сайту */
+h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption {
+  text-wrap: balance;
+}
+
+/* ——— прелоадер сайта (как на led-site) ——— */
+.site-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  transition: opacity 0.5s ease;
+}
+
+.site-loader--fade {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.site-loader-mark {
+  position: relative;
+  width: min(320px, 72vw);
+  aspect-ratio: 140 / 52;
+  overflow: hidden;
+}
+
+.site-loader-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.site-loader-sheen {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: multiply;
+  background: linear-gradient(90deg, #000 0%, #fff 25%, #000 55%, #fff 80%, #000 100%);
+  background-size: 220% 100%;
+  animation: loader-sheen 1.8s linear infinite;
+}
+
+@keyframes loader-sheen {
+  0% { background-position: 0% 0; }
+  100% { background-position: -220% 0; }
 }

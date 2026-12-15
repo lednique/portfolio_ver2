@@ -7,6 +7,7 @@ import { loadRoute } from './routePreload';
 import { Footer } from './components/Footer';
 import { warmUpGame } from './gameWarmup';
 import { Menu } from './components/Menu';
+import SiteLoader from './components/SiteLoader';
 import { ResumeModal } from './components/ResumeModal';
 import { HomePage } from './pages/HomePage';
 
@@ -176,6 +177,7 @@ function AppShell() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <SiteLoader />
       <Menu onOpenResume={handleOpenResume} />
       <div className="site">
         <main>

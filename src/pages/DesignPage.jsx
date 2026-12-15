@@ -13,6 +13,7 @@ import { RequestBuilder } from '../components/RequestBuilder';
 import { Reveal } from '../components/Reveal';
 import { useGooglePhotosAlbum } from '../hooks/useGooglePhotosAlbum';
 import { ArticleModal, KinescopeCover, kinescopeEmbedUrl } from '../components/ArticleModal';
+import BkaCaseModal from '../components/BkaCaseModal';
 import { useRouter } from '../router';
 
 const DESIGN_CHIPS = [
@@ -69,6 +70,7 @@ export function DesignPage() {
   const { navigate } = useRouter();
   const [lightboxItem, setLightboxItem] = useState(null);
   const [articleOpen, setArticleOpen] = useState(false);
+  const [bkaOpen, setBkaOpen] = useState(false);
   const bigcaseRef = useRef(null);
   const heroRef = useSubHeroMotion();
 
@@ -115,9 +117,8 @@ export function DesignPage() {
       else window.open(href, '_blank', 'noopener');
       return;
     }
-    // Ссылки нет — открываем статью; если блоки не заполнены в панели,
-    // показываем обложку крайней работы во всю ширину статьи.
-    setArticleOpen(true);
+    // Ссылки нет — открываем кейс «БКА Вертикаль» в боксе (как Layla/FaceShop).
+    setBkaOpen(true);
   };
 
   // «Айдентика» тоже может жить в альбоме Google Photos (ссылка из панели).
@@ -448,6 +449,7 @@ export function DesignPage() {
           />
         )}
       </AnimatePresence>
+      {bkaOpen && <BkaCaseModal onClose={() => setBkaOpen(false)} />}
     </div>
   );
 }

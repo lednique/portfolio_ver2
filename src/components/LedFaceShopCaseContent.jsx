@@ -65,16 +65,19 @@ function LfsCenterVideo({ src, label }) {
     if (!v) return undefined;
     const io = new IntersectionObserver(
       (entries) => {
-        const hit = entries[0]?.isIntersecting;
-        if (hit) {
-          v.currentTime = 0;
-          v.play().catch(() => {});
+        const r = entries[0]?.boundingClientRect ?? {};
+        const vh = window.innerHeight || 1;
+        // Играем, пока виден хоть один пиксель; сброс — только когда видео
+        // полностью покинуло контейнер/экран.
+        const visible = r.top !== undefined && r.top < vh && r.bottom > 0;
+        if (visible) {
+          if (v.paused) v.play().catch(() => {});
         } else {
           v.pause();
           v.currentTime = 0;
         }
       },
-      { root: null, rootMargin: '-38% 0px -38% 0px', threshold: 0 }
+      { root: null, rootMargin: '0px 0px 0px 0px', threshold: [0, 0.02] }
     );
     io.observe(v);
     return () => io.disconnect();
@@ -124,7 +127,7 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
         <LfsRepresentVideo />
         <div className="lfs-video-title">
           <h2 className="h2">{tt('LED FaceShop for Procreate')}</h2>
-          <p className="lfs-video-sub">{tt('3D face charts. Made for Procreate.')}</p>
+          <p className="lfs-video-sub">{tt('3D Face Chart Collection')}</p>
         </div>
       </section>
 

@@ -11,6 +11,7 @@ import { RequestBuilder } from '../components/RequestBuilder';
 import { ArticleModal, KinescopeCover, kinescopeEmbedUrl } from '../components/ArticleModal';
 import { LedFaceShopCaseModal } from '../components/LedFaceShopCaseModal';
 import LaylaCaseModal from '../components/LaylaCaseModal';
+import BkaCaseModal from '../components/BkaCaseModal';
 import { EASE_OUT, Reveal } from '../components/Reveal';
 
 const BRANDING_LOTTIE = 'https://3yqg9tnvf7.ucarecd.net/e32a7a48-72ae-49e3-8885-d7ed5b262777/-/inline/yes/';
@@ -138,9 +139,11 @@ function TodaySection() {
   useEffect(() => {
     if (window.location.hash === '#/led-faceshop') setLedFsOpen(true);
     if (window.location.hash === '#/layla') setLaylaOpen(true);
+    if (window.location.hash === '#/bka-vertical') setBkaOpen(true);
   }, []);
   const [ledFsOpen, setLedFsOpen] = useState(false);
   const [laylaOpen, setLaylaOpen] = useState(false);
+  const [bkaOpen, setBkaOpen] = useState(false);
 
   const gridRef = useRef(null);
   const cardRefs = useRef([]);
@@ -276,13 +279,8 @@ function TodaySection() {
               manualOverrideRef.current = true;
               setOpenIdx(i);
             } else if ((card.title || '').toUpperCase().includes('BKA VERTICAL')) {
-              // «БКА Вертикаль» дублирует «Крайнюю работу» (обложка/лого/надпись из панели).
-              const lc = cms.design?.latestCase || {};
-              const article = (card.article?.blocks?.length ? card.article : null) ||
-                (lc.article?.blocks?.length ? lc.article : null) || {
-                  blocks: [{ type: 'images', items: [{ id: 'bka-cover', src: lc.cover || card.image || '' }] }],
-                };
-              setArticleCard({ ...card, href: '', article, title: lc.caption || cardTitle });
+              // «БКА Вертикаль» — кейс в боксе, как Layla и LED FaceShop.
+              setBkaOpen(true);
             } else if (card.article?.blocks?.length && !(card.href || '').trim()) {
               // У карточки статья вместо ссылки — открываем блочную статью.
               setArticleCard(card);
@@ -361,6 +359,7 @@ function TodaySection() {
         )}
         {ledFsOpen && <LedFaceShopCaseModal onClose={() => setLedFsOpen(false)} />}
         {laylaOpen && <LaylaCaseModal onClose={() => setLaylaOpen(false)} />}
+        {bkaOpen && <BkaCaseModal onClose={() => setBkaOpen(false)} />}
       </AnimatePresence>
     </section>
   );

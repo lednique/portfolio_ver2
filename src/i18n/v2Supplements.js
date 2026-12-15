@@ -2035,6 +2035,16 @@ const ROWS = {
     fr: 'Si vous souhaitez créer un effet pour TikTok, contactez-moi : nous discuterons de votre projet et trouverons la solution adaptée.',
     ar: 'إذا أردت إنشاء تأثير لِـ TikTok، تواصل معي: سنناقش مهمتك ونجد الحل المناسب.',
   },
+  '3D Face Chart Collection': {
+    en: '3D Face Chart Collection', ru: '3D Face Chart Collection',
+    zh: '3D 面部图谱合集', ja: '3Dフェイスチャートコレクション',
+    pt: 'Coleção 3D Face Chart', fr: 'Collection 3D Face Chart', ar: 'مجموعة رسوم الوجه ثلاثية الأبعاد',
+  },
+  'Chibi-эффект Layla — видео': {
+    en: 'Layla chibi effect — video', ru: 'Chibi-эффект Layla — видео',
+    zh: '莱拉 Q 版特效 — 视频', ja: 'レイラのちびエフェクト — 動画',
+    pt: 'Efeito chibi da Layla — vídeo', fr: 'Effet chibi de Layla — vidéo', ar: 'تأثير تشيبي لِـ ليلا — فيديو',
+  },
   'Свяжитесь со мной': {
     en: 'Contact me', ru: 'Свяжитесь со мной',
     zh: '联系我', ja: 'お問い合わせ',

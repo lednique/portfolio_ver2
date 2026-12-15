@@ -198,6 +198,17 @@ export default function LaylaCaseContent({ onCloseProp } = {}) {
         {tt('Я выполнил риггинг модели, текстурирование волос и настройку материалов. Также я создал систему динамической мимики с помощью технологии Blendshape: персонаж повторяет движения лица пользователя, может подмигивать, щуриться, грустить и посылать воздушный поцелуй.')}
       </Reveal>
 
+      {/* Видео chibi-эффекта (Kinescope) */}
+      <Reveal as="div" className="lfs-embed" delay={0.1}>
+        <iframe
+          src={`${kinescopeEmbedUrl('https://kinescope.io/mr9Fg9BV25tqh3Futn5oZY')}?background=1&autoplay=0&muted=0&loop=0&controls=1&playsinline=1&preload=metadata`}
+          allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+          allowFullScreen
+          frameBorder="0"
+          title={tt('Chibi-эффект Layla — видео')}
+        />
+      </Reveal>
+
       <Reveal as="p" className="lfs-eyebrow">
         {tt('03 / Срок разработки')}
       </Reveal>

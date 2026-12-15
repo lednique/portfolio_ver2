@@ -1385,6 +1385,7 @@
   display: block;
   width: 100%;
   height: auto;
+  object-fit: cover;
 }
 
 .v2-pinned__stage-badge {
@@ -2741,6 +2742,12 @@
   color: #4b6400;
 }
 
+:root[data-theme='light'] .lfs-links__btn--lime {
+  background: #4b6400;
+  border-color: #4b6400;
+  color: #fff;
+}
+
 /* Заголовки кейса — сайтовой системой (.h2 из v2-core): клэмп, -4.32px,
    на мобилке letter-spacing: 0. Здесь — центрирование и отступы. */
 .lfs-article .h2 {
@@ -3208,4 +3215,31 @@
   .lfs-steps {
     font-size: 14px;
   }
+}
+
+/* AR: таглайн хиро и описание игры — начертание основного текста сайта */
+.sub-hero__tagline,
+.ar-game-hero__desc {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1000px) {
+  .sub-hero__tagline,
+  .ar-game-hero__desc {
+    font-size: 14px;
+  }
+}
+
+/* Кейс «БКА Вертикаль» — презентация на всю ширину бокса */
+.bka-case {
+  padding-bottom: 0;
+}
+
+.bka-case__img {
+  display: block;
+  width: 100%;
+  height: auto;
 }

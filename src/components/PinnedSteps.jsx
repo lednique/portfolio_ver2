@@ -9,6 +9,33 @@ export function PinnedSteps({ title, subtitle, steps = [], onImageClick }) {
   const { t } = useI18n();
   const [active, setActive] = useState(0);
   const stepRefs = useRef([]);
+  const listRef = useRef(null);
+  const stageImgRef = useRef(null);
+
+  // Картинка справа — ровно высоты колонки шагов слева (без выпирания блока).
+  // Синхронизируется в момент монтирования картинки (сцена пересоздаётся
+  // при смене шага) и при изменении размеров списка.
+  const syncStageImg = (img) => {
+    const list = listRef.current;
+    if (!list || !img) return;
+    if (window.innerWidth <= 900) {
+      img.style.height = '';
+      return;
+    }
+    img.style.height = `${Math.round(list.getBoundingClientRect().height)}px`;
+  };
+
+  useEffect(() => {
+    const sync = () => syncStageImg(stageImgRef.current);
+    sync();
+    window.addEventListener('resize', sync);
+    const ro = new ResizeObserver(sync);
+    if (listRef.current) ro.observe(listRef.current);
+    return () => {
+      window.removeEventListener('resize', sync);
+      ro.disconnect();
+    };
+  }, [steps.length]);
 
   // Sync active step with scroll position on desktop.
   // Один rAF-троттлинг на скролл: раньше getBoundingClientRect для всех шагов
@@ -65,7 +92,7 @@ export function PinnedSteps({ title, subtitle, steps = [], onImageClick }) {
       </div>
 
       <div className="v2-pinned__grid">
-        <div className="v2-pinned__list">
+        <div className="v2-pinned__list" ref={listRef}>
           {steps.map((step, i) => {
             const isActive = i === active;
             const stTitle = t(step.title);
@@ -132,7 +159,16 @@ export function PinnedSteps({ title, subtitle, steps = [], onImageClick }) {
                   }
                   aria-label={`${t('Открыть')}: ${t(current.title)}`}
                 >
-                  <img src={current.img} alt={t(current.title)} loading="lazy" decoding="async" />
+                  <img
+                    ref={(el) => {
+                      stageImgRef.current = el;
+                      syncStageImg(el);
+                    }}
+                    src={current.img}
+                    alt={t(current.title)}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <span className="v2-pinned__stage-badge">
                     {current.number} · {t(current.title)}
                   </span>

@@ -138,9 +138,8 @@ function HeroSection() {
 
         <motion.div
           className="hero__photo"
-          initial={still || !isMobile ? false : { opacity: 0, y: 24 }}
-          animate={still || !isMobile || scrolledPast ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-          transition={{ duration: still ? 0 : 0.65, ease: EASE_OUT }}
+          initial={false}
+          animate={{ opacity: 1, y: 0 }}
         >
           <picture>
             <img
