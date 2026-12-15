@@ -2635,9 +2635,23 @@
 }
 
 .lfs-video-wrap {
+  position: relative;
   display: flex;
   justify-content: center;
   margin-block: 0 48px;
+}
+
+/* Градиент 200px в цвет фона внизу обложки (тёмный/светлый по теме) */
+.lfs-video-wrap:not(.lfs-video-wrap--pad)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 200px;
+  background: linear-gradient(180deg, transparent 0%, var(--bg) 100%);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .lfs-video-wrap--pad {
@@ -2650,9 +2664,15 @@
   height: auto;
 }
 
+/* Represent-обложка всегда на всю ширину панели */
+.lfs-video-wrap:not(.lfs-video-wrap--pad) .lfs-video {
+  width: 100%;
+}
+
 .lfs-video--pad {
   width: min(1000px, 100%);
-  border-radius: 16px;
+  border-radius: 24px;
+  box-shadow: var(--pressed-shadow);
 }
 
 /* ── Ссылки на магазины в конце кейса ── */
@@ -2700,19 +2720,25 @@
 
 /* ── Текст кейса — типографская система сайта ── */
 .lfs-article {
-  width: min(1120px, calc(100% - 40px));
+  width: min(800px, calc(100% - 40px));
   margin-inline: auto;
   padding-bottom: 96px;
 }
 
 .lfs-eyebrow {
-  font-family: var(--font-ui);
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.22em;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--lime);
-  margin: 72px 0 14px;
+  text-align: center;
+  margin: 72px auto 14px;
+  max-width: 800px;
+}
+
+:root[data-theme='light'] .lfs-eyebrow {
+  color: #4b6400;
 }
 
 /* Заголовки кейса — сайтовой системой (.h2 из v2-core): клэмп, -4.32px,
@@ -2733,8 +2759,9 @@
   left: 0;
   right: 0;
   bottom: 80px;
+  z-index: 2;
   text-align: center;
-  text-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+  text-shadow: var(--shadow-text);
   pointer-events: none;
 }
 
@@ -2785,14 +2812,20 @@
   font-size: clamp(22px, 2.4vw, 30px);
   text-transform: uppercase;
   text-align: center;
-  margin: 34px 0 12px;
+  text-shadow: var(--shadow-text);
+  max-width: 800px;
+  margin: 34px auto 12px;
 }
 
 .lfs-lead {
   font-family: var(--font-body);
-  font-size: clamp(17px, 1.6vw, 21px);
-  line-height: 1.55;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.1;
+  text-shadow: var(--shadow-text);
   text-align: center;
+  text-wrap: balance;
+  max-width: 800px;
   margin: 0 auto 14px;
 }
 
@@ -2802,11 +2835,14 @@
 }
 
 .lfs-body {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
+  font-weight: 500;
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.1;
+  text-wrap: balance;
   color: rgba(255, 255, 255, 0.82);
   text-align: center;
+  max-width: 800px;
   margin: 0 auto 16px;
 }
 
@@ -2868,9 +2904,11 @@
 /* Портрет персонажа — вписан внутрь карточки, над текстом */
 .lfs-lineup__portrait {
   display: block;
-  width: 100%;
+  width: calc(100% + 40px);
+  max-width: none;
   height: auto;
-  margin: 0 0 12px;
+  margin: -18px -20px 12px;
+  border-radius: 17px 17px 0 0;
 }
 
 /* CTA после акцент-плашки кейса */
@@ -2878,6 +2916,154 @@
   display: flex;
   justify-content: center;
   margin: 10px 0 8px;
+}
+
+/* ===== LAYLA: Prismatic Rhythm ===== */
+
+/* Слайд эмоций лица — на всю ширину бокса */
+.lfs-faces {
+  margin: 4px auto 18px;
+}
+
+.lfs-faces img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+/* Два TikTok-эффекта кампании в ряд */
+.lfs-kpair {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 4px auto 22px;
+}
+
+@media (max-width: 1000px) {
+  .lfs-lead,
+  .lfs-body {
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .lfs-h3 {
+    letter-spacing: 0;
+  }
+
+}
+
+.lfs-kcell {
+  position: relative;
+  height: 500px;
+  aspect-ratio: 9 / 16;
+  flex: 0 0 auto;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: var(--pressed-shadow);
+}
+
+/* Второе видео сдвинуто вниз — ряд смотрится динамичнее (только десктоп) */
+.lfs-kcell--offset {
+  margin-top: 80px;
+}
+
+@media (max-width: 1000px) {
+  .lfs-kcell--offset {
+    margin-top: 0;
+  }
+}
+
+.lfs-kcell iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Плашка никнейма автора в левом нижнем углу видео */
+.lfs-knick {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
+  font-family: var(--font-nav);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 5px 10px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+/* Статистика: большие цифры через вертикальные черточки */
+.lfs-stats {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 6px auto 20px;
+}
+
+.lfs-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 26px;
+  border-left: 1px solid var(--card-border);
+}
+
+.lfs-stat:first-child {
+  border-left: 0;
+}
+
+.lfs-stat__n {
+  font-family: var(--font-nav);
+  font-weight: 500;
+  font-size: clamp(32px, 4.5vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--lime);
+  text-shadow: var(--shadow-text);
+  white-space: nowrap;
+}
+
+:root[data-theme='light'] .lfs-stat__n {
+  color: #4b6400;
+}
+
+.lfs-stat__label {
+  margin-top: 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* YouTube-вставка (анонс скина) */
+.lfs-embed {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: var(--pressed-shadow);
+  max-width: 800px;
+  margin: 4px auto 22px;
+}
+
+.lfs-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 .lfs-lineup__name {
@@ -2897,9 +3083,12 @@
 }
 
 .lfs-steps {
-  margin: 12px 0 18px;
-  padding-left: 26px;
+  margin: 12px auto 18px;
+  padding-left: 0;
   display: grid;
+  justify-items: center;
+  list-style-position: inside;
+  text-align: center;
   gap: 8px;
   font-family: var(--font-body);
   font-size: 16px;
@@ -2958,14 +3147,37 @@
   z-index: 3;
   width: 40px;
   height: 40px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
+  border: 0;
+  border-radius: 1000px;
+  background: var(--pressed-fill);
+  color: #ffffff;
   cursor: pointer;
-  color: var(--ink);
-  background: var(--card-frost);
+  isolation: isolate;
+  box-shadow: var(--pressed-shadow);
+  transition: transform 0.2s var(--ease-back);
+}
+
+.lfs-modal__close:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: plus-lighter;
+  box-shadow: var(--hdr-white-btn);
+}
+
+.lfs-modal__close:hover {
+  transform: scale(1.04);
+}
+
+.lfs-modal__close > svg {
+  position: relative;
+  z-index: 2;
 }
 
 .lfs-modal__scroll {
@@ -2986,5 +3198,14 @@
     max-height: none;
     border-radius: 0;
     border: 0;
+  }
+}
+
+/* Мобильная версия кейсов — текст мельче, как на сайте */
+@media (max-width: 1000px) {
+  .lfs-body,
+  .lfs-lead,
+  .lfs-steps {
+    font-size: 14px;
   }
 }

@@ -15,7 +15,7 @@ export const DEFAULT_CMS = {
         id: 'card-layla',
         tag: 'AR Effect development – 2026',
         title: 'layla – prismatic rhythm',
-        href: '#/ar',
+        href: '#/layla',
         image: 'https://3yqg9tnvf7.ucarecd.net/b1d625ff-5bd1-437c-b3ed-d86daa771e16/',
       },
       {

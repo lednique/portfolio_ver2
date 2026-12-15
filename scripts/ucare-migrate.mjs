@@ -133,8 +133,6 @@ function referencedPaths() {
     } catch {
       continue;
     }
-    // Файлы с ?raw-импортами (SVG-кривые инлайнятся в бандл) — CDN-ссылка сломает сборку
-    if (text.includes('?raw')) continue;
     for (const m of text.matchAll(MEDIA_REF)) {
       const key = `assets/${m[2]}`;
       if (!refs.has(key)) refs.set(key, []);
@@ -311,6 +309,8 @@ function rewriteReferences(manifest) {
     } catch {
       continue;
     }
+    // Файлы с ?raw-импортами (SVG-кривые инлайнятся в бандл) — CDN-ссылка сломает сборку
+    if (text.includes('?raw')) continue;
     let hits = 0;
     // Ссылка может стоять внутри абсолютного адреса
     // (https://site.ru/assets/x.jpg) — тогда префикс домена нужно убрать,

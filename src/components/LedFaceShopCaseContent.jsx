@@ -100,6 +100,21 @@ function LfsCenterVideo({ src, label }) {
  */
 export function LedFaceShopCaseContent({ onCloseProp } = {}) {
   const { t } = useI18n();
+  // Названия брендов переносятся на новую строку только целиком
+  const BRANDS = [
+    /lens\s+studio/gi,
+    /mobile\s+legends(?::\s*bang\s*bang)?/gi,
+    /led\s+faceshop/gi,
+  ];
+  const nb = (str) => {
+    let out = str;
+    for (const re of BRANDS) {
+      out = out.replace(re, (m) => m.replace(/\s+/g, '\u00A0'));
+    }
+    return out;
+  };
+  const tt = (key) => nb(t(key));
+
   const { navigate } = useRouter();
 
   return (
@@ -108,8 +123,8 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
       <section className="lfs-video-wrap">
         <LfsRepresentVideo />
         <div className="lfs-video-title">
-          <h2 className="h2">{t('LED FaceShop for Procreate')}</h2>
-          <p className="lfs-video-sub">{t('3D face charts. Made for Procreate.')}</p>
+          <h2 className="h2">{tt('LED FaceShop for Procreate')}</h2>
+          <p className="lfs-video-sub">{tt('3D face charts. Made for Procreate.')}</p>
         </div>
       </section>
 
@@ -121,21 +136,21 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
       {/* ── Текст кейса ── */}
       <article className="lfs-article">
         <Reveal as="p" className="lfs-eyebrow" immediate>
-          {t('01 / Hero')}
+          {tt('01 / Hero')}
         </Reveal>
         <Reveal as="h2" className="h2" stagger={0.05}>
-          {t('Flat is over.')}
+          {tt('Flat is over.')}
         </Reveal>
         <Reveal as="p" className="lfs-question" delay={0.1}>
-          {t('What if your canvas had cheekbones?')}
+          {tt('What if your canvas had cheekbones?')}
         </Reveal>
         <Reveal as="p" className="lfs-lead" delay={0.18}>
-          {t(
+          {tt(
             'The first 3D face chart collection for Procreate built for the way creators actually work. High-resolution skin textures. Anatomical lip and brow precision.'
           )}
         </Reveal>
         <Reveal as="p" className="lfs-lead lfs-lead--strong" delay={0.26}>
-          {t('No artifacts. No plastic look. Just a canvas that feels alive.')}
+          {tt('No artifacts. No plastic look. Just a canvas that feels alive.')}
         </Reveal>
 
         {/* iPad-видео: играет, когда в центре страницы; скролл назад — повтор */}
@@ -144,26 +159,26 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
         </Reveal>
 
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
-          {t('02 / Context & Challenge')}
+          {tt('02 / Context & Challenge')}
         </Reveal>
         <Reveal as="h3" className="lfs-h3">
-          {t('The Industry Bottleneck')}
+          {tt('The Industry Bottleneck')}
         </Reveal>
         <Reveal as="p" className="lfs-body" delay={0.08}>
-          {t(
+          {tt(
             'For decades, makeup artists have been trapped on flat sheets of paper and basic 2D digital templates. But faces are spatial, dynamic, and light-reactive. Traditional face charts fail to communicate how pigment bends over real bone structure, how lighting interacts with gloss, or how textures stretch across shifting facial anatomy.'
           )}
         </Reveal>
         <Reveal as="h3" className="lfs-h3">
-          {t('The Spatial Solution')}
+          {tt('The Spatial Solution')}
         </Reveal>
         <Reveal as="p" className="lfs-body" delay={0.08}>
-          {t(
+          {tt(
             'LED FaceShop bridges digital visualization and physical reality. It provides a tactile, hyper-realistic 3D skin canvas directly inside Procreate, allowing artists to prototype, iterate, and lock in concepts before touching a real client’s face.'
           )}
         </Reveal>
         <Reveal as="p" className="lfs-body lfs-body--accent" delay={0.16}>
-          {t(
+          {tt(
             'Essential for: concert tours, commercial sets, runway tests, and beauty lookbooks where every concept must be approved with 100% visual fidelity before stepping onto set.'
           )}
         </Reveal>
@@ -177,18 +192,18 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
               navigate('/design');
             }}
           >
-            {t('Сделать свой кастомный face chart')}
+            {tt('Сделать свой кастомный face chart')}
           </button>
         </Reveal>
 
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
-          {t('03 / The Lineup: Drop 1.0')}
+          {tt('03 / The Lineup: Drop 1.0')}
         </Reveal>
         <Reveal as="h3" className="lfs-h3">
-          {t('Diversity in Bone Structure and Tone')}
+          {tt('Diversity in Bone Structure and Tone')}
         </Reveal>
         <Reveal as="p" className="lfs-body" delay={0.08}>
-          {t(
+          {tt(
             'Drop 1.0 delivers five meticulously sculpted anatomical types, covering varied facial planes, age markers, and undertones to test looks across a spectrum of real-world skin tones and lighting setups.'
           )}
         </Reveal>
@@ -204,17 +219,17 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
               {LFS_ASSETS.portraits[name] && (
                 <img className="lfs-lineup__portrait" src={LFS_ASSETS.portraits[name]} alt={name} loading="lazy" draggable={false} />
               )}
-              <span className="lfs-lineup__name">{t(name)}</span>
-              <p className="lfs-body">{t(text)}</p>
+              <span className="lfs-lineup__name">{tt(name)}</span>
+              <p className="lfs-body">{tt(text)}</p>
             </Reveal>
           ))}
         </div>
 
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
-          {t('04 / Technical Deep Dive')}
+          {tt('04 / Technical Deep Dive')}
         </Reveal>
         <Reveal as="h2" className="h2">
-          {t('Flawless geometry. No plastic look.')}
+          {tt('Flawless geometry. No plastic look.')}
         </Reveal>
         {[
           ['01. Quad-Dominant Topology', 'Sculpted and retopologized from scratch in Blender 3D. The optimized quad mesh eliminates artifacts, pinching, and texture stretching, ensuring butter-smooth brush strokes across complex curves like eyelids and lips.'],
@@ -222,16 +237,16 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
           ['03. Multi-Layer ORM Architecture', 'Integrated Ambient Occlusion, Roughness, and Metallic layers react dynamically to Procreate’s native lighting engine. Highlighter glitters, wet-look glosses, and matte foundations behave exactly as they do in physical life.'],
         ].map(([title, text], i) => (
           <Reveal key={title} as="div" delay={0.08 * i} stagger={0.03}>
-            <h3 className="lfs-h3">{t(title)}</h3>
-            <p className="lfs-body">{t(text)}</p>
+            <h3 className="lfs-h3">{tt(title)}</h3>
+            <p className="lfs-body">{tt(text)}</p>
           </Reveal>
         ))}
 
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
-          {t('05 / User Experience')}
+          {tt('05 / User Experience')}
         </Reveal>
         <Reveal as="h2" className="h2">
-          {t('Open → Grab the brush → Create.')}
+          {tt('Open → Grab the brush → Create.')}
         </Reveal>
         <div className="lfs-lineup">
           {[
@@ -240,41 +255,41 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
             ['Optimized performance', 'Smooth painting experience without frame drops or thermal throttling on Apple Silicon iPads.'],
           ].map(([name, text], i) => (
             <Reveal key={name} as="div" className="lfs-lineup__item" delay={0.06 * i} stagger={0.02}>
-              <span className="lfs-lineup__name">{t(name)}</span>
-              <p className="lfs-body">{t(text)}</p>
+              <span className="lfs-lineup__name">{tt(name)}</span>
+              <p className="lfs-body">{tt(text)}</p>
             </Reveal>
           ))}
         </div>
 
         <Reveal as="p" className="lfs-eyebrow" stagger={0.05}>
-          {t('06 / AR Integration')}
+          {tt('06 / AR Integration')}
         </Reveal>
         <Reveal as="h2" className="h2">
-          {t('UV-mapped directly to Lens Studio')}
+          {tt('UV-mapped directly to Lens Studio')}
         </Reveal>
         <Reveal as="p" className="lfs-body" delay={0.08}>
-          {t('The face mesh shares the identical UV unwrapping layout of Lens Studio’s built-in face mesh.')}
+          {tt('The face mesh shares the identical UV unwrapping layout of Lens Studio’s built-in face mesh.')}
         </Reveal>
         <ol className="lfs-steps">
           <Reveal as="li" delay={0.1}>
-            <strong>{t('Paint')}</strong> {t('your makeup concept directly in Procreate.')}
+            <strong>{tt('Paint')}</strong> {tt('your makeup concept directly in Procreate.')}
           </Reveal>
           <Reveal as="li" delay={0.18}>
-            <strong>{t('Export')}</strong> {t('the texture maps.')}
+            <strong>{tt('Export')}</strong> {tt('the texture maps.')}
           </Reveal>
           <Reveal as="li" delay={0.26}>
-            <strong>{t('Drop')}</strong> {t('them straight into your Lens Studio or AR filter workflow.')}
+            <strong>{tt('Drop')}</strong> {tt('them straight into your Lens Studio or AR filter workflow.')}
           </Reveal>
         </ol>
         <Reveal as="p" className="lfs-body lfs-body--accent" delay={0.3}>
-          {t(
+          {tt(
             'Routine manual alignment? Completely eliminated. Transfer textures directly from sketch to live face-tracking with zero guesswork.'
           )}
         </Reveal>
 
         <Reveal as="div" className="lfs-outro" stagger={0.05}>
-          <h2 className="h2">{t('LED FaceShop — Collection 1.0')}</h2>
-          <p className="lfs-question">{t('Available worldwide now')}</p>
+          <h2 className="h2">{tt('LED FaceShop — Collection 1.0')}</h2>
+          <p className="lfs-question">{tt('Available worldwide now')}</p>
           <div className="lfs-links">
             <a
               className="lfs-links__btn lfs-links__btn--lime"
@@ -282,7 +297,7 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t('Boosty — discounted')}
+              {tt('Boosty — discounted')}
             </a>
             <a
               className="lfs-links__btn"

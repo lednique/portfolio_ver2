@@ -10,6 +10,7 @@ import { ChatIcon, ChatSlashIcon } from '../components/Icons';
 import { RequestBuilder } from '../components/RequestBuilder';
 import { ArticleModal, KinescopeCover, kinescopeEmbedUrl } from '../components/ArticleModal';
 import { LedFaceShopCaseModal } from '../components/LedFaceShopCaseModal';
+import LaylaCaseModal from '../components/LaylaCaseModal';
 import { EASE_OUT, Reveal } from '../components/Reveal';
 
 const BRANDING_LOTTIE = 'https://3yqg9tnvf7.ucarecd.net/e32a7a48-72ae-49e3-8885-d7ed5b262777/-/inline/yes/';
@@ -136,8 +137,10 @@ function TodaySection() {
   // (отдельной страницы у кейса нет).
   useEffect(() => {
     if (window.location.hash === '#/led-faceshop') setLedFsOpen(true);
+    if (window.location.hash === '#/layla') setLaylaOpen(true);
   }, []);
   const [ledFsOpen, setLedFsOpen] = useState(false);
+  const [laylaOpen, setLaylaOpen] = useState(false);
 
   const gridRef = useRef(null);
   const cardRefs = useRef([]);
@@ -283,6 +286,9 @@ function TodaySection() {
             } else if (card.article?.blocks?.length && !(card.href || '').trim()) {
               // У карточки статья вместо ссылки — открываем блочную статью.
               setArticleCard(card);
+            } else if ((card.href || '').startsWith('#/layla')) {
+              // Кейс Layla открывается всплывающим окном, как резюме.
+              setLaylaOpen(true);
             } else if ((card.href || '').startsWith('#/led-faceshop')) {
               // Кейс LED FaceShop открывается всплывающим окном, как резюме.
               setLedFsOpen(true);
@@ -354,6 +360,7 @@ function TodaySection() {
           <ArticleModal card={articleCard} onClose={() => setArticleCard(null)} />
         )}
         {ledFsOpen && <LedFaceShopCaseModal onClose={() => setLedFsOpen(false)} />}
+        {laylaOpen && <LaylaCaseModal onClose={() => setLaylaOpen(false)} />}
       </AnimatePresence>
     </section>
   );

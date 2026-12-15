@@ -2552,7 +2552,7 @@ html:not(.is-loaded) .feature--ai {
   --glass-to: rgba(255, 255, 255, .55);
   --card-frost: rgba(255, 255, 255, .65);
   --card-border: rgba(0, 0, 0, .12);
-  --shadow-text: none;
+  --shadow-text: 0 0 20px #fff;
   color-scheme:light
 }
 [data-a11y=true] {

@@ -61,7 +61,7 @@ export function LedFaceShopCaseModal({ onClose }) {
           <CloseIcon />
         </button>
         <div className="lfs-modal__scroll">
-          <LedFaceShopCaseContent />
+          <LedFaceShopCaseContent onCloseProp={onClose} />
         </div>
       </motion.div>
     </motion.div>,
