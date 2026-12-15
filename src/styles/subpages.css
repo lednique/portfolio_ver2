@@ -3243,3 +3243,11 @@
   width: 100%;
   height: auto;
 }
+
+/* Kinescope-видео в кейсе — пропорции и рамка как у mp4-видео */
+.lfs-kvideo {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: 0;
+}

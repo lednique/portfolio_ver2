@@ -6,8 +6,8 @@
 export const LAYLA_ASSETS = {
   // Represent-видео обложки
   video: './assets/uploads/layla_case.mp4',
-  // Видео «Оригинальный образ Лейлы» (материалы/детали костюма)
-  materialsVideo: './assets/uploads/layla_case_materials.mp4',
+  // Видео «Оригинальный образ Лейлы» (материалы/детали костюма) — Kinescope
+  materialsVideo: 'https://kinescope.io/uKryz9ND6ud3yGdz3K9yVT',
   // Слайд лиц (эмоции: грусть, злость, воздушный поцелуй)
   faces: 'https://3yqg9tnvf7.ucarecd.net/fdb66248-279e-44ca-b82f-1e38b392b4ed/',
   // Два TikTok-эффекта кампании (Kinescope)
