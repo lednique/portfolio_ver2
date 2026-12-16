@@ -23,7 +23,8 @@ export default function BkaCaseModal({ onClose }) {
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
-      window.history.replaceState(null, '', prev === '#/bka-vertical' ? '#/' : prev);
+      // Восстанавливаем адрес только если пользователь не ушёл навигацией
+      if (window.location.hash === '#/bka-vertical') window.history.replaceState(null, '', prev === '#/bka-vertical' ? '#/' : prev);
     };
   }, [onClose]);
 

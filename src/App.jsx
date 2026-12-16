@@ -175,6 +175,20 @@ function AppShell() {
     }
   };
 
+  useEffect(() => {
+    // Прогрев ленивых чанков: разделы и кейсы открываются мгновенно.
+    const t = setTimeout(() => {
+      ['/design', '/ai', '/ar', '/resume'].forEach((p) => {
+        try {
+          loadRoute(p);
+        } catch {
+          /* прогрев не критичен */
+        }
+      });
+    }, 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
       <SiteLoader />

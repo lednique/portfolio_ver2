@@ -26,7 +26,8 @@ export default function LaylaCaseModal({ onClose }) {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
       // Восстановление адреса: кейс не является отдельной страницей
-      window.history.replaceState(null, '', prev === '#/layla' ? '#/' : prev);
+      // Восстанавливаем адрес только если пользователь не ушёл навигацией
+      if (window.location.hash === '#/layla') window.history.replaceState(null, '', prev === '#/layla' ? '#/' : prev);
     };
   }, [onClose]);
 

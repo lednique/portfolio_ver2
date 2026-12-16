@@ -3129,9 +3129,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: #000000d9;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: var(--bg);
 }
 
 .lfs-modal__panel {

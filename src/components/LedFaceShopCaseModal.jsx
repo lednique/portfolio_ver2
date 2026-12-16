@@ -24,7 +24,8 @@ export function LedFaceShopCaseModal({ onClose }) {
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
-      window.history.replaceState(null, '', prevHash || '#/');
+      // Восстанавливаем адрес только если пользователь не ушёл навигацией
+      if (window.location.hash === '#/led-faceshop') window.history.replaceState(null, '', prevHash || '#/');
     };
   }, [onClose]);
 

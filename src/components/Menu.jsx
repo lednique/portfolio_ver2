@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -6,6 +7,7 @@ import { useStillMode } from '../hooks/useA11y';
 import { useRouter } from '../router';
 import {
   A11yIcon,
+  CloseIcon,
   AdminIcon,
   MenuLogoMark,
   MobileDotsIcon,
@@ -57,7 +59,7 @@ function NavItem({ link, active, onSelect, t }) {
         onSelect(link);
       }}
     >
-      {active && <span className="menu__active-pill" aria-hidden="true" />}
+      {active && <motion.span layoutId="menu-pill-desktop" className="menu__active-pill" transition={{ type: 'spring', stiffness: 500, damping: 42 }} aria-hidden="true" />}
       <span className="menu__item-text">{t(link.label)}</span>
     </a>
   );
@@ -122,9 +124,6 @@ function SettingsControls({
         aria-label={t('Выбрать язык')}
         title={t('Выбрать язык')}
       >
-        <span className="menu__lang-btn-emoji" aria-hidden="true">
-          {langMeta.emoji}
-        </span>
         <span className="menu__lang-btn-name">{langMeta.name}</span>
       </button>
 
@@ -166,9 +165,6 @@ function LanguageDropdown({ languages, currentCode, onSelect, still, t }) {
             className={`menu__lang-option${selected ? ' is-active' : ''}`}
             onClick={() => onSelect(item.code)}
           >
-            <span className="menu__lang-emoji" aria-hidden="true">
-              {item.emoji}
-            </span>
             <p className="menu__lang-label">{item.name}</p>
           </button>
         );
@@ -339,9 +335,14 @@ export function Menu({ onOpenResume }) {
     closeAll();
     if (link.type === 'anchor') {
       navigate('/', { anchor: link.anchor });
-    } else {
-      navigate(link.path);
+      return;
     }
+    if (link.path === path) {
+      // Повторный клик по активному разделу — как «наверх».
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    navigate(link.path);
   };
 
   const handleLogoClick = (e) => {
@@ -408,7 +409,7 @@ export function Menu({ onOpenResume }) {
             aria-label={t('LEDNIQUE — на главную')}
             onClick={handleLogoClick}
           >
-            {isHomeLogoActive && !settingsOpen && <span className="menu__active-pill" />}
+            {isHomeLogoActive && <motion.span layoutId="menu-pill-desktop" className="menu__active-pill" transition={{ type: 'spring', stiffness: 500, damping: 42 }} aria-hidden />}
             <MenuLogoMark />
           </a>
 
@@ -435,13 +436,36 @@ export function Menu({ onOpenResume }) {
           </button>
         </header>
 
+        {createPortal(
         <AnimatePresence>
           {settingsOpen && (
             <motion.div
-              className="menu__popover menu__popover--desktop"
-              {...desktopPopoverProps}
+              className="settings-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Настройки и кабинет')}
+              onClick={closeAll}
+              initial={still ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={still ? undefined : { opacity: 0 }}
+              transition={{ duration: still ? 0 : 0.2, ease: EASE_OUT }}
             >
-              <div className="menu__panel menu__panel--dark">
+              <motion.div
+                className="settings-modal__panel"
+                onClick={(e) => e.stopPropagation()}
+                initial={still ? false : { opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={still ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
+                transition={{ duration: still ? 0 : 0.22, ease: EASE_OUT }}
+              >
+                <button
+                  type="button"
+                  className="settings-modal__close"
+                  onClick={closeAll}
+                  aria-label={t('Закрыть')}
+                >
+                  <CloseIcon size={18} />
+                </button>
                 <SettingsControls
                   theme={theme}
                   a11y={a11y}
@@ -455,22 +479,24 @@ export function Menu({ onOpenResume }) {
                   onAdminOpen={handleAdminOpen}
                   t={t}
                 />
-              </div>
 
-              <AnimatePresence>
-                {langOpen && (
-                  <LanguageDropdown
-                    languages={languages}
-                    currentCode={lang}
-                    onSelect={handleSelectLang}
-                    still={still}
-                    t={t}
-                  />
-                )}
-              </AnimatePresence>
+                <AnimatePresence>
+                  {langOpen && (
+                    <LanguageDropdown
+                      languages={languages}
+                      currentCode={lang}
+                      onSelect={handleSelectLang}
+                      still={still}
+                      t={t}
+                    />
+                  )}
+                </AnimatePresence>
+              </motion.div>
             </motion.div>
           )}
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
+      )}
       </div>
 
       {/* Mobile glass island menu */}
@@ -488,7 +514,7 @@ export function Menu({ onOpenResume }) {
             aria-label={t('LEDNIQUE — на главную')}
             onClick={handleLogoClick}
           >
-            {!anyMobilePanel && isHomeLogoActive && <span className="menu__active-pill" />}
+            {!anyMobilePanel && isHomeLogoActive && <motion.span layoutId="menu-pill-mobile" className="menu__active-pill" transition={{ type: 'spring', stiffness: 500, damping: 42 }} aria-hidden />}
             <MenuLogoMark />
           </a>
 

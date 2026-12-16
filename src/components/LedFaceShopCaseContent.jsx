@@ -193,6 +193,10 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
             onClick={() => {
               onCloseProp?.();
               navigate('/design');
+              // Конструктор заявки ниже первого экрана — подводим к нему.
+              setTimeout(() => {
+                document.querySelector('.builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 350);
             }}
           >
             {tt('Сделать свой кастомный face chart')}

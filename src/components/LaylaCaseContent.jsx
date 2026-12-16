@@ -3,7 +3,6 @@ import { useI18n } from '../i18n/I18nContext';
 import { Reveal } from './Reveal';
 import { LAYLA_ASSETS } from '../data/laylaAssets';
 import { kinescopeEmbedUrl } from './ArticleModal';
-import { KinescopeCover } from './ArticleModal';
 import { useRouter } from '../router';
 
 /**
@@ -177,10 +176,13 @@ export default function LaylaCaseContent({ onCloseProp } = {}) {
         {tt('При работе с внутриигровой версией персонажа я уделил особое внимание материалам и деталям костюма. Для него была разработана многослойная структура, а волосы и отдельные элементы образа получили переливы цвета и мерцание.')}
       </Reveal>
       <Reveal as="div" className="lfs-video-wrap lfs-video-wrap--pad">
-        <KinescopeCover
-          src={LAYLA_ASSETS.materialsVideo}
-          title={tt('Оригинальный образ Лейлы — видео')}
+        <iframe
           className="lfs-video lfs-video--pad lfs-kvideo"
+          src={`${kinescopeEmbedUrl(LAYLA_ASSETS.materialsVideo)}?autoplay=0&controls=1&playsinline=1&preload=metadata`}
+          title={tt('Оригинальный образ Лейлы — видео')}
+          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+          allowFullScreen
+          tabIndex={0}
         />
       </Reveal>
       <Reveal as="p" className="lfs-body">
