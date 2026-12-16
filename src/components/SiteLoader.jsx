@@ -37,7 +37,7 @@ export default function SiteLoader() {
   return (
     <div className={`site-loader${phase === 'fade' ? ' site-loader--fade' : ''}`} role="status" aria-label="Загрузка сайта">
       <div className="site-loader-mark">
-        <svg width="140" height="52" viewBox="0 0 140 52" fill="none" aria-hidden>
+        <svg className="site-loader-svg" width="140" height="52" viewBox="0 0 140 52" fill="none" aria-hidden>
       <g filter="url(#logo-shadow-pl)">
         <path d="M22.3895 33.2962L12.3067 32.8924L10 7.59168L13.9713 8.35189L15.3981 31.7045L22.4371 31.9896L22.3895 33.2962Z" fill="white" />
         <path d="M24.9771 35.2918L24.0497 8.11433L37.1764 8.47067L37.4142 9.96733L27.6643 9.6585L28.235 18.9948L35.6783 19.4224L35.8923 21.1566L28.3539 20.6815L29.1862 33.9614L41.8849 35.268L42.1941 37.0973L24.9771 35.2918Z" fill="white" />
