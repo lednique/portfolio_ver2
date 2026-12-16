@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import CaseLoader from './CaseLoader';
 import { CloseIcon } from './Icons';
 import { BKA_CASE_IMAGE } from '../data/bkaCaseAssets';
 
@@ -31,6 +32,7 @@ export default function BkaCaseModal({ onClose }) {
   return createPortal(
     <div className="lfs-modal__backdrop" onClick={onClose} role="presentation">
       <div className="lfs-modal__panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <CaseLoader check={() => document.querySelector('.bka-case__img') && document.querySelector('.bka-case__img').complete} />
         <button type="button" className="lfs-modal__close" onClick={onClose} aria-label="Close">
           <CloseIcon size={18} />
         </button>

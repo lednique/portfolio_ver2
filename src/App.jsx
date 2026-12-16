@@ -185,6 +185,8 @@ function AppShell() {
           /* прогрев не критичен */
         }
       });
+      // Блок под первым экраном: карточки «Сегодня в меню» и кейсы в боксе.
+      import('./pages/HomeBelowFold').catch(() => {});
     }, 1500);
     return () => clearTimeout(t);
   }, []);

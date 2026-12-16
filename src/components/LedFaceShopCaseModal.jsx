@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import CaseLoader from './CaseLoader';
 import { motion } from 'framer-motion';
 import { LedFaceShopCaseContent } from './LedFaceShopCaseContent';
 import { CloseIcon } from './Icons';
@@ -53,6 +54,7 @@ export function LedFaceShopCaseModal({ onClose }) {
         exit={{ opacity: 0, y: 24 }}
         transition={{ duration: 0.3, ease: EASE_OUT }}
       >
+        <CaseLoader check={() => document.querySelector('.lfs-video')} />
         <button
           type="button"
           className="lfs-modal__close"

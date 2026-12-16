@@ -1,9 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { Reveal } from './Reveal';
 import { LedFaceShopGallery } from './LedFaceShopGallery';
 import { LFS_ASSETS } from '../data/ledFaceshopAssets';
-import { useRouter } from '../router';
+import RequestModal from './RequestModal';
 
 /**
  * Represent-видео кейса: проигрывается сразу при открытии кейса и замирает
@@ -117,8 +117,8 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
     return out;
   };
   const tt = (key) => nb(t(key));
+  const [reqOpen, setReqOpen] = useState(false);
 
-  const { navigate } = useRouter();
 
   return (
     <>
@@ -190,14 +190,7 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
           <button
             type="button"
             className="lfs-links__btn lfs-links__btn--lime"
-            onClick={() => {
-              onCloseProp?.();
-              navigate('/design');
-              // Конструктор заявки ниже первого экрана — подводим к нему.
-              setTimeout(() => {
-                document.querySelector('.builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }, 350);
-            }}
+            onClick={() => setReqOpen(true)}
           >
             {tt('Сделать свой кастомный face chart')}
           </button>
@@ -316,7 +309,10 @@ export function LedFaceShopCaseContent({ onCloseProp } = {}) {
             </a>
           </div>
         </Reveal>
-      </article>
+        {reqOpen && (
+    <RequestModal topic="Графика" onClose={() => setReqOpen(false)} />
+  )}
+    </article>
     </>
   );
 }

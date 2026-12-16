@@ -1,9 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { Reveal } from './Reveal';
 import { LAYLA_ASSETS } from '../data/laylaAssets';
 import { kinescopeEmbedUrl } from './ArticleModal';
-import { useRouter } from '../router';
+import RequestModal from './RequestModal';
 
 /**
  * Represent-видео кейса: проигрывается сразу при открытии кейса и замирает
@@ -114,8 +114,8 @@ export default function LaylaCaseContent({ onCloseProp } = {}) {
     return out;
   };
   const tt = (key) => nb(t(key));
+  const [reqOpen, setReqOpen] = useState(false);
 
-  const { navigate } = useRouter();
 
   const stats = [
     { n: '24 035 536', label: tt('просмотров') },
@@ -265,14 +265,14 @@ export default function LaylaCaseContent({ onCloseProp } = {}) {
         <button
           type="button"
           className="lfs-links__btn lfs-links__btn--lime"
-          onClick={() => {
-            onCloseProp?.();
-            navigate('/ar');
-          }}
+          onClick={() => setReqOpen(true)}
         >
-          {tt('Свяжитесь со мной')}
+          {tt('Заказать эффект')}
         </button>
       </Reveal>
+      {reqOpen && (
+    <RequestModal topic="AR-Эффект" onClose={() => setReqOpen(false)} />
+  )}
     </article>
     </>
   );
