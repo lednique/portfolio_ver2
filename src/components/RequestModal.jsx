@@ -29,7 +29,7 @@ export default function RequestModal({ topic = 'Графика', onClose }) {
   return createPortal(
     <div className="request-modal" onClick={onClose} role="presentation">
       <div
-        className="request-modal__panel"
+        className="request-modal__inner"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
