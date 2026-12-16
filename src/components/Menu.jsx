@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCms } from '../data/CmsContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -7,7 +6,6 @@ import { useStillMode } from '../hooks/useA11y';
 import { useRouter } from '../router';
 import {
   A11yIcon,
-  CloseIcon,
   AdminIcon,
   MenuLogoMark,
   MobileDotsIcon,
@@ -436,36 +434,13 @@ export function Menu({ onOpenResume }) {
           </button>
         </header>
 
-        {createPortal(
         <AnimatePresence>
           {settingsOpen && (
             <motion.div
-              className="settings-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('Настройки и кабинет')}
-              onClick={closeAll}
-              initial={still ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={still ? undefined : { opacity: 0 }}
-              transition={{ duration: still ? 0 : 0.2, ease: EASE_OUT }}
+              className="menu__popover menu__popover--desktop"
+              {...desktopPopoverProps}
             >
-              <motion.div
-                className="settings-modal__panel"
-                onClick={(e) => e.stopPropagation()}
-                initial={still ? false : { opacity: 0, scale: 0.96, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={still ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
-                transition={{ duration: still ? 0 : 0.22, ease: EASE_OUT }}
-              >
-                <button
-                  type="button"
-                  className="settings-modal__close"
-                  onClick={closeAll}
-                  aria-label={t('Закрыть')}
-                >
-                  <CloseIcon size={18} />
-                </button>
+              <div className="menu__panel menu__panel--dark">
                 <SettingsControls
                   theme={theme}
                   a11y={a11y}
@@ -491,12 +466,10 @@ export function Menu({ onOpenResume }) {
                     />
                   )}
                 </AnimatePresence>
-              </motion.div>
+              </div>
             </motion.div>
           )}
-        </AnimatePresence>,
-        document.body
-      )}
+        </AnimatePresence>
       </div>
 
       {/* Mobile glass island menu */}

@@ -2813,59 +2813,6 @@ h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption {
   100% { background-position: -220% 0; }
 }
 
-/* ——— Настройки: центрированный попап поверх экрана ——— */
-.settings-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg);
-}
-
-.settings-modal__panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  min-width: 320px;
-  padding: 26px 28px;
-  border-radius: 28px;
-  background: #0a0a0a;
-  color: #fff;
-  border: 1px solid var(--card-border);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
-}
-
-[data-theme=light] .settings-modal__panel {
-  background: #0a0a0a;
-  color: #fff;
-}
-
-.settings-modal__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 1000px;
-  background: var(--pressed-fill);
-  color: #fff;
-  cursor: pointer;
-  isolation: isolate;
-  box-shadow: var(--pressed-shadow);
-  transition: transform 0.2s var(--ease-back);
-}
-
-.settings-modal__close:hover {
-  transform: scale(1.04);
-}
 
 /* Лоадер внутри бокса кейса (пока грузятся медиа) */
 .case-loader {
