@@ -1,0 +1,54 @@
+name: Uploadcare models
+
+# Заливка 3D-моделей из models/ в Uploadcare CDN.
+# Запускается вручную: Actions → Uploadcare models → Run workflow.
+# Публичный ключ — как в ucare-migrate.yml; для подписанных загрузок
+# используется секрет UPLOADCARE_SECRET_KEY (если задан).
+# Результат — ucare-models.json (путь → uuid/cdn-url) в логе, в Summary и артефактом.
+
+on:
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: 'Конкретные файлы через пробел (пусто = все из models/)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Upload models → Uploadcare
+        env:
+          UPLOADCARE_PUBLIC_KEY: ${{ vars.UPLOADCARE_PUBLIC_KEY || '6232c9c693644112ee4a' }}
+          UPLOADCARE_SECRET_KEY: ${{ secrets.UPLOADCARE_SECRET_KEY }}
+          UPLOADCARE_SUBDOMAIN: ${{ vars.UPLOADCARE_SUBDOMAIN }}
+          MODEL_PATHS: ${{ inputs.paths }}
+        run: |
+          set -o pipefail
+          node scripts/ucare-models.mjs $MODEL_PATHS 2>&1 | tee upload.log
+          {
+            echo '## Uploadcare: 3D-модели';
+            echo '```';
+            cat upload.log;
+            echo '```';
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Manifest artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ucare-models
+          path: ucare-models.json
+          if-no-files-found: ignore
